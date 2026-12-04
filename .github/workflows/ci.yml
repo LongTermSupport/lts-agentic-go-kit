@@ -1,0 +1,126 @@
+name: CI
+
+# The gate main moves on: main is protected and moves only by fast-forward to a commit whose
+# jobs below all passed (CLAUDE.md, "CI Gates main").
+#   go-qa (amd64), go-qa (arm64): go-qa-ci's go-qa over the module (format, golangci-lint over the
+#     bundled strict baseline, go vet with the bundled analyzers, dead code, govulncheck, the
+#     module files, the build, go test -race -shuffle, the 90 percent coverage floor), pinned by
+#     the tool directive of qa/go.mod and configured by qa/go-qa.toml.
+#   cross build: every package built static for linux/amd64 and linux/arm64.
+#   actions-qa-ci: LongTermSupport/actions-qa-ci over the workflows.
+# Every push runs, documentation included: a commit main moves to must carry these checks, so a
+# docs-only commit that started no run could never reach main (.github/actions-qa-ci.yml).
+on:
+  push:
+    branches: [main, "ci/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Every go command runs with the Go setup-go installed, never a fetched one. setup-go itself runs
+# with GOTOOLCHAIN=auto so that it installs go.mod's toolchain line.
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  go-qa-amd64:
+    name: go-qa (amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The record ratchet compares against the merge base with main, which needs history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+        env:
+          GOTOOLCHAIN: auto
+      - name: go-qa run
+        run: go -C qa tool go-qa --root .. run --no-fix
+
+  go-qa-arm64:
+    name: go-qa (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+        env:
+          GOTOOLCHAIN: auto
+      # The go-qa-ci commit qa/go.mod pins carries release-tool pins for linux/amd64 only, so go-qa
+      # cannot install them here. Each linux/arm64 archive is verified against the sha256 that
+      # go-qa-ci's arm64 pins carry (its pull request 24, tools.lock [checksums.linux_arm64]) and
+      # its binary placed where go-qa looks for an installed tool. This step goes when qa/go.mod
+      # pins a go-qa-ci with arm64 pins (Plan 00001 Task 4.2).
+      - name: Seed go-qa's pinned tools for linux/arm64
+        run: |
+          set -euo pipefail
+          tools="${RUNNER_TEMP}/go-qa-tools"
+          echo "GOQA_TOOLS_DIR=${tools}" >> "${GITHUB_ENV}"
+          while read -r name version url sum member; do
+            archive="${RUNNER_TEMP}/${name}.archive"
+            dest="${tools}/${name}/${version}"
+            curl -fsSL -o "${archive}" "${url}"
+            echo "${sum}  ${archive}" | sha256sum -c -
+            mkdir -p "${dest}"
+            case "${url}" in
+              *.zip) unzip -p "${archive}" "${member}" > "${dest}/${name}" ;;
+              *) tar -xzOf "${archive}" "${member}" > "${dest}/${name}" ;;
+            esac
+            chmod 0755 "${dest}/${name}"
+            test -s "${dest}/${name}"
+          done <<'EOF'
+          golangci-lint 2.14.0 https://github.com/golangci/golangci-lint/releases/download/v2.14.0/golangci-lint-2.14.0-linux-arm64.tar.gz ee7ec5f3453d15ddf106fae5a4d6c71737712348a979d1fe9cd52ec7ea299bae golangci-lint-2.14.0-linux-arm64/golangci-lint
+          ast-grep 0.50.0 https://github.com/ast-grep/ast-grep/releases/download/0.50.0/app-aarch64-unknown-linux-gnu.zip 3a4ad22dd1dca7a4900a173de65885578617af57fa13dd93b8d345d6b352770e ast-grep
+          gitleaks 8.30.1 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080 gitleaks
+          actionlint 1.7.12 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6 actionlint
+          EOF
+      - name: go-qa run
+        run: go -C qa tool go-qa --root .. run --no-fix
+
+  cross-build:
+    name: cross build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+        env:
+          GOTOOLCHAIN: auto
+      - name: Build every package static for linux/amd64 and linux/arm64
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            echo "cross build: linux/${arch}" >&2
+            CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" go build -trimpath -buildvcs=false ./...
+          done
+
+  actions-qa-ci:
+    name: actions-qa-ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: LongTermSupport/actions-qa-ci@ad81f5c1a62b26b8dbffd51a2180df7ba3c0120b # v0.2.0

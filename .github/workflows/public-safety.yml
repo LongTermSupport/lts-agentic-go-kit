@@ -1,0 +1,86 @@
+name: Public safety
+
+# Keeps this public repository free of secrets and install-specific names, over the tree and the
+# whole history, on every push and pull request (documentation included: a leak in a README is
+# still a leak, .github/actions-qa-ci.yml).
+#   gitleaks: the secret scan, its pinned release verified by sha256 before it runs.
+#   denylist: go-qa-ci's public-safety scan (scripts/public-safety-scan.sh, at the commit qa/go.mod
+#     pins) with the terms of the PRIVATE_TERMS repository secret, one extended regular expression
+#     per line. The terms are written to a private file outside the checkout and never printed;
+#     findings name a place and a denylist line number, never the term. With no secret (a fork's
+#     pull request gets none) the job fails: an unchecked change never passes.
+on:
+  push:
+    branches: [main, "ci/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-safety-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks 8.30.1 (sha256 pinned)
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/gitleaks.tar.gz"
+          curl -fsSL -o "${archive}" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  ${archive}" | sha256sum -c -
+          mkdir -p "${RUNNER_TEMP}/bin"
+          tar -xzOf "${archive}" gitleaks > "${RUNNER_TEMP}/bin/gitleaks"
+          chmod 0755 "${RUNNER_TEMP}/bin/gitleaks"
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+      - name: Scan the history
+        run: gitleaks git --redact --no-banner .
+      - name: Scan the tree
+        run: gitleaks dir --redact --no-banner .
+
+  denylist:
+    name: public-safety denylist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out go-qa-ci's scanner (the commit qa/go.mod pins)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LongTermSupport/go-qa-ci
+          ref: 9e77e13913e62dab768b31fb96ff2d4ba4596205
+          path: .go-qa-ci
+          persist-credentials: false
+      - name: Write the denylist outside the checkout
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PRIVATE_TERMS}" ]]; then
+            echo "::error::repository secret PRIVATE_TERMS is not set or not available to this run; the denylist scan cannot run"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "${PRIVATE_TERMS}" > "${RUNNER_TEMP}/denylist"
+          echo "GQACI_DENYLIST=${RUNNER_TEMP}/denylist" >> "${GITHUB_ENV}"
+      - name: Scan the tree
+        run: bash .go-qa-ci/scripts/public-safety-scan.sh --tree
+      - name: Scan the history (diffs, messages, identities, tags, ref names)
+        run: bash .go-qa-ci/scripts/public-safety-scan.sh --history
+      - name: Scan the pull request title and body
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s\n%s\n' "${TITLE}" "${BODY}" | bash .go-qa-ci/scripts/public-safety-scan.sh --stdin
