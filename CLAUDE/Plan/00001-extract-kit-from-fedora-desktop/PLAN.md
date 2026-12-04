@@ -220,15 +220,16 @@ Nothing here starts until these are on fedora-desktop's protected line.
 - **Public packages at the module root**, not `internal/`: other modules must import them.
 - **Strict golangci baseline**: no `.golangci.yml` is committed, so go-qa-ci's bundled baseline
   applies unchanged; an exception is a signed record entry.
-- **Every push runs CI**, documentation included: `main`'s required checks must exist on every
-  commit it moves to, and the public-safety scan must see documentation changes. The
-  actions-qa-ci rule `actionsqaci.docsOnlyPush` therefore needs a recorded exception, which is
-  the owner's decision (Open Questions).
+- **Every push starts CI; a docs-only change passes in seconds**: `main`'s required checks must
+  exist on every commit it moves to, so `ci.yml` has no path filter. Its first job, `changes`,
+  measures the change from a commit CI already passed and, when only documentation changed
+  (actions-qa-ci's docs-only set), every other job is skipped by its `if:`, which counts as
+  passed. The public-safety scan runs in full on every push: a leak in documentation is still a
+  leak. Both workflows keep their `actionsqaci.docsOnlyPush` exception (the owner's decision,
+  [issue #2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2)).
 
 ## Open Questions
 
-- [ ] The `actionsqaci.docsOnlyPush` exception (Technical Decisions, issue #2): confirm it, or
-  choose a path filter with docs-only commits riding with a code commit.
 - [ ] `standing_authorisations` ships with no authorisation enabled here (fedora-desktop enables
   `subagent-delegation`): enable it if the owner wants the same.
 
