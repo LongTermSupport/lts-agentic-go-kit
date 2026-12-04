@@ -52,8 +52,9 @@ code, no path, unit name or constant of one installation.
 - External modules the kit packages use: `golang.org/x/...`, `charm.land/bubbles`,
   `charm.land/bubbletea`, `charm.land/lipgloss`, `github.com/charmbracelet/...`.
 - Every repository installs and uses [go-qa-ci](https://github.com/LongTermSupport/go-qa-ci) for its
-  QA and CI (the owner, Plan 00270 Q1). Its reusable workflows are being built now (its pull
-  request 24 onward); until they land this repository runs go-qa through its own workflow.
+  QA and CI (the owner, Plan 00270 Q1). Its reusable workflows are being built now (go-qa-ci
+  issue 23) and have not landed; until they do this repository runs go-qa through its own
+  workflow.
 
 ## Tasks
 
@@ -164,7 +165,8 @@ Nothing here starts until these are on fedora-desktop's protected line.
   - Acceptance: the required checks on `main` are the reusable workflow's job names, and a run on
     `ci/<topic>` reports each of them.
 - [ ] ⬜ **Task 4.2**: Pin a go-qa-ci with linux/arm64 tool pins (its pull request 24) in
-  `qa/go.mod`, and delete the arm64 tool-seeding step of `ci.yml`.
+  `qa/go.mod`, and delete the arm64 tool-seeding step of `ci.yml`. Pull request 24 has merged
+  into go-qa-ci's main (`8fcbc37`), so this is ready to do.
   - Acceptance: `go-qa (arm64)` passes with no seeding step.
 - [ ] ⬜ **Task 4.3**: The go-deps allowlist gate, from go-qa-ci once upstreamed (Plan 00270 Q3).
   - Acceptance: a module missing from the allowlist fails CI.
@@ -208,8 +210,8 @@ Nothing here starts until these are on fedora-desktop's protected line.
   like any other consumer.
 - **lts-agentic-teamchat** and **lts-agentic-ccy** depend on this repository: their extraction
   waits for `v0.1.0` (Task 3.2). This repository depends on neither.
-- **go-qa-ci**: Tasks 4.1 to 4.5 follow its releases (reusable workflows, arm64 pins, the
-  upstreamed generic rules and gates).
+- **go-qa-ci**: Tasks 4.1 to 4.5 follow its releases (the reusable workflows of its issue 23,
+  the arm64 pins of its pull request 24, the upstreamed generic rules and gates).
 
 ## Technical Decisions
 
