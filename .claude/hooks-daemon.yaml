@@ -1352,7 +1352,10 @@ pseudo_events:
 
 # Branch policy: main is the protected line (CI-green fast-forward only). While open
 # work is over the cap, no new branch is created: existing ones are finished first.
+# home_commit false: the daemon never writes or auto-commits CLAUDE.md on main, which
+# moves only to a CI-green commit; regenerate the guidance on a ci/<topic> branch.
 branches:
+  home_commit: false
   wip:
     cap: 10
     mode: block

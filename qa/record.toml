@@ -1,0 +1,9 @@
+# The project record (go-qa-ci docs/record.md): one entry per exception to a defence, each with
+# the hazard accepted and its scope. It holds none. The [ratchet] table is the repository owner's
+# signature on the count; raising it needs the owner.
+
+[ratchet]
+high_water = 0
+decided_by = "repository-owner"
+decided_on = 2026-12-04
+reason = "adopting an empty record: the module starts with no exception to any defence"
