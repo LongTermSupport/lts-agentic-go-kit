@@ -224,10 +224,21 @@ Nothing here starts until these are on fedora-desktop's protected line.
   must exist on every commit it moves to, so `ci.yml` has no path filter. Its first job,
   `changes`, measures the change from a commit CI already passed and picks a mode: docs only
   (every other job skipped, which counts as passed), scoped (go-qa's diff mode: the changed
-  packages and their importers), or full (a change to the workflows, `qa/`, `go.mod` or
-  `go.sum`, a release tag, a `release/**` branch, a manual run). The public-safety scan runs in
-  full on every push: a leak in documentation is still a leak. Both workflows keep their `actionsqaci.docsOnlyPush` exception (the owner's decision,
-  [issue #2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2)).
+  packages and their importers), or full. The full suite runs on a changed file under `.github/`
+  or `qa/`, a root `go.mod`, `go.sum`, `go.work` or `go.work.sum`, or a `.golangci.*` file at
+  any depth; on a tag push (`v*`); on a push to a `release/**` branch or a pull request from a
+  `release/*` branch; and whenever there is no passed commit to measure from (a manual run, a
+  `before` of all zeros, or a commit missing from the clone). A file the record's
+  `docsOnly.paths` names counts as docs (none is named today).
+- **The leak scan runs on every push**: `public-safety.yml` (gitleaks and the denylist scan, over
+  the tree and the whole history) runs in full on every push of any branch or tag and on every
+  pull request, with no path filter and no mode gate: a leak in documentation is still a leak.
+- **Docs-only pushes pass at once; CI tests only what changed**: the owner ruled on 4 Dec 2026
+  that a docs-only push must pass at once and that CI tests only what changed, with the full
+  suite at release points
+  ([issue #2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2)). Both workflows
+  therefore keep their `actionsqaci.docsOnlyPush` exception in `.github/actions-qa-ci.yml`, each
+  pointing at that issue.
 
 ## Open Questions
 

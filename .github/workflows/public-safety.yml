@@ -1,8 +1,8 @@
 name: Public safety
 
 # Keeps this public repository free of secrets and install-specific names, over the tree and the
-# whole history, on every push and pull request (documentation included: a leak in a README is
-# still a leak, .github/actions-qa-ci.yml).
+# whole history, on every push of any branch or tag and on every pull request, with no path filter
+# (documentation included: a leak in a README is still a leak, .github/actions-qa-ci.yml).
 #   gitleaks: the secret scan, its pinned release verified by sha256 before it runs.
 #   denylist: go-qa-ci's public-safety scan (scripts/public-safety-scan.sh, at the commit qa/go.mod
 #     pins) with the terms of the PRIVATE_TERMS repository secret, one extended regular expression
@@ -11,7 +11,8 @@ name: Public safety
 #     pull request gets none) the job fails: an unchecked change never passes.
 on:
   push:
-    branches: [main, "ci/**"]
+    branches: ["**"]
+    tags: ["**"]
   pull_request:
 
 permissions:
