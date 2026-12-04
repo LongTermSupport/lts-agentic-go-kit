@@ -26,3 +26,9 @@ cover/
 .vscode/
 *.swp
 .DS_Store
+
+# Claude Code Hooks Daemon
+.claude/hooks-daemon/
+
+# ClaudeMdInjector backup (session artifact, never commit)
+.CLAUDE.md.pre-inject
