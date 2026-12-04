@@ -220,12 +220,13 @@ Nothing here starts until these are on fedora-desktop's protected line.
 - **Public packages at the module root**, not `internal/`: other modules must import them.
 - **Strict golangci baseline**: no `.golangci.yml` is committed, so go-qa-ci's bundled baseline
   applies unchanged; an exception is a signed record entry.
-- **Every push starts CI; a docs-only change passes in seconds**: `main`'s required checks must
-  exist on every commit it moves to, so `ci.yml` has no path filter. Its first job, `changes`,
-  measures the change from a commit CI already passed and, when only documentation changed
-  (actions-qa-ci's docs-only set), every other job is skipped by its `if:`, which counts as
-  passed. The public-safety scan runs in full on every push: a leak in documentation is still a
-  leak. Both workflows keep their `actionsqaci.docsOnlyPush` exception (the owner's decision,
+- **CI proves the change, and tests nothing the change did not touch**: `main`'s required checks
+  must exist on every commit it moves to, so `ci.yml` has no path filter. Its first job,
+  `changes`, measures the change from a commit CI already passed and picks a mode: docs only
+  (every other job skipped, which counts as passed), scoped (go-qa's diff mode: the changed
+  packages and their importers), or full (a change to the workflows, `qa/`, `go.mod` or
+  `go.sum`, a release tag, a `release/**` branch, a manual run). The public-safety scan runs in
+  full on every push: a leak in documentation is still a leak. Both workflows keep their `actionsqaci.docsOnlyPush` exception (the owner's decision,
   [issue #2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2)).
 
 ## Open Questions
