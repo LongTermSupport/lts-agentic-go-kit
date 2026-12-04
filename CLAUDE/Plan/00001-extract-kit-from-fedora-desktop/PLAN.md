@@ -233,6 +233,9 @@ Nothing here starts until these are on fedora-desktop's protected line.
 - **The leak scan runs on every push**: `public-safety.yml` (gitleaks and the denylist scan, over
   the tree and the whole history) runs in full on every push of any branch or tag and on every
   pull request, with no path filter and no mode gate: a leak in documentation is still a leak.
+  A scan on `main` is never cancelled or replaced by a newer push (each `main` run has its own
+  concurrency group), so every commit `main` holds keeps its scan verdict
+  ([issue #3](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/3)).
 - **Docs-only pushes pass at once; CI tests only what changed**: the owner ruled on 4 Dec 2026
   that a docs-only push must pass at once and that CI tests only what changed, with the full
   suite at release points
