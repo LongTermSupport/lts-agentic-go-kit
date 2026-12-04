@@ -1,6 +1,6 @@
 # Plan 00001: extract kit from fedora-desktop
 
-**Status**: In Progress (Phase 0: the repository is being set up; Phase 1 waits on fedora-desktop)
+**Status**: In Progress (Phase 0 done: the repository is set up; Phase 1 waits on fedora-desktop)
 **Created**: 2026-12-04
 **Owner**: dev
 **Priority**: High
@@ -71,12 +71,12 @@ code, no path, unit name or constant of one installation.
 - [x] ✅ **Task 0.3**: Go module, placeholder package `kitinfo`, go-qa-ci pinned by `qa/go.mod`'s
   tool directive, `qa/go-qa.toml` with the 90 percent floor, an empty signed record.
   - Acceptance: `go -C qa tool go-qa --root .. run --no-fix` passes.
-- [ ] 🔄 **Task 0.4**: CI (`.github/workflows/`): go-qa on amd64 and `ubuntu-24.04-arm`, the static
+- [x] ✅ **Task 0.4**: CI (`.github/workflows/`): go-qa on amd64 and `ubuntu-24.04-arm`, the static
   cross build, gitleaks over the tree and history, the `PRIVATE_TERMS` denylist scan (failing
   without the secret), actions-qa-ci; on push to `main` and `ci/**` and on pull requests; actions
   pinned by sha.
   - Acceptance: a green run on `main`.
-- [ ] ⬜ **Task 0.5**: Branch protection on `main`: the CI jobs required, signed commits, no force
+- [x] ✅ **Task 0.5**: Branch protection on `main`: the CI jobs required, signed commits, no force
   push, no deletion.
   - Acceptance: `gh api repos/LongTermSupport/lts-agentic-go-kit/branches/main/protection` shows
     each setting.
@@ -245,4 +245,7 @@ Nothing here starts until these are on fedora-desktop's protected line.
      "when" — do not add dates). The blow-by-blow activity log lives in
      JOURNAL/YYYY-MM-DD/<entry>.md — see CLAUDE/PlanJournalling.md. -->
 
-- Phase 0 setup: `4ad25d6` base files, `9df646c` hooks daemon, `fb2add7` Go module and go-qa
+- Phase 0 setup: `4ad25d6` base files, `9df646c` hooks daemon, `fb2add7` Go module and go-qa,
+  `a6bed5d` CI, `ca96a75` this plan; first CI run green on `main` at `ca96a75`; branch protection
+  on `main` applied after it (required checks, signed commits, linear history, no force push, no
+  deletion, admins included)
