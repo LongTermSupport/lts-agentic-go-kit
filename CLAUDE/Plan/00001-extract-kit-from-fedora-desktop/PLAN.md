@@ -159,8 +159,8 @@ Nothing here starts until these are on fedora-desktop's protected line.
 ### Phase 4: go-qa-ci's reusable workflows and the remaining gates
 
 - [ ] 🔄 **Task 4.1**: Switch `.github/workflows/ci.yml` and `public-safety.yml` to go-qa-ci's
-  reusable workflows, pinned by full sha (go-qa-ci has no tag; the pin is `0b9a0f0`, its pull
-  request 30). No gate is lost: the go-qa jobs on both architectures, the cross build, the
+  reusable workflows, pinned by full sha (go-qa-ci has no tag; the pin is `62e7338`, its pull
+  request 31). No gate is lost: the go-qa jobs on both architectures, the cross build, the
   public-safety scans and actions-qa-ci stay required. The required check names change (a called
   job reports as `<caller job> / <inner job>`), so `main` moves only once the owner has set branch
   protection to the names in `.github/actions-qa-ci.yml`'s `requiredChecks`.
@@ -169,7 +169,7 @@ Nothing here starts until these are on fedora-desktop's protected line.
     `ci/<topic>` reports each of them.
 - [ ] 🔄 **Task 4.2**: Pin a go-qa-ci with linux/arm64 tool pins (its pull request 24) in
   `qa/go.mod`, and delete the arm64 tool-seeding step of `ci.yml`. Done with Task 4.1: `qa/go.mod`
-  pins `0b9a0f0` and the reusable go-qa job has no seeding step.
+  pins `62e7338` and the reusable go-qa job has no seeding step.
   - Acceptance: `go-qa (arm64)` passes with no seeding step.
 - [ ] ⬜ **Task 4.3**: The go-deps allowlist gate, from go-qa-ci once upstreamed (Plan 00270 Q3).
   - Acceptance: a module missing from the allowlist fails CI.

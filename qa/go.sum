@@ -1,5 +1,5 @@
-github.com/LongTermSupport/go-qa-ci v0.0.0-20261204175913-0b9a0f07b626 h1:WPC8IGgULXer3c44xcZJxvjd3Z+BAHJ82Tj2fwDtsP0=
-github.com/LongTermSupport/go-qa-ci v0.0.0-20261204175913-0b9a0f07b626/go.mod h1:Yn0HlcT+YNvMvuu2eeQzYriZ/eegYWqSG8LvYHGQJjA=
+github.com/LongTermSupport/go-qa-ci v0.0.0-20261204193011-62e7338268ab h1:bHr+ecFteYWbxLaP5BEcIK98JJom8iaCOpHEZboCQno=
+github.com/LongTermSupport/go-qa-ci v0.0.0-20261204193011-62e7338268ab/go.mod h1:Yn0HlcT+YNvMvuu2eeQzYriZ/eegYWqSG8LvYHGQJjA=
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
 github.com/pelletier/go-toml/v2 v2.4.3 h1:GTRvJQutkOSftxIFD5xw9aepkYNuPWmVJpffdDPYVpY=
