@@ -1,0 +1,28 @@
+# Scratch space, run logs and local clones: never committed.
+untracked/
+
+# Go build and test output
+/bin/
+/dist/
+*.test
+*.out
+*.cover
+cover/
+
+# Secrets and key material: never in this public repository
+*.secret
+*.key
+*.pem
+*.p12
+.env
+.env.*
+
+# Claude Code local settings
+.claude/settings.local.json
+.claude.json
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+.DS_Store
