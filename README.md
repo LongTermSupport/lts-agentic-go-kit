@@ -29,10 +29,11 @@ it was taken from, and the plan's `HANDOVER.md` says how to read its earlier his
 
 ## Quality gates
 
-Every push to `main` or `ci/**` and every pull request runs
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml): go-qa on amd64 and arm64, a static cross
-build for linux/amd64 and linux/arm64, gitleaks over the tree and the history, the public-safety
-denylist, and actions-qa-ci over the workflows. `main` moves only to a commit that passed.
+Every push and every pull request runs go-qa-ci's reusable workflows:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs go-qa on amd64 and arm64, a static
+cross build for linux/amd64 and linux/arm64, and actions-qa-ci over the workflows;
+[`.github/workflows/public-safety.yml`](.github/workflows/public-safety.yml) runs gitleaks and the
+public-safety denylist over the tree and the history. `main` moves only to a commit that passed.
 
 Run the Go gate locally with:
 

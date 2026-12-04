@@ -1,11 +1,33 @@
-# actions-qa-ci's project record (LongTermSupport/actions-qa-ci): every exception to one of its
-# rules, each with the hazard accepted, its scope and the decision that accepted it.
+# actions-qa-ci's project record (LongTermSupport/actions-qa-ci): the checks branch protection on
+# main requires, and every exception to one of its rules, each with the hazard accepted, its scope
+# and the decision that accepted it.
 version: 1
+
+# The checks main requires. A job that calls a go-qa-ci reusable workflow reports each of its jobs
+# as `<caller job> / <inner job>` (go-qa-ci docs/consumer-starter.md, "The names of the checks").
+requiredChecks:
+  - context: go-qa / Scope
+    branch: default
+  - context: go-qa / go-qa (ubuntu-24.04)
+    branch: default
+  - context: go-qa / go-qa (ubuntu-24.04-arm)
+    branch: default
+  - context: cross-build / Scope
+    branch: default
+  - context: cross-build / Cross build
+    branch: default
+  - context: actions-qa-ci
+    branch: default
+  - context: public-safety / Secret scan (gitleaks)
+    branch: default
+  - context: public-safety / Denylist scan (tree and history)
+    branch: default
+
 exceptions:
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/ci.yml
     hazard: "A push that changes only documentation starts a CI run"
-    scope: "Only ci.yml, which runs on every push because main requires its checks on every commit it moves to; on a docs-only push only its seconds-long changes job runs and every other job is skipped by its if:, which GitHub counts as passed"
+    scope: "Only ci.yml, which runs on every push because main requires its checks on every commit it moves to; on a docs-only push go-qa-ci's Scope jobs find documentation only, go-qa runs only its repo-wide defences (seconds) and the cross build's steps skip, so every required check still reports under its own name"
     decision: https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2
   - id: actionsqaci.docsOnlyPush
     path: .github/workflows/public-safety.yml
