@@ -1,0 +1,248 @@
+# Plan 00001: extract kit from fedora-desktop
+
+**Status**: In Progress (Phase 0: the repository is being set up; Phase 1 waits on fedora-desktop)
+**Created**: 2026-12-04
+**Owner**: dev
+**Priority**: High
+
+## Overview
+
+This repository becomes the home of the shared Go leaves of the LongTermSupport agentic tooling:
+running processes, the terminal, prompts, files, git, shell words, durations, the clock seam and
+the test helpers. Today they live in fedora-desktop under `src-go/internal/`, where fedora-desktop's
+Plan 00270 ("go repo split") groups them as **kit**. That plan extracts three repositories leaves
+first: this one, then lts-agentic-teamchat (which requires this module), then lts-agentic-ccy
+(which requires both). This plan is fedora-desktop Plan 00270's Phase 2, written from this
+repository's side: what must be true here for the code to arrive, be released, and be consumed.
+
+The code arrives as one clean initial commit of the tree as it stands at one named fedora-desktop
+commit (no history carried; the owner's decision Q2 in Plan 00270). [HANDOVER.md](HANDOVER.md)
+records that commit, where each source path landed, and how to read the earlier history in a
+fedora-desktop clone. The repository carries only generic, install-independent code: no v1 bus
+code, no path, unit name or constant of one installation.
+
+## Goals
+
+- Every kit package of fedora-desktop Plan 00270's INVENTORY.md lives here under
+  `github.com/LongTermSupport/lts-agentic-go-kit`, with its tests, at or above the 90 percent
+  coverage floor, green on go-qa for amd64 and arm64.
+- A signed `v0.1.0` release that fedora-desktop, lts-agentic-teamchat and lts-agentic-ccy require
+  at that pinned version.
+- fedora-desktop builds every command it builds today from this module, then deletes its own copy
+  in one plain commit; its history is never rewritten.
+- The CI moves onto go-qa-ci's reusable workflows once they land, losing no gate.
+
+## Non-Goals
+
+- Any command or binary: this is a library module.
+- Porting bash to Go, or redesigning an API during the move ("extract, then refactor": a change
+  of API is its own later plan).
+- Removing the v1 agent bus from fedora-desktop (its Plan 00282). No v1 code comes here.
+- Anything teamchat-, ccy- or desktop-specific: such code stays with its owner and receives its
+  values from the caller.
+
+## Context & Background
+
+- The package list, every cross-boundary edge and the order of cuts are in fedora-desktop's
+  `CLAUDE/Plan/00270-go-repo-split/INVENTORY.md`; the CI each repository gets is in its `CI.md`.
+- The kit group (INVENTORY.md): `duration`, `execx`, `fsx`, `ghlogin`, `gitx`, `shellword`,
+  `stdinread`, `term`, `ttyecho`, `ui`, the generic halves of `sudo` and `systemd`, the clock seam
+  (today `internal/teamchat/clock`), and the test helpers `fifotest`, `leakcheck`, `procend`,
+  `testchild`, `testconn`, `unitsandbox`.
+- External modules the kit packages use: `golang.org/x/...`, `charm.land/bubbles`,
+  `charm.land/bubbletea`, `charm.land/lipgloss`, `github.com/charmbracelet/...`.
+- Every repository installs and uses [go-qa-ci](https://github.com/LongTermSupport/go-qa-ci) for its
+  QA and CI (the owner, Plan 00270 Q1). Its reusable workflows are being built now (its pull
+  request 24 onward); until they land this repository runs go-qa through its own workflow.
+
+## Tasks
+
+### Phase 0: repository setup
+
+- [x] ✅ **Task 0.1**: Base files: README, MIT licence, `.gitignore`, `CLAUDE.md` with the project
+  rules (Fail Fast, Defence Before Fix, Go tooling, public repository, QA before commits, CI gates
+  main).
+  - Acceptance: the files are on `main`.
+- [x] ✅ **Task 0.2**: Hooks daemon at fedora-desktop's pinned version, full strict, with the
+  planning workflow (`CLAUDE/Plan/`, `mkplan.bash`, plan QA with a blocking commit gate,
+  journalling) and documentation QA.
+  - Acceptance: `.claude/hooks-daemon/bin/hooks-daemon health` reports no error; the destructive
+    git and sed probes are denied.
+- [x] ✅ **Task 0.3**: Go module, placeholder package `kitinfo`, go-qa-ci pinned by `qa/go.mod`'s
+  tool directive, `qa/go-qa.toml` with the 90 percent floor, an empty signed record.
+  - Acceptance: `go -C qa tool go-qa --root .. run --no-fix` passes.
+- [ ] 🔄 **Task 0.4**: CI (`.github/workflows/`): go-qa on amd64 and `ubuntu-24.04-arm`, the static
+  cross build, gitleaks over the tree and history, the `PRIVATE_TERMS` denylist scan (failing
+  without the secret), actions-qa-ci; on push to `main` and `ci/**` and on pull requests; actions
+  pinned by sha.
+  - Acceptance: a green run on `main`.
+- [ ] ⬜ **Task 0.5**: Branch protection on `main`: the CI jobs required, signed commits, no force
+  push, no deletion.
+  - Acceptance: `gh api repos/LongTermSupport/lts-agentic-go-kit/branches/main/protection` shows
+    each setting.
+
+### Phase 1: prerequisites in fedora-desktop (owned there by Plan 00270 Phase 1)
+
+Nothing here starts until these are on fedora-desktop's protected line.
+
+- [ ] ⬜ **Task 1.1**: fedora-desktop's boundary rule (`project_repo_boundary`, its Task 1.1) blocks
+  with an empty ratchet: no kit package imports teamchat, ccy, a desktop or a v1 package.
+- [ ] ⬜ **Task 1.2**: The kit edges are cut there (its Task 1.2): the clock seam moved out of
+  `teamchat` into the kit group, `stdinread` and `leakcheck` importing it; `sudo` split into the
+  generic wrapper (kit) and the root path constants (their owners, the v1 ones staying with v1);
+  `systemd` split into the generic `systemctl`/`systemd-run` wrapper (kit), the homeserver units
+  (teamchat) and the Element scope (the desktop tools).
+  - Acceptance: fedora-desktop's `go list -deps` of every kit package names only kit packages,
+    the standard library and the external modules listed above.
+- [ ] ⬜ **Task 1.3**: fedora-desktop's project rules are sorted by scope (its Task 1.4). The rules
+  that guard kit code (for example the exec seam, the test clock, the wait delay, goroutine end,
+  poll purity) are either upstreamed into go-qa-ci (Plan 00270 Q3) or listed for Task 2.5 here.
+
+### Phase 2: receive the code
+
+- [ ] ⬜ **Task 2.1**: The freeze gate row in fedora-desktop (its Task 2.1) is in place before the
+  copy, so no commit lands in a kit tree there while it moves.
+- [ ] ⬜ **Task 2.2**: The initial commit. fedora-desktop's plan-folder script `extract.bash kit`
+  copies the kit paths, as they stand at one named fedora-desktop commit, into a clean clone of
+  this repository on `ci/extract`. Before any commit it runs gitleaks and the private-names scan
+  over the copied tree and fails if either finds something. The commit message names the source
+  sha. No `git filter-repo`, no `git subtree`.
+  - Acceptance: the commit is signed, gitleaks and the denylist scan pass in CI over the tree and
+    the history, and the tree holds no v1 package or name.
+- [ ] ⬜ **Task 2.3**: The layout and the module path. `internal/` cannot be imported from another
+  module, so each kit package becomes a public package at the module root
+  (`src-go/internal/execx` becomes `github.com/LongTermSupport/lts-agentic-go-kit/execx`; the clock
+  seam becomes `.../clock`; the test helpers go under `.../testkit/<name>`). The full source to
+  destination table is written into HANDOVER.md. `kitinfo` is deleted once real packages exist.
+  - Acceptance: `go build ./...` and `go vet ./...` pass; HANDOVER.md lists every moved path.
+- [ ] ⬜ **Task 2.4**: The import rewrite, by a Go tool over `go/ast` and `go/printer`, never a text
+  substitution. It lives in fedora-desktop (`src-go/qa`, beside `extract.bash`), because it runs
+  on both sides: over the copied tree here (old fedora-desktop paths to this module's paths) and
+  over fedora-desktop itself at the switch (its Task 2.5). It reads one mapping table, refuses an
+  import it does not map that starts with the old module path, and leaves the files gofumpt-clean.
+  - Acceptance: its tests in fedora-desktop cover a mapped import, an unmapped one refused, an
+    aliased import and a dot import; over the copied tree, no file here imports
+    `github.com/LongTermSupport/fedora-desktop/...`.
+- [ ] ⬜ **Task 2.5**: The project rules that guard kit code (Task 1.3) run here: either from
+  go-qa-ci at a pinned version, or from this repository's own `qa/rules` through a `qa/driver`
+  named in `qa/go-qa.toml` (`[analyzers] module` and `driver`), each with its red proof against a
+  `testdata` fixture.
+  - Acceptance: `go-qa rules` lists every rule; deleting one rule's guarded construction from a
+    fixture turns its test red.
+- [ ] ⬜ **Task 2.6**: The dependencies. Every external module is pinned in `go.mod` and checked by
+  `go.sum`; `govulncheck` is clean. The go-deps allowlist (a reason per module, Plan 00270 CI.md)
+  is added once go-qa-ci provides the gate (Task 4.3).
+  - Acceptance: `go mod tidy -diff` is empty and go-qa's `vuln` passes.
+- [ ] ⬜ **Task 2.7**: Coverage. The moved packages meet the 90 percent statement floor as they
+  did in fedora-desktop; the floor is never lowered to let the move in.
+  - Acceptance: go-qa's `coverage` passes on both architectures.
+- [ ] ⬜ **Task 2.8**: [HANDOVER.md](HANDOVER.md) is completed: the source sha, the path table and
+  the history commands, checked by running each command in a fedora-desktop clone.
+  - Acceptance: every command in HANDOVER.md prints the history of the path it names.
+- [ ] ⬜ **Task 2.9**: `ci/extract` is green and `main` fast-forwards to it.
+
+### Phase 3: release v0.1.0
+
+- [ ] ⬜ **Task 3.1**: A release workflow on a `v*` tag, its actions pinned by sha: it checks that
+  the tagged commit is on `main` and that CI passed on it for both architectures, then publishes
+  a GitHub release with the source archive and `sha256sums.txt`, signed with the release key (as
+  fedora-desktop's `release.yml` and `.github/actions/release-key` do). A library has no binary;
+  "both architectures" is the CI verdict on amd64 and arm64 for the tagged commit, plus the cross
+  build. Agents never tag: the owner tags, or the owner's release command does.
+  - Acceptance: a dry run on a test tag in a fork publishes the archive, its checksum and its
+    signature, and the signature verifies against the published key.
+- [ ] ⬜ **Task 3.2**: `v0.1.0` is tagged (signed) on a CI-green `main` commit and published.
+  - Acceptance: `go list -m github.com/LongTermSupport/lts-agentic-go-kit@v0.1.0` resolves through
+    the module proxy, and the checksum database records it.
+
+### Phase 4: go-qa-ci's reusable workflows and the remaining gates
+
+- [ ] ⬜ **Task 4.1**: Switch `.github/workflows/ci.yml` to go-qa-ci's reusable workflows once they
+  are on go-qa-ci's main and tagged, pinned by sha. No gate is lost: the go-qa jobs on both
+  architectures, the cross build, the public-safety scans and actions-qa-ci stay required.
+  Branch protection's required checks are renamed in the same change.
+  - Acceptance: the required checks on `main` are the reusable workflow's job names, and a run on
+    `ci/<topic>` reports each of them.
+- [ ] ⬜ **Task 4.2**: Pin a go-qa-ci with linux/arm64 tool pins (its pull request 24) in
+  `qa/go.mod`, and delete the arm64 tool-seeding step of `ci.yml`.
+  - Acceptance: `go-qa (arm64)` passes with no seeding step.
+- [ ] ⬜ **Task 4.3**: The go-deps allowlist gate, from go-qa-ci once upstreamed (Plan 00270 Q3).
+  - Acceptance: a module missing from the allowlist fails CI.
+- [ ] ⬜ **Task 4.4**: Mutation testing on (`[tools] mutants`), held to a threshold the owner sets.
+  - Acceptance: go-qa's `mutants` passes in CI.
+- [ ] ⬜ **Task 4.5**: The bash-limits gate (go-qa-ci's, once upstreamed): this repository holds
+  no bash beyond the daemon's own, and a bash file that appears is measured.
+  - Acceptance: a bash file over the limits fails CI.
+
+### Phase 5: fedora-desktop consumes the release (owned there by Plan 00270 Tasks 2.5, 2.6)
+
+- [ ] ⬜ **Task 5.1**: fedora-desktop `require`s `v0.1.0`, vendors it, adds its go-deps allowlist
+  row, and rewrites its imports with the Task 2.4 tool while its old tree sits unused beside it.
+  This repository's part: answer each defect it finds with a fix here and a patch release, never
+  a change to the tag.
+  - Acceptance: fedora-desktop's `go list -deps ./...` names this module at the pinned tag, and
+    its `qa-all.bash` is green on its protected lines (amd64 and arm64).
+- [ ] ⬜ **Task 5.2**: fedora-desktop deletes its kit tree in one plain commit, and its freeze gate
+  refuses a commit to the deleted paths.
+  - Acceptance: the deletion commit is on fedora-desktop's protected line, with no history
+    rewritten.
+- [ ] ⬜ **Task 5.3**: lts-agentic-teamchat and lts-agentic-ccy require `v0.1.0` (their own
+  plans). A change they need here is a pull request here and a new release.
+  - Acceptance: both repositories' `go.mod` require this module at a released tag.
+
+### Phase 6: close
+
+- [ ] ⬜ **Task 6.1**: An independent review over this repository's first release: the public
+  API, the docs, and a public-safety pass by eye beside the scans.
+  - Acceptance: every finding is fixed or recorded as an owner decision.
+
+## Dependencies
+
+- **fedora-desktop Plan 00270**: Phase 1 (boundary rule, edge cuts, rule sort) gates Phase 2 here;
+  its Tasks 2.1, 2.2, 2.5 and 2.6 are the fedora-desktop halves of Tasks 2.1, 2.2, 5.1 and 5.2.
+- **fedora-desktop Plan 00282** (v1 agent bus removal, in progress): not a blocker. No v1 code
+  comes here (Plan 00270 Q4). One kit package carries a v1 value today (`sudo`'s `AgentBus` root
+  path) and the v1 packages use `execx`, `gitx`, `sudo` and `stdinread`: Task 1.2 leaves the v1
+  constants with v1 in fedora-desktop. If 00282 removes v1 first, those constants go with it and
+  the split is smaller; if not, fedora-desktop's v1 packages import this module at the pinned tag
+  like any other consumer.
+- **lts-agentic-teamchat** and **lts-agentic-ccy** depend on this repository: their extraction
+  waits for `v0.1.0` (Task 3.2). This repository depends on neither.
+- **go-qa-ci**: Tasks 4.1 to 4.5 follow its releases (reusable workflows, arm64 pins, the
+  upstreamed generic rules and gates).
+
+## Technical Decisions
+
+- **Placeholder package**: `kitinfo` exists so every gate runs real code before the extraction;
+  it goes in Task 2.3.
+- **Public packages at the module root**, not `internal/`: other modules must import them.
+- **Strict golangci baseline**: no `.golangci.yml` is committed, so go-qa-ci's bundled baseline
+  applies unchanged; an exception is a signed record entry.
+- **Every push runs CI**, documentation included: `main`'s required checks must exist on every
+  commit it moves to, and the public-safety scan must see documentation changes. The
+  actions-qa-ci rule `actionsqaci.docsOnlyPush` therefore needs a recorded exception, which is
+  the owner's decision (Open Questions).
+
+## Open Questions
+
+- [ ] The `actionsqaci.docsOnlyPush` exception (Technical Decisions, issue #2): confirm it, or
+  choose a path filter with docs-only commits riding with a code commit.
+- [ ] `standing_authorisations` ships with no authorisation enabled here (fedora-desktop enables
+  `subagent-delegation`): enable it if the owner wants the same.
+
+## Success Criteria
+
+- [ ] Every kit package is here, green on go-qa for amd64 and arm64, at or above the floor.
+- [ ] `v0.1.0` is released, signed, with its checksums.
+- [ ] fedora-desktop, lts-agentic-teamchat and lts-agentic-ccy build from the pinned release.
+- [ ] fedora-desktop holds the plain deletion commit of its kit tree, with no history rewritten.
+- [ ] The CI runs on go-qa-ci's reusable workflows with no gate lost.
+- [ ] Release-bound consequences: `v0.1.0` is this plan's release; nothing else is pending release.
+
+## Delivery & Milestones
+
+<!-- Curated milestones + delivery commit hashes only (git is the SSoT for
+     "when" — do not add dates). The blow-by-blow activity log lives in
+     JOURNAL/YYYY-MM-DD/<entry>.md — see CLAUDE/PlanJournalling.md. -->
+
+- Phase 0 setup: `4ad25d6` base files, `9df646c` hooks daemon, `fb2add7` Go module and go-qa

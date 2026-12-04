@@ -10,7 +10,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Active Plans
 
-_No active plans yet._
+- [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
 
 ## Completed Plans
 
@@ -18,6 +18,6 @@ _No completed plans yet._
 
 ## Statistics
 
-- **Total**: 0
-- **Active**: 0
+- **Total**: 1
+- **Active**: 1
 - **Completed**: 0
