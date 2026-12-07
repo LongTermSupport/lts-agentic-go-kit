@@ -1,0 +1,3 @@
+## 13:17 · decision · — — Phase 5 runbook written
+
+Wrote the Phase 5 runbook (PHASE5-RUNBOOK.md): the packages that switch and where each lands, the pin (the tag, a vendored tree, an allowlist row, no replace), the order of the cuts with the proof before the deletion, and the gates that show nothing imports the old paths. Source: fedora-desktop Plan 00270 Tasks 1.1, 2.1, 2.5 and 2.6 and its INVENTORY.md at its default branch. The generic halves of sudo and systemd switch; their install-specific halves stay with their owners. Open: Task 3.1 says agents never tag, while the coordinator's direction asks the seat to tag v0.1.0; raised with the coordinator.

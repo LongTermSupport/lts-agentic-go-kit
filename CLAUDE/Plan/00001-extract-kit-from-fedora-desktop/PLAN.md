@@ -199,6 +199,9 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
 
 ### Phase 5: fedora-desktop consumes the release (owned there by Plan 00270 Tasks 2.5, 2.6)
 
+The steps, the pin, the order of the cuts and the gates are in
+[PHASE5-RUNBOOK.md](PHASE5-RUNBOOK.md).
+
 - [ ] ⬜ **Task 5.1**: fedora-desktop `require`s `v0.1.0`, vendors it, adds its go-deps allowlist
   row, and rewrites its imports with the Task 2.4 tool while its old tree sits unused beside it.
   This repository's part: answer each defect it finds with a fix here and a patch release, never
