@@ -102,8 +102,9 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
 
 ### Phase 2: receive the code
 
-- [ ] ⬜ **Task 2.1**: The freeze gate row in fedora-desktop (its Task 2.1) is in place before the
-  copy, so no commit lands in a kit tree there while it moves.
+- [x] ✅ **Task 2.1**: The freeze gate row in fedora-desktop (its Task 2.1) is in place before the
+  copy, so no commit lands in a kit tree there while it moves. The rows landed after the copy:
+  one test file changed there in between (`ttyecho_test.go`), carried here with Task 2.8.
 - [x] ✅ **Task 2.2**: The initial commit (`7e8e2e0` on `main`, naming fedora-desktop commit
   `a588f2e9e3df5291ad8ced8582810d22b4c08515`; gitleaks and the denylist scan passed in CI). fedora-desktop's plan-folder script `extract.bash kit`
   copies the kit paths, as they stand at one named fedora-desktop commit, into a clean clone of
@@ -147,7 +148,7 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
 - [ ] ⬜ **Task 2.7**: Coverage. The moved packages meet the 90 percent statement floor as they
   did in fedora-desktop; the floor is never lowered to let the move in.
   - Acceptance: go-qa's `coverage` passes on both architectures.
-- [ ] ⬜ **Task 2.8**: [HANDOVER.md](HANDOVER.md) is completed: the source sha, the path table and
+- [x] ✅ **Task 2.8**: [HANDOVER.md](HANDOVER.md) is completed: the source sha, the path table and
   the history commands, checked by running each command in a fedora-desktop clone.
   - Acceptance: every command in HANDOVER.md prints the history of the path it names.
 - [x] ✅ **Task 2.9**: The import is green and `main` fast-forwarded to it (`ee63ff3`; `main`
