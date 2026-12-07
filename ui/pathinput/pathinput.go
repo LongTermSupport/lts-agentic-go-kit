@@ -24,8 +24,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ui"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/ui/esckey"
+	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
+	"github.com/LongTermSupport/lts-agentic-go-kit/ui/esckey"
 )
 
 // Entry is a directory in a listing, with a note shown beside it ("a git checkout").

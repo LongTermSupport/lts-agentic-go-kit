@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/stdinread"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/term"
+	"github.com/LongTermSupport/lts-agentic-go-kit/stdinread"
+	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 // ErrInputEnded is the input ending before an answer (Ctrl-D, or no more piped input): the

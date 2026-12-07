@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/execx"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/sudo"
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/term"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/sudo"
+	"github.com/LongTermSupport/lts-agentic-go-kit/term"
 )
 
 func TestUnitActiveReadsTheExitStatus(t *testing.T) {

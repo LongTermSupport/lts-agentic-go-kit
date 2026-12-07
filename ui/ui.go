@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // ErrCancelled is the person leaving a question (Ctrl-C, or Esc where gum treats it so).

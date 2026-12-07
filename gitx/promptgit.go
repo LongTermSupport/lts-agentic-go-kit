@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // The shell prompt (bash-git-prompt, ~/.bashrc) runs git in whatever directory the person is in,

@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // ChooseSpec is a plain fzf screen in the legacy style of the freeze tools: no border and no

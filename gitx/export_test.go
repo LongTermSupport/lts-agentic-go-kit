@@ -1,6 +1,6 @@
 package gitx
 
-import "github.com/LongTermSupport/fedora-desktop/src-go/internal/execx"
+import "github.com/LongTermSupport/lts-agentic-go-kit/execx"
 
 // NewTrusting is New with the trusted-remotes list read from file instead of TrustedRemotesFile.
 func NewTrusting(r execx.Runner, file string) *Git {

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/shellword"
+	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 )
 
 // The host's logins (its ssh keys and agent, its credential helpers) reach only a remote the host
