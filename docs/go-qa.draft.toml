@@ -1,5 +1,5 @@
 # Draft of qa/go-qa.toml for the gosec carry-over (docs/gosec-records.draft.toml). It differs from
-# the committed file in [record] and [record.trust.low] only: the budgets the eight carried-over
+# the committed file in [record], [record.trust.low] and [record.trust.medium] only: the budgets the eight carried-over
 # exceptions need. The owner signs it together with the record; issue 6
 # (https://github.com/LongTermSupport/lts-agentic-go-kit/issues/6) lowers the budgets again as the
 # exceptions go.
@@ -28,12 +28,14 @@ mutants = false
 
 # The project record (go-qa-ci docs/record.md): every exception to a defence, decided by the
 # owner. A role, not a person, signs: whoever owns this repository signs as repository-owner.
-# The per-rule and policy budgets and the low-tier count cover the gosec exceptions carried over
-# from the code's previous home; they are lowered as issue 6 removes the exceptions.
+# The per-rule and policy budgets and the low- and medium-tier counts cover the gosec exceptions
+# carried over from the code's previous home (the policy cap may not exceed the per-rule cap, and a
+# lower tier may not be looser than the one above it, so the medium count rises with the low one);
+# they are lowered as issue 6 removes the exceptions.
 [record]
 deciders = ["repository-owner"]
 max_total = 10
-max_per_rule = 4
+max_per_rule = 5
 max_policy = 5
 history_base = "origin/main"
 
@@ -44,6 +46,9 @@ claude-opus = "medium"
 claude-sonnet = "low"
 
 [record.trust.low]
+max_count = 8
+
+[record.trust.medium]
 max_count = 8
 
 # The floor every package of this module meets: untested code landing fails the gate. Raise it as
