@@ -1246,6 +1246,12 @@ autonomy:
   environments: [docker, podman, lxc, generic]
   hosts: []
 
+# The ccy supervisor: the daemon deploys .claude/ccy/claude-supervise.py and its launcher on
+# install and upgrade, so a session started here runs under it and the daemon's compact and goal
+# signals are acted on. The owner said yes (a verified human answer, team question Q68).
+ccy:
+  deploy_supervisor: true
+
 # Pseudo-events: handlers driven on a trigger ratio over real events rather
 # than by a hook event of their own. The two nitpick detectors live ONLY here —
 # a `hedging_language_detector` / `dismissive_language_detector` entry under
