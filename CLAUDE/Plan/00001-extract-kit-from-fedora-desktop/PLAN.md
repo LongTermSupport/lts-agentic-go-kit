@@ -45,10 +45,10 @@ code, no path, unit name or constant of one installation.
 
 - The package list, every cross-boundary edge and the order of cuts are in fedora-desktop's
   `CLAUDE/Plan/00270-go-repo-split/INVENTORY.md`; the CI each repository gets is in its `CI.md`.
-- The kit group (INVENTORY.md): `duration`, `execx`, `fsx`, `ghlogin`, `gitx`, `shellword`,
-  `stdinread`, `term`, `ttyecho`, `ui`, the generic halves of `sudo` and `systemd`, the clock seam
-  (today `internal/teamchat/clock`), and the test helpers `fifotest`, `leakcheck`, `procend`,
-  `testchild`, `testconn`, `unitsandbox`.
+- The kit group (INVENTORY.md): `clock` (the clock seam, `internal/clock`), `duration`, `execx`,
+  `fsx`, `ghlogin`, `gitx`, `hostvars`, `reexec`, `shellword`, `stdinread`, `term`, `ttyecho`, `ui`,
+  the generic halves of `sudo` and `systemd`, and the test helpers `fifotest`, `leakcheck`,
+  `procend`, `testchild`, `testconn`, `unitsandbox`.
 - External modules the kit packages use: `golang.org/x/...`, `charm.land/bubbles`,
   `charm.land/bubbletea`, `charm.land/lipgloss`, `github.com/charmbracelet/...`.
 - Every repository installs and uses [go-qa-ci](https://github.com/LongTermSupport/go-qa-ci) for its
@@ -124,12 +124,20 @@ Nothing here starts until these are on fedora-desktop's protected line.
   - Acceptance: its tests in fedora-desktop cover a mapped import, an unmapped one refused, an
     aliased import and a dot import; over the copied tree, no file here imports
     `github.com/LongTermSupport/fedora-desktop/...`.
-- [ ] ⬜ **Task 2.5**: The project rules that guard kit code (Task 1.3) run here: either from
+- [ ] 🔄 **Task 2.5**: The project rules that guard kit code (Task 1.3) run here: either from
   go-qa-ci at a pinned version, or from this repository's own `qa/rules` through a `qa/driver`
   named in `qa/go-qa.toml` (`[analyzers] module` and `driver`), each with its red proof against a
   `testdata` fixture.
   - Acceptance: `go-qa rules` lists every rule; deleting one rule's guarded construction from a
     fixture turns its test red.
+  - Built: the 39 `generic` rows of fedora-desktop Plan 00270's `rule-scopes.tsv` (read at
+    `origin/F44`) are in `qa/rules`, each with the `analysistest` fixture it was proven red and
+    green on there, registered by `qa/driver`; `go-qa rules` lists all 39. The five rows whose
+    tables name packages of every group (`SeamCommands`, `RealTimeBound`, `LivenessWord`,
+    `SecretScrollback`, `StdinSeam`) keep only the kit's rows, an owner being a package path suffix
+    (`execx`, `term`, `ui`), and `SecretScrollback`'s fixture is the kit's own source (a hidden
+    prompt's answer). The rules judge no package yet: the task closes when the import has landed
+    and the gate is green over it.
 - [ ] ⬜ **Task 2.6**: The dependencies. Every external module is pinned in `go.mod` and checked by
   `go.sum`; `govulncheck` is clean. The go-deps allowlist (a reason per module, Plan 00270 CI.md)
   is added once go-qa-ci provides the gate (Task 4.3).
@@ -158,7 +166,7 @@ Nothing here starts until these are on fedora-desktop's protected line.
 
 ### Phase 4: go-qa-ci's reusable workflows and the remaining gates
 
-- [ ] 🔄 **Task 4.1**: Switch `.github/workflows/ci.yml` and `public-safety.yml` to go-qa-ci's
+- [x] ✅ **Task 4.1**: Switch `.github/workflows/ci.yml` and `public-safety.yml` to go-qa-ci's
   reusable workflows, pinned by full sha (go-qa-ci has no tag; the pin is `62e7338`, its pull
   request 31). No gate is lost: the go-qa jobs on both architectures, the cross build, the
   public-safety scans and actions-qa-ci stay required. The required check names change (a called
@@ -167,10 +175,19 @@ Nothing here starts until these are on fedora-desktop's protected line.
   - Built on `ci/go-qa-ci-reusable`; waiting on the owner's protection change before `main` moves.
   - Acceptance: the required checks on `main` are the reusable workflow's job names, and a run on
     `ci/<topic>` reports each of them.
-- [ ] 🔄 **Task 4.2**: Pin a go-qa-ci with linux/arm64 tool pins (its pull request 24) in
+  - Evidence: the `ci/go-qa-ci-reusable` tip is an ancestor of `main` (`1c0ac1c`), and its CI and
+    Public safety runs passed. Branch protection on `main` requires exactly the eight names
+    `.github/actions-qa-ci.yml` lists (`actions-qa-ci`, `go-qa / Scope`,
+    `go-qa / go-qa (ubuntu-24.04)`, `go-qa / go-qa (ubuntu-24.04-arm)`, `cross-build / Scope`,
+    `cross-build / Cross build`, `public-safety / Secret scan (gitleaks)`,
+    `public-safety / Denylist scan (tree and history)`), with signed commits required and force
+    pushes and deletions refused, read from the branch protection API.
+- [x] ✅ **Task 4.2**: Pin a go-qa-ci with linux/arm64 tool pins (its pull request 24) in
   `qa/go.mod`, and delete the arm64 tool-seeding step of `ci.yml`. Done with Task 4.1: `qa/go.mod`
   pins `62e7338` and the reusable go-qa job has no seeding step.
   - Acceptance: `go-qa (arm64)` passes with no seeding step.
+  - Evidence: `go-qa / go-qa (ubuntu-24.04-arm)` is a required check on `main` and passed on the
+    run of `1c0ac1c`.
 - [ ] ⬜ **Task 4.3**: The go-deps allowlist gate, from go-qa-ci once upstreamed (Plan 00270 Q3).
   - Acceptance: a module missing from the allowlist fails CI.
 - [ ] ⬜ **Task 4.4**: Mutation testing on (`[tools] mutants`), held to a threshold the owner sets.

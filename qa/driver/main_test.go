@@ -1,0 +1,60 @@
+package main
+
+import (
+	"testing"
+
+	"golang.org/x/tools/go/analysis"
+)
+
+func TestDriverRegistersEveryRule(t *testing.T) {
+	as := analyzers()
+	if err := analysis.Validate(as); err != nil {
+		t.Fatal(err)
+	}
+	if len(as) != 39 {
+		t.Fatalf("want 39 rules, got %d", len(as))
+	}
+	want := map[string]bool{
+		"project_child_exit":               true,
+		"project_command_failure_dropped":  true,
+		"project_defer_assign_lost":        true,
+		"project_duration_overflow":        true,
+		"project_empty_page_end":           true,
+		"project_esc_joined":               true,
+		"project_fake_restart":             true,
+		"project_git_unhardened":           true,
+		"project_goroutine_end":            true,
+		"project_hidden_bindings":          true,
+		"project_homeabbrev":               true,
+		"project_leakcheck_once":           true,
+		"project_listing_order":            true,
+		"project_liveness_word":            true,
+		"project_package_tests":            true,
+		"project_poll_pure":                true,
+		"project_rawconn_probe":            true,
+		"project_root_create_follows_link": true,
+		"project_root_read_blocks":         true,
+		"project_seam_exec":                true,
+		"project_secret_scrollback":        true,
+		"project_self_child_stderr":        true,
+		"project_self_erasing_clipboard":   true,
+		"project_shared_due":               true,
+		"project_stat_error_dropped":       true,
+		"project_stdin_seam":               true,
+		"project_temp_not_exclusive":       true,
+		"project_test_chown":               true,
+		"project_test_spin":                true,
+		"project_unit_no_install":          true,
+		"project_waitdelay":                true,
+		"project_walk_entry_type":          true,
+		"project_walk_open":                true,
+		"project_writer_seam_in_place":     true,
+		"project_zombie_exit":              true,
+	}
+	for _, a := range as {
+		delete(want, a.Name)
+	}
+	if len(want) != 0 {
+		t.Fatalf("rules not registered: %v", want)
+	}
+}
