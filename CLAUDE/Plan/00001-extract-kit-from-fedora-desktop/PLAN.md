@@ -104,7 +104,8 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
 
 - [ ] ⬜ **Task 2.1**: The freeze gate row in fedora-desktop (its Task 2.1) is in place before the
   copy, so no commit lands in a kit tree there while it moves.
-- [ ] ⬜ **Task 2.2**: The initial commit. fedora-desktop's plan-folder script `extract.bash kit`
+- [x] ✅ **Task 2.2**: The initial commit (`7e8e2e0` on `main`, naming fedora-desktop commit
+  `a588f2e9e3df5291ad8ced8582810d22b4c08515`; gitleaks and the denylist scan passed in CI). fedora-desktop's plan-folder script `extract.bash kit`
   copies the kit paths, as they stand at one named fedora-desktop commit, into a clean clone of
   this repository on `ci/extract`. Before any commit it runs gitleaks and the private-names scan
   over the copied tree and fails if either finds something. The commit message names the source
@@ -117,7 +118,7 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
   seam becomes `.../clock`; the test helpers go under `.../testkit/<name>`). The full source to
   destination table is written into HANDOVER.md. `kitinfo` is deleted once real packages exist.
   - Acceptance: `go build ./...` and `go vet ./...` pass; HANDOVER.md lists every moved path.
-- [ ] ⬜ **Task 2.4**: The import rewrite, by a Go tool over `go/ast` and `go/printer`, never a text
+- [x] ✅ **Task 2.4** (rewrite applied in `8a1918f`): The import rewrite, by a Go tool over `go/ast` and `go/printer`, never a text
   substitution. It lives in fedora-desktop (`src-go/qa`, beside `extract.bash`), because it runs
   on both sides: over the copied tree here (old fedora-desktop paths to this module's paths) and
   over fedora-desktop itself at the switch (its Task 2.5). It reads one mapping table, refuses an
@@ -125,7 +126,7 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
   - Acceptance: its tests in fedora-desktop cover a mapped import, an unmapped one refused, an
     aliased import and a dot import; over the copied tree, no file here imports
     `github.com/LongTermSupport/fedora-desktop/...`.
-- [ ] 🔄 **Task 2.5**: The project rules that guard kit code (Task 1.3) run here: either from
+- [x] ✅ **Task 2.5** (the gate is green over the imported code on `main`, `ee63ff3`): The project rules that guard kit code (Task 1.3) run here: either from
   go-qa-ci at a pinned version, or from this repository's own `qa/rules` through a `qa/driver`
   named in `qa/go-qa.toml` (`[analyzers] module` and `driver`), each with its red proof against a
   `testdata` fixture.
@@ -149,7 +150,8 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
 - [ ] ⬜ **Task 2.8**: [HANDOVER.md](HANDOVER.md) is completed: the source sha, the path table and
   the history commands, checked by running each command in a fedora-desktop clone.
   - Acceptance: every command in HANDOVER.md prints the history of the path it names.
-- [ ] ⬜ **Task 2.9**: `ci/extract` is green and `main` fast-forwards to it.
+- [x] ✅ **Task 2.9**: The import is green and `main` fast-forwarded to it (`ee63ff3`; `main`
+  refuses merge commits, so the branch was linear).
 
 ### Phase 3: release v0.1.0
 
@@ -165,7 +167,8 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
   rapidly get this stuff updated this is the goal of the extraction".
   - Acceptance: a dry run on a test tag in a fork publishes the archive, its checksum and its
     signature, and the signature verifies against the published key.
-- [ ] ⬜ **Task 3.2**: `v0.1.0` is tagged (signed) on a CI-green `main` commit and published.
+- [x] ✅ **Task 3.2**: `v0.1.0` is tagged (signed) on a CI-green `main` commit (`ee63ff3`) and
+  resolves through the module proxy; the GitHub release waits on Task 3.1.
   - Acceptance: `go list -m github.com/LongTermSupport/lts-agentic-go-kit@v0.1.0` resolves through
     the module proxy, and the checksum database records it.
 
@@ -245,9 +248,12 @@ The steps, the pin, the order of the cuts and the gates are in
 
 - **Placeholder package**: `kitinfo` exists so every gate runs real code before the extraction;
   it goes in Task 2.3.
+
 - **Public packages at the module root**, not `internal/`: other modules must import them.
+
 - **Strict golangci baseline**: no `.golangci.yml` is committed, so go-qa-ci's bundled baseline
   applies unchanged; an exception is a signed record entry.
+
 - **CI proves the change, and tests nothing the change did not touch**: `main`'s required checks
   must exist on every commit it moves to, so `ci.yml` has no path filter. Its first job,
   `changes`, measures the change from a commit CI already passed and picks a mode: docs only
@@ -258,6 +264,7 @@ The steps, the pin, the order of the cuts and the gates are in
   `release/*` branch; and whenever there is no passed commit to measure from (a manual run, a
   `before` of all zeros, or a commit missing from the clone). A file the record's
   `docsOnly.paths` names counts as docs (none is named today).
+
 - **The leak scan runs on every push**: `public-safety.yml` (gitleaks and the denylist scan, over
   the tree and the whole history) runs in full on every push of any branch or tag and on every
   pull request, with no path filter and no mode gate: a leak in documentation is still a leak.
@@ -265,12 +272,20 @@ The steps, the pin, the order of the cuts and the gates are in
   workflows each push run has its own concurrency group; only runs of one pull request
   collapse), so every commit `main` holds keeps its verdicts
   ([issue #3](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/3)).
+
 - **Docs-only pushes pass at once; CI tests only what changed**: the owner ruled on 4 Dec 2026
   that a docs-only push must pass at once and that CI tests only what changed, with the full
   suite at release points
   ([issue #2](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/2)). Both workflows
   therefore keep their `actionsqaci.docsOnlyPush` exception in `.github/actions-qa-ci.yml`, each
   pointing at that issue.
+
+- **Who may change the project record**: a seat never edits `qa/record.toml` (the daemon keeps it
+  write-protected); it asks the coordinator, who reviews the request and commits it. The owner's
+  words, a verified human answer to team question Q68: "can we have it so that you as coordinator
+  can edit the file but never the seat itself. Just removing the exception is not clever but you
+  shoudl be albe ot review a request and then handle it and jsut let me know when its
+  happenign".
 
 ## Open Questions
 

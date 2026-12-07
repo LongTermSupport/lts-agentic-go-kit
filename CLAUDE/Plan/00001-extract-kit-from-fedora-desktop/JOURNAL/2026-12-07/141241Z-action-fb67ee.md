@@ -1,0 +1,3 @@
+## 14:12 · action · — — v0.1.0 tagged
+
+v0.1.0 is tagged (signed) on main `ee63ff3`: the import and the gosec records landed as linear commits (main refuses merge commits), CI and Public safety green on main, the module proxy resolves the tag. Ticked Tasks 2.2, 2.4, 2.5, 2.9 and 3.2. Still open in this plan: 2.1 (fedora-desktop's freeze row), 2.3 (the placeholder package `kitinfo` is still present), 2.6 (the allowlist row), 2.7 (coverage per package is held by the gate, not recorded here), 2.8 (HANDOVER.md still has its fill-in markers), 3.1 (the release workflow). Recorded the project-record request route (owner's Q68 words) as a decision. Follow-ups: issues 6, 7 and 9.
