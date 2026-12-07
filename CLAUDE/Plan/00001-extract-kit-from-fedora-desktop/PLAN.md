@@ -158,7 +158,11 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
   a GitHub release with the source archive and `sha256sums.txt`, signed with the release key (as
   fedora-desktop's `release.yml` and `.github/actions/release-key` do). A library has no binary;
   "both architectures" is the CI verdict on amd64 and arm64 for the tagged commit, plus the cross
-  build. Agents never tag: the owner tags, or the owner's release command does.
+  build. A release tag is not human-gated; the repository's seat tags its own releases, signed, on
+  a CI-green `main` commit an independent review approved. The owner's word (a verified human
+  answer in the team's questions room): "Release tags must not be human gated. This is all highly
+  AI driven stuff - human gating on this stuff is not useful or desirable. we need to be abel to
+  rapidly get this stuff updated this is the goal of the extraction".
   - Acceptance: a dry run on a test tag in a fork publishes the archive, its checksum and its
     signature, and the signature verifies against the published key.
 - [ ] ⬜ **Task 3.2**: `v0.1.0` is tagged (signed) on a CI-green `main` commit and published.
