@@ -89,11 +89,11 @@ jobs:
             if [ "$REF" = "refs/heads/$DEFAULT" ]; then
               base="$BEFORE"
             else
-              base="$(git merge-base "origin/$DEFAULT" "$GITHUB_SHA" 2>/dev/null || true)"
+              base="$(git merge-base "origin/$DEFAULT" "$GITHUB_SHA")"
             fi
           fi
           changed=""
-          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}"; then
             changed="$(git diff --name-only --no-renames "$base" "$GITHUB_SHA")"
           fi
           printf '%s\n' "$changed" |
