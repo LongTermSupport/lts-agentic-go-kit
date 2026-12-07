@@ -1,0 +1,52 @@
+# Draft of qa/go-qa.toml for the gosec carry-over (docs/gosec-records.draft.toml). It differs from
+# the committed file in [record] and [record.trust.low] only: the budgets the eight carried-over
+# exceptions need. The owner signs it together with the record; issue 6
+# (https://github.com/LongTermSupport/lts-agentic-go-kit/issues/6) lowers the budgets again as the
+# exceptions go.
+
+# go-qa-ci over this repository (go-qa-ci README). go-qa is pinned by the tool directive of
+# qa/go.mod (its version there, its content in go.sum) and runs as `go tool go-qa` from that
+# module, with the repository root as --root:
+#
+#   go -C qa tool go-qa --root .. run --no-fix
+#
+# No .golangci.yml is committed, so golangci-lint runs go-qa-ci's strict bundled baseline as it
+# is. Every tool runs; one is switched off below only with its reason beside it.
+
+# The project rules (qa/rules) run through the driver, a go vet tool go-qa builds for each run and
+# runs over the root module beside its bundled analyzers.
+[analyzers]
+module = "qa"
+driver = "./driver"
+
+[tools]
+record = true
+suppression = true
+# Mutation testing is off until a mutation run of this module has been held to a threshold (the
+# plan's go-qa-ci task); gremlins is pinned by go-qa-ci and ready to switch on.
+mutants = false
+
+# The project record (go-qa-ci docs/record.md): every exception to a defence, decided by the
+# owner. A role, not a person, signs: whoever owns this repository signs as repository-owner.
+# The per-rule and policy budgets and the low-tier count cover the gosec exceptions carried over
+# from the code's previous home; they are lowered as issue 6 removes the exceptions.
+[record]
+deciders = ["repository-owner"]
+max_total = 10
+max_per_rule = 4
+max_policy = 5
+history_base = "origin/main"
+
+# A model the record does not map is rejected, so the models that may write an entry are listed.
+# An Opus entry is medium trust (30-day review), a Sonnet entry low trust (14-day review).
+[record.trust.models]
+claude-opus = "medium"
+claude-sonnet = "low"
+
+[record.trust.low]
+max_count = 8
+
+# The floor every package of this module meets: untested code landing fails the gate. Raise it as
+# coverage rises; never lower it to let a change in.
+[coverage]
+fail_under_statements = 90
