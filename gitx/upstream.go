@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // The upstream questions (Plan 00265 Task 4.1, run.bash's checkout gate): what the work tree

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/fsx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
 
 // Which repository a git works in is the checkout's to say as much as its config is: core.worktree

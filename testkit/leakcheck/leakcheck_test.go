@@ -11,7 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/clock"
+	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 )
 
 func TestMain(m *testing.M) { os.Exit(Tests(m).Run()) }

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/procend"
+	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/procend"
 )
 
 // sessionOutcome is what a NewSession run started by startSession returned.

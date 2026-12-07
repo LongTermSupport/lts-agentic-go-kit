@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/clock"
+	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 )
 
 // syncBuffer is a stderr the reader and the test both touch.

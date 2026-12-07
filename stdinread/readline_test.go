@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LongTermSupport/fedora-desktop/src-go/internal/clock"
+	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 )
 
 // lineOptions are a ReadLine's options with nothing said and no terminal.
