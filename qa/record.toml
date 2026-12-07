@@ -1,9 +1,97 @@
 # The project record (go-qa-ci docs/record.md): one entry per exception to a defence, each with
-# the hazard accepted and its scope. It holds none. The [ratchet] table is the repository owner's
-# signature on the count; raising it needs the owner.
+# the hazard accepted and its scope. A seat of this repository never edits it: it asks the team's
+# coordinator, who reviews the request and commits it, signed, for the repository owner.
+# The eight entries below carry over the gosec exceptions the code already ran under in its
+# previous home; narrowing them is tracked in
+# https://github.com/LongTermSupport/lts-agentic-go-kit/issues/6.
 
 [ratchet]
-high_water = 0
+high_water = 8
 decided_by = "repository-owner"
-decided_on = 2026-12-04
-reason = "adopting an empty record: the module starts with no exception to any defence"
+decided_on = 2026-12-07
+reason = "carrying over the eight gosec exceptions the imported kit packages already ran under, so the import changes no code"
+
+[[exception]]
+rule = "gosec::G204"
+path = "execx/*.go"
+justification = "execx exists to start processes from an argument vector, never through a shell; a variable program or argument is its purpose, so the rule flags the package's function. Accepted for the execx package only."
+decided_by = "repository-owner"
+added_by_model = "claude-sonnet-5-5"
+decided_on = 2026-12-07
+review_by = 2026-12-21
+policy = true
+covers = "findings"
+
+[[exception]]
+rule = "gosec::G302"
+path = "hostvars/hostvars_test.go"
+justification = "A test opens a file it created in its own temporary directory with a mode the test chooses; the hazard of a world-readable file is nil in a throwaway directory. Accepted in this test file only."
+decided_by = "repository-owner"
+added_by_model = "claude-sonnet-5-5"
+decided_on = 2026-12-07
+review_by = 2026-12-21
+covers = "findings"
+
+[[exception]]
+rule = "gosec::G304"
+path = "hostvars/hostvars_test.go"
+justification = "A test reads back a file whose path it built in its own temporary directory; the path is not attacker-controlled input. Accepted in this test file only."
+decided_by = "repository-owner"
+added_by_model = "claude-sonnet-5-5"
+decided_on = 2026-12-07
+review_by = 2026-12-21
+covers = "findings"
+
+[[exception]]
+rule = "gosec::G304"
+path = "fsx/*_test.go"
+justification = "Tests of the file helpers read back files whose paths they built in their own temporary directories; the paths are not attacker-controlled input. Accepted in the fsx tests only."
+decided_by = "repository-owner"
+added_by_model = "claude-sonnet-5-5"
+decided_on = 2026-12-07
+review_by = 2026-12-21
+policy = true
+covers = "findings"
+
+[[exception]]
+rule = "gosec::G304"
+path = "gitx/*_test.go"
+justification = "Tests of the git helpers read back files in repositories they create in their own temporary directories; the paths are not attacker-controlled input. Accepted in the gitx tests only."
+decided_by = "repository-owner"
+added_by_model = "claude-sonnet-5-5"
+decided_on = 2026-12-07
+review_by = 2026-12-21
+policy = true
+covers = "findings"
+
+[[exception]]
+rule = "gosec::G304"
+path = "testkit/fifotest/*.go"
+justification = "The fifo test helper opens named pipes at paths its caller, a test, builds in a temporary directory; the paths are not attacker-controlled input. Accepted in this test helper only."
+decided_by = "repository-owner"
+added_by_model = "claude-sonnet-5-5"
+decided_on = 2026-12-07
+review_by = 2026-12-21
+policy = true
+covers = "findings"
+
+[[exception]]
+rule = "gosec::G306"
+path = "gitx/*_test.go"
+justification = "Tests write fixture files into repositories in their own temporary directories with a mode git needs to read them; the files are throwaway. Accepted in the gitx tests only."
+decided_by = "repository-owner"
+added_by_model = "claude-sonnet-5-5"
+decided_on = 2026-12-07
+review_by = 2026-12-21
+policy = true
+covers = "findings"
+
+[[exception]]
+rule = "gosec::G306"
+path = "hostvars/hostvars_test.go"
+justification = "A test writes a fixture file into its own temporary directory with a mode the test chooses; the file is throwaway. Accepted in this test file only."
+decided_by = "repository-owner"
+added_by_model = "claude-sonnet-5-5"
+decided_on = 2026-12-07
+review_by = 2026-12-21
+covers = "findings"
