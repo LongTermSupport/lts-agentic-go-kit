@@ -7,6 +7,12 @@
 # No .golangci.yml is committed, so golangci-lint runs go-qa-ci's strict bundled baseline as it
 # is. Every tool runs; one is switched off below only with its reason beside it.
 
+# The project rules (qa/rules) run through the driver, a go vet tool go-qa builds for each run and
+# runs over the root module beside its bundled analyzers.
+[analyzers]
+module = "qa"
+driver = "./driver"
+
 [tools]
 record = true
 suppression = true
