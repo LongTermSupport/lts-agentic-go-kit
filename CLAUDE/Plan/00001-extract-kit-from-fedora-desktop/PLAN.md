@@ -1,6 +1,6 @@
 # Plan 00001: extract kit from fedora-desktop
 
-**Status**: In Progress (Phase 0 done: the repository is set up; Phase 1 waits on fedora-desktop)
+**Status**: In Progress (Phase 0 done: the repository is set up; Phase 1 is done in fedora-desktop)
 **Created**: 2026-12-04
 **Owner**: dev
 **Priority**: High
@@ -84,18 +84,19 @@ code, no path, unit name or constant of one installation.
 
 ### Phase 1: prerequisites in fedora-desktop (owned there by Plan 00270 Phase 1)
 
-Nothing here starts until these are on fedora-desktop's protected line.
+These are on fedora-desktop's protected line; the import (Phase 2) has landed from them.
 
-- [ ] ⬜ **Task 1.1**: fedora-desktop's boundary rule (`project_repo_boundary`, its Task 1.1) blocks
+- [x] ✅ **Task 1.1**: fedora-desktop's boundary rule (`project_repo_boundary`, its Task 1.1) blocks
   with an empty ratchet: no kit package imports teamchat, ccy, a desktop or a v1 package.
-- [ ] ⬜ **Task 1.2**: The kit edges are cut there (its Task 1.2): the clock seam moved out of
+  - Evidence: fedora-desktop's ratchet holds no kit row.
+- [x] ✅ **Task 1.2**: The kit edges are cut there (its Task 1.2): the clock seam moved out of
   `teamchat` into the kit group, `stdinread` and `leakcheck` importing it; `sudo` split into the
   generic wrapper (kit) and the root path constants (their owners, the v1 ones staying with v1);
   `systemd` split into the generic `systemctl`/`systemd-run` wrapper (kit), the homeserver units
   (teamchat) and the Element scope (the desktop tools).
   - Acceptance: fedora-desktop's `go list -deps` of every kit package names only kit packages,
     the standard library and the external modules listed above.
-- [ ] ⬜ **Task 1.3**: fedora-desktop's project rules are sorted by scope (its Task 1.4). The rules
+- [x] ✅ **Task 1.3**: fedora-desktop's project rules are sorted by scope (its Task 1.4). The rules
   that guard kit code (for example the exec seam, the test clock, the wait delay, goroutine end,
   poll purity) are either upstreamed into go-qa-ci (Plan 00270 Q3) or listed for Task 2.5 here.
 
