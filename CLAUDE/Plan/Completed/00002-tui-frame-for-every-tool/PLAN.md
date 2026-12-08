@@ -1,6 +1,6 @@
 # Plan 00002: tui frame for every tool
 
-**Status**: In Progress
+**Status**: Complete (delivered in `70de472`, released as `v0.4.0`)
 **Created**: 2026-12-08
 **Owner**: dev
 **Priority**: Medium
@@ -108,10 +108,11 @@ option that is off until a tool turns it on, so neither blocks it.
 
 ## Success Criteria
 
-- [ ] A tool can show a screen with a title band, a step bar and a footer of actions by passing
+- [x] A tool can show a screen with a title band, a step bar and a footer of actions by passing
   those and a body model, with no layout code of its own.
-- [ ] The QA gate and CI are green, with the 90 percent coverage floor held and no suppression.
+- [x] The QA gate and CI are green, with the 90 percent coverage floor held and no suppression.
 
 ## Delivery & Milestones
 
-- Plan opened; the frame is a stub (title and quit) until Phase 1 lands.
+- The frame (screen, stack, list, confirm, line, path) is on `main` and released as `v0.4.0`. Each
+  tool's own screens migrate in the tool's repository, against that tag.

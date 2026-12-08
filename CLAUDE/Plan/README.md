@@ -11,14 +11,13 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Active Plans
 
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
-- [00002: tui frame for every tool](00002-tui-frame-for-every-tool/PLAN.md) — In Progress: the shared title band, step bar and footer of actions (issue 11)
 
 ## Completed Plans
 
-_No completed plans yet._
+- [00002: tui frame for every tool](Completed/00002-tui-frame-for-every-tool/PLAN.md) — Complete (`70de472`, `v0.4.0`): the shared title band, step bar and footer of actions (issue 11)
 
 ## Statistics
 
 - **Total**: 2
-- **Active**: 2
-- **Completed**: 0
+- **Active**: 1
+- **Completed**: 1
