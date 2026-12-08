@@ -20,27 +20,35 @@ import (
 // defaultWidth is the width drawn to until the window says its own.
 const defaultWidth = 80
 
-// helpKey is the key that opens and shuts the full help; the frame owns it.
+// helpKey is the key the frame owns to open and shut the full help; no action may take it.
 const helpKey = "?"
 
-// quit is the one action every screen has. Its key is drawn in the footer, so it is never the only
-// control surface (InteractiveScripts.md rule 14).
-var quit = key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit"))
+// footerSeparator sits between the entries of the footer.
+const footerSeparator = " • "
+
+// The frame's own keys, each drawn in the footer, so none is the only control surface
+// (InteractiveScripts.md rule 14). The help key and the key of quit are the same wherever they are
+// drawn.
+var (
+	openHelp = key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help"))
+	shutHelp = key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "less help"))
+	quit     = key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit"))
+)
 
 // Screen is a screen of the frame: a heading, a body that is a Bubble Tea model of its own, and
 // the actions its footer lists. It asks nothing of the body but the tea.Model contract.
 type Screen struct {
 	heading ui.Heading
 	body    tea.Model
-	actions []key.Binding
+	actions []ui.Action
 	help    help.Model
 	width   int
 }
 
 // NewScreen is the screen at heading, around body, whose footer lists actions. A heading that names
-// no place is ui.ErrNoHeading; an action with no words or ID, one on a key that is navigation, is
-// the frame's (help, quit) or is another's, is ui.ErrBadAction. An action with no Key is not in the
-// footer, which lists keys.
+// no place is ui.ErrNoHeading; an action with no words or ID, or on a key that is navigation, the
+// frame's (help, quit) or another's, is ui.ErrBadAction. An action with no Key is not in the
+// footer, which lists keys; a key's meaning is the body's to act on.
 func NewScreen(heading ui.Heading, body tea.Model, actions ...ui.Action) (Screen, error) {
 	if _, err := heading.Draw(false, defaultWidth); err != nil {
 		return Screen{}, fmt.Errorf("the screen's heading: %w", err)
@@ -48,18 +56,13 @@ func NewScreen(heading ui.Heading, body tea.Model, actions ...ui.Action) (Screen
 	if err := ui.CheckActions(actions, helpKey); err != nil {
 		return Screen{}, fmt.Errorf("the screen's actions: %w", err)
 	}
-	var bindings []key.Binding
+	var keyed []ui.Action
 	for _, a := range actions {
 		if a.Key != "" {
-			bindings = append(bindings, binding(a))
+			keyed = append(keyed, a)
 		}
 	}
-	return Screen{heading: heading, body: body, actions: bindings, help: help.New(), width: defaultWidth}, nil
-}
-
-// binding is the footer entry of an action: its key as a person reads it, and its words.
-func binding(a ui.Action) key.Binding {
-	return key.NewBinding(key.WithKeys(strings.ReplaceAll(a.Key, "-", "+")), key.WithHelp(ui.KeyName(a.Key), a.Label))
+	return Screen{heading: heading, body: body, actions: keyed, help: help.New(), width: defaultWidth}, nil
 }
 
 // Init starts what the body starts.
@@ -77,7 +80,7 @@ func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch {
 		case key.Matches(msg, quit):
 			return s, tea.Quit
-		case msg.String() == helpKey:
+		case key.Matches(msg, openHelp):
 			s.help.ShowAll = !s.help.ShowAll
 			return s, nil
 		}
@@ -99,13 +102,23 @@ func (s Screen) View() tea.View {
 // footer lists the keys that work here: the screen's actions, then help and quit. Open, the help
 // lists each on a line of its own.
 func (s Screen) footer() string {
-	toggle := key.NewBinding(key.WithKeys(helpKey), key.WithHelp(helpKey, "help"))
+	toggle := openHelp
 	if s.help.ShowAll {
-		toggle = key.NewBinding(key.WithKeys(helpKey), key.WithHelp(helpKey, "less help"))
+		toggle = shutHelp
 	}
-	all := append(append([]key.Binding{}, s.actions...), toggle, quit)
+	own := []key.Binding{toggle, quit}
 	if s.help.ShowAll {
-		return ansi.Wrap(s.help.FullHelpView([][]key.Binding{all}), s.width, "")
+		lines := make([]string, 0, len(s.actions)+1)
+		for _, a := range s.actions {
+			lines = append(lines, a.Line())
+		}
+		lines = append(lines, s.help.FullHelpView([][]key.Binding{own}))
+		return ansi.Wrap(strings.Join(lines, "\n"), s.width, "")
 	}
-	return ansi.Wrap(s.help.ShortHelpView(all), s.width, "")
+	parts := make([]string, 0, len(s.actions)+1)
+	for _, a := range s.actions {
+		parts = append(parts, a.Line())
+	}
+	parts = append(parts, s.help.ShortHelpView(own))
+	return ansi.Wrap(strings.Join(parts, footerSeparator), s.width, "")
 }

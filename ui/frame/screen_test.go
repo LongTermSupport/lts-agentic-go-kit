@@ -41,7 +41,11 @@ func send(t *testing.T, s Screen, msg tea.Msg) Screen {
 	if cmd != nil {
 		t.Fatalf("%T made a command", msg)
 	}
-	return next.(Screen)
+	got, isScreen := next.(Screen)
+	if !isScreen {
+		t.Fatalf("%T is not a Screen", next)
+	}
+	return got
 }
 
 // plain is the screen as text, its runs of spaces (the full help pads its columns) made one.
@@ -61,7 +65,7 @@ func TestAScreenWithNoWhereIsRefused(t *testing.T) {
 
 func TestTheBandBodyAndFooterAreDrawnInThatOrder(t *testing.T) {
 	view := plain(screen(t, &body{}, ui.Here("Teams", "alpha").AtStep(3, 4, "Checkout"), edit))
-	band, text, footer := strings.Index(view, "Teams › alpha"), strings.Index(view, "the body"), strings.Index(view, "Ctrl-E edit the entry")
+	band, text, footer := strings.Index(view, "Teams › alpha"), strings.Index(view, "the body"), strings.Index(view, "edit the entry (Ctrl-E)")
 	if band < 0 || text < band || footer < text {
 		t.Fatalf("band %d, body %d, footer %d in\n%s", band, text, footer, view)
 	}
