@@ -422,3 +422,23 @@ func TestCheckPasswordFeedsItOnStdinIgnoringTheCache(t *testing.T) {
 		t.Fatalf("sudo not starting: %v", err)
 	}
 }
+
+// failingWriter is a terminal that refuses what is written to it.
+type failingWriter struct{ err error }
+
+func (w failingWriter) Write([]byte) (int, error) { return 0, w.err }
+
+// A command's failure whose stderr cannot be copied to the terminal reports both: the copy that
+// failed is not lost behind the command's own error.
+func TestAsRootCommandFailureWhoseStderrCannotBeCopiedReportsBoth(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"sudo", "-n"}, execx.Result{Stderr: []byte("agent-bus: no such team\n"), ExitCode: 1})
+	s := newSudo(f, true)
+	broken := errors.New("write to terminal: broken pipe")
+	s.Term.Err = failingWriter{err: broken}
+	out, err := s.AsRoot(context.Background(), rootTool, "list", "zzz")
+	var exitErr *execx.ExitError
+	if out != "" || !errors.Is(err, broken) || !errors.As(err, &exitErr) {
+		t.Fatalf("out %q err %v", out, err)
+	}
+}
