@@ -99,19 +99,30 @@ jobs:
           printf '%s\n' "$changed" |
             actions-qa scope --event "$EVENT" --ref "$REF" --head-ref "$HEAD_REF" --title "$TITLE" >> "$GITHUB_OUTPUT"
 
+  # One job per runner, both architectures, as every go-qa-ci job (actionsqaci.arm64Runner). The
+  # scope decision is a step condition, not a job one: a skipped matrix job reports under its
+  # unexpanded name, so the required checks would never be seen.
   actions-qa-ci:
-    name: actions-qa-ci
+    name: actions-qa-ci (${{ matrix.runner }})
     needs: scope
-    # The workflows are judged when something that judges them changed (a workflow, qa/, go.mod, a
-    # release, a manual or scheduled run), not for documentation or code that leaves them alone.
-    # A failed gate leaves the scope empty, which is neither, so the job runs.
-    if: ${{ !cancelled() && needs.scope.outputs.scope != 'docs' && needs.scope.outputs.scope != 'changed' }}
-    runs-on: ubuntu-24.04
+    if: ${{ !cancelled() }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    env:
+      # The workflows are judged when something that judges them changed (a workflow, qa/, go.mod, a
+      # release, a manual or scheduled run), not for documentation or code that leaves them alone.
+      # A failed gate leaves the scope empty, which is neither, so the check runs.
+      JUDGE: ${{ needs.scope.outputs.scope != 'docs' && needs.scope.outputs.scope != 'changed' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: ${{ env.JUDGE == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: LongTermSupport/actions-qa-ci@a300cf22b89fb2cb6ec7e34a936df80c89c3d6b5 # v0.4.0
+      - if: ${{ env.JUDGE == 'true' }}
+        uses: LongTermSupport/actions-qa-ci@a300cf22b89fb2cb6ec7e34a936df80c89c3d6b5 # v0.4.0
