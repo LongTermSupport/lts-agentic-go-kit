@@ -90,6 +90,15 @@ func TestEscGoesBackOneLevelAndNoBodySawIt(t *testing.T) {
 	}
 }
 
+// An Esc typed just before another key reaches the program as that key with Alt.
+func TestEscJoinedToTheNextKeyGoesBackToo(t *testing.T) {
+	s := stackSend(t, stackOf(t, &body{}, "Sessions"), open(screen(t, &body{}, ui.Here("Sessions", "alpha"))))
+	s = stackSend(t, s, tea.KeyPressMsg{Code: tea.KeyDown, Mod: tea.ModAlt})
+	if s.Depth() != 1 {
+		t.Fatalf("depth %d", s.Depth())
+	}
+}
+
 func TestEscOnTheLastScreenLeavesTheProgram(t *testing.T) {
 	last, cmd := feed(t, stackOf(t, &body{}, "Sessions"), escKey)
 	if !isQuit(made(cmd)) || last.Depth() != 1 {

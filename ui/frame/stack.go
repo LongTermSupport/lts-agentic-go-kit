@@ -3,6 +3,8 @@ package frame
 import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/ui/esckey"
 )
 
 // backKey leaves the screen on top of a stack for the one below it. The frame owns it and draws
@@ -57,7 +59,7 @@ func (s Stack) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case backMsg:
 		return s.back()
 	case tea.KeyPressMsg:
-		if key.Matches(msg, backKey) {
+		if key.Matches(msg, backKey) || esckey.Joined(msg) {
 			return s.back()
 		}
 	case tea.WindowSizeMsg:
