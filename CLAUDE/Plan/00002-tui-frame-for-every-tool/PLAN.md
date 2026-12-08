@@ -1,0 +1,86 @@
+# Plan 00002: tui frame for every tool
+
+**Status**: In Progress
+**Created**: 2026-12-08
+**Owner**: dev
+**Priority**: Medium
+
+## Overview
+
+The owner's complaint about the Go tools' screens: it is not clear which level you are in, a page
+does not keep the context of what you are doing, and the look copied the old bash tools. The ask is
+a proper TUI library with good defaults, titles and breadcrumbs. This repository owns the shared
+frame; each tool's screens migrate onto it in their own repository. Issue 11
+(https://github.com/LongTermSupport/lts-agentic-go-kit/issues/11) is the request and keeps the
+background.
+
+Today `ui.Heading` draws the breadcrumb, step and context text for the line-based screens, and
+`ui/frame` is a stub: a breadcrumb title and a quit key on Bubble Tea v2, Bubbles and Lip Gloss
+(vendored, pinned). The frame grows from that stub into the one thing every full-screen model embeds:
+a title band, an optional step bar, the body, and a footer of actions, all wrapped to the window.
+
+## Goals
+
+- A screen built on `frame` shows where you are (breadcrumbs, `step n/m`), what the page is about,
+  and the keys that work here, on every screen, at any width down to 24 cells, losing nothing.
+- One set of keys across tools: help, back, quit, and the actions of the screen in the footer.
+- The frame reuses `ui.Heading` for the title text, so the line-based and full-screen screens read
+  alike (DRY).
+- Every behaviour has a deterministic test; none waits on a timer or on Bubble Tea's goroutines.
+
+## Non-Goals
+
+- Migrating any tool's screens: that belongs in each tool's repository.
+- Huh forms (decision D3, below).
+- Anything install-specific: a tool passes its titles and actions in.
+
+## Decisions
+
+Decided by the owner in issue 11: D1 Bubble Tea v2, Bubbles and Lip Gloss; D2 dependencies vendored and
+pinned. Taken here as engineering choices, on the issue's recommendations:
+
+- D3: Huh for forms is not used now. The frame has no form of its own; `ui/pathinput` and the
+  `ui` pickers stay the inputs.
+- D4: only the parts that survive the library swap are built first: the semantic `ui` API,
+  actions, breadcrumbs in titles.
+- D5: the order of migration is ccy-sessions, then ccy-teams, then the freeze tools; this repository
+  ships the frame first and each tool takes it in that order.
+- D8: the freeze tools take the shared frame.
+
+Left to the owner's preference (a product look, not an engineering choice): D6, whether lxc-add's
+role step is always shown, and D7, whether the mouse is on by default. The frame offers the mouse as an
+option that is off until a tool turns it on, so neither blocks it.
+
+## Tasks
+
+### Phase 1: the frame's shape
+
+- [ ] ⬜ **Task 1.1**: `frame.Model` takes a `ui.Heading` (crumbs, step, context) and draws it as the
+  title band, wrapped to the window width and following `tea.WindowSizeMsg`; a test at width 24
+  loses no crumb.
+- [ ] ⬜ **Task 1.2**: the footer lists the actions of the screen from `ui`'s actions (one source
+  for the key and its label), with help toggled by one key; a test shows an action's key in the footer.
+- [ ] ⬜ **Task 1.3**: the body is a `tea.Model` the frame wraps: it gets every message the frame
+  does not own (quit, help, back), and its view sits between the band and the footer.
+
+### Phase 2: one reference screen
+
+- [ ] ⬜ **Task 2.1**: a small example screen in the frame's tests that uses all three bands, driven
+  by `teatest`-style message feeding, no terminal and no timers.
+- [ ] ⬜ **Task 2.2**: a pty test of the same screen at 80 and 24 columns, as `ui/drain_pty_test.go`
+  does.
+
+### Phase 3: hand over
+
+- [ ] ⬜ **Task 3.1**: tag the release that carries the frame and tell the coordinator, so the
+  first tool's migration can pin it.
+
+## Success Criteria
+
+- [ ] A tool can show a screen with a title band, a step bar and a footer of actions by passing
+  those and a body model, with no layout code of its own.
+- [ ] The QA gate and CI are green, with the 90 percent coverage floor held and no suppression.
+
+## Delivery & Milestones
+
+- Plan opened; the frame is a stub (title and quit) until Phase 1 lands.
