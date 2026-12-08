@@ -47,6 +47,10 @@ type Spec struct {
 	Heading ui.Heading
 	// Plain draws without colour.
 	Plain bool
+	// Hosted leaves the heading and the hint line to the screen that holds the line as its body (a
+	// ui/frame screen draws its own band and footer); the line then draws the notes, the line,
+	// what was said and the suggestions only.
+	Hosted bool
 	// Notes are lines under the heading.
 	Notes []string
 	// Prompt is drawn before the line.
@@ -173,11 +177,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // and the hint line, every line wrapped to the window, never cut; the cursor is on the line's
 // wrapped row where it is.
 func (m Model) View() tea.View {
-	head, err := m.spec.Heading.Draw(!m.spec.Plain, m.width)
-	if err != nil {
-		head = err.Error()
+	var lines []string
+	if !m.spec.Hosted {
+		head, err := m.spec.Heading.Draw(!m.spec.Plain, m.width)
+		if err != nil {
+			head = err.Error()
+		}
+		lines = strings.Split(head, "\n")
 	}
-	lines := strings.Split(head, "\n")
 	for _, n := range m.spec.Notes {
 		lines = append(lines, wrapped(n, m.width)...)
 	}
@@ -194,8 +201,10 @@ func (m Model) View() tea.View {
 			lines = append(lines, m.suggestionRows(i, s)...)
 		}
 	}
-	lines = append(lines, "")
-	lines = append(lines, wrapped(m.help.ShortHelpView(m.keys()), m.width)...)
+	if !m.spec.Hosted {
+		lines = append(lines, "")
+		lines = append(lines, wrapped(m.help.ShortHelpView(m.keys()), m.width)...)
+	}
 	v := tea.NewView(strings.Join(lines, "\n"))
 	v.Cursor = tea.NewCursor(col, row)
 	return v

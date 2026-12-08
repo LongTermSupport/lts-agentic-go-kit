@@ -95,7 +95,9 @@ option that is off until a tool turns it on, so neither blocks it.
   Ctrl+W, Esc back, `q` and `?` typed as text), and `frame.Typing`, which marks another package's
   line editor as taking every key (`ui/frame/line_test.go`). The cursor stays at the end of the line.
 
-- [ ] ⬜ **Task 3.5**: host `ui/pathinput`'s model as a body: its view draws its own heading and
+- [x] ✅ **Task 3.5**: `frame.Path` hosts `ui/pathinput`'s line as a body (`pathinput.Spec.Hosted` leaves
+  the heading and hint to the screen; Esc goes back; the screen carries the line's cursor below the
+  band) (`ui/frame/path_test.go`). The task as first written: host `ui/pathinput`'s model as a body: its view draws its own heading and
   hint, so it needs a mode that leaves both to the frame, and an Esc that goes back, not ends the
   program.
 

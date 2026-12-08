@@ -126,7 +126,14 @@ func (s Screen) View() tea.View {
 	if err != nil {
 		return tea.NewView(err.Error())
 	}
-	return tea.NewView(band + "\n" + s.body.View().Content + "\n\n" + s.footer())
+	inner := s.body.View()
+	view := tea.NewView(band + "\n" + inner.Content + "\n\n" + s.footer())
+	if inner.Cursor != nil {
+		below := *inner.Cursor
+		below.Y += strings.Count(band, "\n") + 1
+		view.Cursor = &below
+	}
+	return view
 }
 
 // footer lists the keys that work here: the screen's actions, then back (when a Stack has a screen
