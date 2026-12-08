@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   go-qa:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@9261232f81948510e64da4ff4080ae34ea58c5eb
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@4ec94ef6082eaab984e223c211b4f79f35537070
     with:
       module-dir: qa
       command: go tool go-qa --root .. run
@@ -44,7 +44,7 @@ jobs:
       cache-dependency-path: qa/go.sum
 
   cross-build:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@9261232f81948510e64da4ff4080ae34ea58c5eb
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@4ec94ef6082eaab984e223c211b4f79f35537070
     with:
       commands: ./...
       tool-dir: qa
@@ -66,7 +66,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: LongTermSupport/actions-qa-ci@a300cf22b89fb2cb6ec7e34a936df80c89c3d6b5 # v0.4.0
+      - uses: LongTermSupport/actions-qa-ci@1ad60094b77f0543260fc5ae1360a25b7c7b3e15 # v0.5.0
         with:
           args: version
       - name: Decide the scope of the change
@@ -122,7 +122,7 @@ jobs:
         with:
           persist-credentials: false
       - if: ${{ needs.scope.outputs.scope != 'docs' && needs.scope.outputs.scope != 'changed' }}
-        uses: LongTermSupport/actions-qa-ci@a300cf22b89fb2cb6ec7e34a936df80c89c3d6b5 # v0.4.0
+        uses: LongTermSupport/actions-qa-ci@1ad60094b77f0543260fc5ae1360a25b7c7b3e15 # v0.5.0
 
   # The one check main requires for both cells: a matrix job's own names carry a runner suffix.
   actions-qa-ci:
