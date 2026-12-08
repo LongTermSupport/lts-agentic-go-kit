@@ -87,7 +87,9 @@ option that is off until a tool turns it on, so neither blocks it.
   rows stay in their order, and while typing the frame's `q`, `?` and a Stack's Esc go to the list
   (`ListSpec.Filter`, a body's `Typing` method). Ranking by match score is left out.
 
-- [ ] ⬜ **Task 3.3**: a confirm body (default no, a destructive action drained first).
+- [x] ✅ **Task 3.3**: `frame.Confirm`, a yes/no body that starts on No unless told otherwise, has
+  no y or n key, and, when destructive, ignores keys until it has been up for a moment so a key
+  typed ahead cannot answer it (`ui/frame/confirm_test.go`).
 
 - [ ] ⬜ **Task 3.4**: input bodies (a line, and `ui/pathinput`'s model).
 

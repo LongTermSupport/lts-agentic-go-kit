@@ -64,6 +64,8 @@ type ListSpec struct {
 	// their order, whatever their case. While typing, every key is text, so the frame's own q and
 	// ? and the Stack's Esc go to the list.
 	Filter bool
+	// Start is the row the cursor starts on, counted from 0.
+	Start int
 }
 
 // List is a body: rows with a cursor, answered as a ui.Picked (the row, its tag, and the ID of the
@@ -88,6 +90,7 @@ func NewList(spec ListSpec, pick func(ui.Picked) tea.Cmd) (List, error) {
 		return List{}, err
 	}
 	l := List{spec: spec, pick: pick, width: defaultWidth}
+	l.cursor = spec.Start
 	l.refilter()
 	for i := range spec.Menus {
 		if len(spec.Menus[i].Actions) == 0 {
@@ -108,6 +111,8 @@ func checkList(spec ListSpec) error {
 	switch {
 	case len(spec.Rows) == 0:
 		return fmt.Errorf("%w: no rows", ErrBadList)
+	case spec.Start < 0 || spec.Start >= len(spec.Rows):
+		return fmt.Errorf("%w: the cursor starts on row %d of %d", ErrBadList, spec.Start, len(spec.Rows))
 	case len(spec.Tags) != 0 && len(spec.Tags) != len(spec.Rows):
 		return fmt.Errorf("%w: %d tags for %d rows", ErrBadList, len(spec.Tags), len(spec.Rows))
 	case len(spec.Menus) != 0 && len(spec.Menus) != len(spec.Rows):
