@@ -45,6 +45,8 @@ type Screen struct {
 	actions []ui.Action
 	help    help.Model
 	width   int
+	// back is set by a Stack when a screen lies below this one: the footer then draws the back key.
+	back bool
 }
 
 // NewScreen is the screen at heading, around body, whose footer lists actions. A heading that names
@@ -74,6 +76,13 @@ func (s Screen) WithWidth(width int) Screen {
 	if width > 0 {
 		s.width = width
 	}
+	return s
+}
+
+// WithBack is the screen drawing the back key in its footer when back is set. A Stack sets it for
+// a screen with another below it; the key itself is the Stack's.
+func (s Screen) WithBack(back bool) Screen {
+	s.back = back
 	return s
 }
 
@@ -111,14 +120,17 @@ func (s Screen) View() tea.View {
 	return tea.NewView(band + "\n" + s.body.View().Content + "\n\n" + s.footer())
 }
 
-// footer lists the keys that work here: the screen's actions, then help and quit. Open, the help
-// lists each on a line of its own.
+// footer lists the keys that work here: the screen's actions, then back (when a Stack has a screen
+// below), help and quit. Open, the help lists each on a line of its own.
 func (s Screen) footer() string {
 	toggle := openHelp
 	if s.help.ShowAll {
 		toggle = shutHelp
 	}
 	own := []key.Binding{toggle, quit}
+	if s.back {
+		own = []key.Binding{backKey, toggle, quit}
+	}
 	if s.help.ShowAll {
 		lines := make([]string, 0, len(s.actions)+1)
 		for _, a := range s.actions {

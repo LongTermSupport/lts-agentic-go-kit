@@ -73,9 +73,15 @@ option that is off until a tool turns it on, so neither blocks it.
   its width (`Screen.WithWidth`), so the window-size race that made the narrow `pathinput` test
   flaky cannot happen here. A pty adds nothing the program run does not prove, so none is used.
 
-### Phase 3: hand over
+### Phase 3: screens that nest
 
-- [ ] ⬜ **Task 3.1**: tag the release that carries the frame and tell the coordinator, so the
+- [x] ✅ **Task 3.0**: `frame.Stack` holds the open screens: `Open` and `Back` are the commands a body
+  returns, Esc goes back one level (and leaves from the first), `q` leaves from any depth, only the top
+  body gets messages, and every screen draws at the window width (`ui/frame/stack_test.go`).
+
+### Phase 4: hand over
+
+- [ ] ⬜ **Task 4.1**: tag the release that carries the frame and tell the coordinator, so the
   first tool's migration can pin it.
 
 ## Success Criteria
