@@ -22,7 +22,7 @@ func asker(input string) *Lines {
 
 var here = Here("ccy", "Relabel")
 
-// The answer cases of the relabel preflight (scripts/test-ccy-relabel-preflight.bash): Enter is
+// The answer cases of a relabel preflight: Enter is
 // the default, three answers that are neither y nor n give up, a bad answer then y is a yes.
 func TestYesNo(t *testing.T) {
 	cases := []struct {
@@ -197,7 +197,7 @@ func TestAskRepromptsUntilTheCheckPasses(t *testing.T) {
 
 var tokenMenu = []Choice{{Key: "1", Label: "fresh (expires: 2027-10-21)"}, {Key: "d", Label: "Use the Desktop account"}}
 
-// The menu cases of scripts/test-ccy-token-mode.bash: a valid pick selects, the Desktop line is
+// The menu cases of a token-mode choice: a valid pick selects, the Desktop line is
 // a visible choice, EOF cancels, runaway invalid input gives up.
 func TestLinesChoose(t *testing.T) {
 	l, out := lines("1\n")

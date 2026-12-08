@@ -241,16 +241,16 @@ func TestRealGitHostResetDoesNotEmptyAnotherEntry(t *testing.T) {
 // on github.com and on a per-account alias (run.bash's checkout gate runs before any play), and
 // nothing else is.
 func TestRealGitBuiltinTrust(t *testing.T) {
-	set := loadTrusted(filepath.Join(t.TempDir(), "absent"))
+	set := loadTrusted(filepath.Join(t.TempDir(), "absent"), []string{"example-org/example-repo"})
 	if set.problem != nil {
 		t.Fatal(set.problem)
 	}
 	for url, want := range map[string]bool{
-		"git@github.com:LongTermSupport/fedora-desktop.git":       true,
-		"git@github.com-work:LongTermSupport/fedora-desktop.git":  true,
-		"ssh://git@github.com/LongTermSupport/fedora-desktop":     true,
-		"git@github.com-work:LongTermSupport/private.git":         false,
-		"git@evil.example.com:LongTermSupport/fedora-desktop.git": false,
+		"git@github.com:example-org/example-repo.git":       true,
+		"git@github.com-work:example-org/example-repo.git":  true,
+		"ssh://git@github.com/example-org/example-repo":     true,
+		"git@github.com-work:example-org/private.git":       false,
+		"git@evil.example.com:example-org/example-repo.git": false,
 	} {
 		ssh, log := recorder(t)
 		c := command(realRepo(t), trust{ssh: ssh, remotes: set}, "ls-remote", uploadPackArg, url)

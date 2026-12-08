@@ -141,25 +141,25 @@ func TestListFilesGitFailure(t *testing.T) {
 
 func TestTrackedUnder(t *testing.T) {
 	f := &execx.Fake{}
-	f.On([]string{"git", "ls-files", "-z", "--", ".claude/ccy"},
-		execx.Result{Stdout: []byte(".claude/ccy/.gitignore\x00.claude/ccy/a\nb\x00")})
-	got, err := gitx.New(f).TrackedUnder(context.Background(), dir, ".claude/ccy")
-	if err != nil || len(got) != 2 || got[0] != ".claude/ccy/.gitignore" || got[1] != ".claude/ccy/a\nb" {
+	f.On([]string{"git", "ls-files", "-z", "--", "app/state"},
+		execx.Result{Stdout: []byte("app/state/.gitignore\x00app/state/a\nb\x00")})
+	got, err := gitx.New(f).TrackedUnder(context.Background(), dir, "app/state")
+	if err != nil || len(got) != 2 || got[0] != "app/state/.gitignore" || got[1] != "app/state/a\nb" {
 		t.Fatalf("got %q, %v", got, err)
 	}
 	if f.Calls()[0].Dir != dir {
 		t.Fatalf("ran in %q", f.Calls()[0].Dir)
 	}
 	f.On([]string{"git", "ls-files"}, execx.Result{})
-	if got, err := gitx.New(f).TrackedUnder(context.Background(), dir, ".claude/ccy"); err != nil || got != nil {
+	if got, err := gitx.New(f).TrackedUnder(context.Background(), dir, "app/state"); err != nil || got != nil {
 		t.Fatalf("nothing tracked: got %q, %v", got, err)
 	}
 	f.On([]string{"git", "ls-files"}, execx.Result{Stderr: []byte("warning: odd\n")})
-	if _, err := gitx.New(f).TrackedUnder(context.Background(), dir, ".claude/ccy"); err == nil {
+	if _, err := gitx.New(f).TrackedUnder(context.Background(), dir, "app/state"); err == nil {
 		t.Fatal("a git that wrote to stderr was not an error")
 	}
 	f.On([]string{"git", "ls-files"}, gitFail("fatal: detected dubious ownership"))
-	if _, err := gitx.New(f).TrackedUnder(context.Background(), dir, ".claude/ccy"); err == nil {
+	if _, err := gitx.New(f).TrackedUnder(context.Background(), dir, "app/state"); err == nil {
 		t.Fatal("a failing git was not an error")
 	}
 }

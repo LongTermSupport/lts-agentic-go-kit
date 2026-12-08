@@ -123,7 +123,7 @@ func (g *Git) checkedRemote(ctx context.Context, r repo, targets ...string) (tru
 				ErrRemoteTransport, r.dir, e.key, e.scope, e.scope, e.key)
 		}
 	}
-	t.remotes = loadTrusted(g.trustedFile)
+	t.remotes = loadTrusted(g.trustedFile, g.own)
 	t.helpers = scopedHelpers(hostHelpers(t.config), t.remotes)
 	if g.localRemotes {
 		t.localRemotes = true

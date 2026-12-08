@@ -90,7 +90,7 @@ func exactVariants(path string) []string {
 // sshRemote is one trusted ssh remote as git passes it to ssh: the port (only when the URL names
 // one), the [user@]host argument and the path git-upload-pack is given; prefix admits every path
 // that starts with path, name every path in path's directory whose name starts with path's last
-// segment, and hostPrefix every host that starts with host (builtinSSH only).
+// segment, and hostPrefix every host that starts with host (ownSSH only).
 type sshRemote struct {
 	port, host, path         string
 	prefix, name, hostPrefix bool
@@ -102,21 +102,23 @@ type httpsRemote struct {
 	scopes []string
 }
 
-// builtinSSH is this repository's own remote over ssh, trusted with no list: run.bash's checkout
-// gate fetches it before any play has written the list. The host is github.com or one of the
-// per-account aliases play-github-cli-multi.yml writes (github.com-<alias>). Over https the
-// repository is public and needs no login.
-var builtinSSH = func() []sshRemote {
+// ownSSH is the caller's own repositories (each org/name) over ssh, trusted with no list, so a
+// checkout gate can fetch them before any list has been written. The host is github.com or one of
+// the per-account aliases (github.com-<alias>). Over https a public repository needs no login.
+func ownSSH(own []string) []sshRemote {
 	var out []sshRemote
-	for _, repo := range []string{"LongTermSupport/fedora-desktop.git", "LongTermSupport/fedora-desktop"} {
-		for _, path := range []string{repo, "/" + repo} {
-			out = append(out,
-				sshRemote{host: "git@github.com", path: path},
-				sshRemote{host: "git@github.com-", hostPrefix: true, path: path})
+	for _, name := range own {
+		name = strings.TrimSuffix(strings.Trim(name, "/"), ".git")
+		for _, repo := range []string{name + ".git", name} {
+			for _, path := range []string{repo, "/" + repo} {
+				out = append(out,
+					sshRemote{host: "git@github.com", path: path},
+					sshRemote{host: "git@github.com-", hostPrefix: true, path: path})
+			}
 		}
 	}
 	return out
-}()
+}
 
 // trustedRemotes is the host's list, parsed: https URLs (prefixes keep their trailing /) and ssh
 // remotes. problem is why the host's list is not in use (unreadable, or a line of the wrong form),
@@ -132,11 +134,11 @@ type trustedRemotes struct {
 // errTrusted is a trusted-remotes list the host cannot use; errors.Is matches every such refusal.
 var errTrusted = errors.New("the host's trusted remotes list")
 
-// loadTrusted is the list at file (TrustedRemotesFile when file is ""), with builtinSSH. A list
-// that cannot be read or holds a line of the wrong form trusts nothing but builtinSSH, and says
-// so (problem; gate refusals and noted name it): failing every verb instead would also stop
-// run.bash's checkout gate, the route by which the play writes the list again.
-func loadTrusted(file string) trustedRemotes {
+// loadTrusted is the list at file (TrustedRemotesFile when file is ""), with the caller's own
+// repositories (ownSSH). A list that cannot be read or holds a line of the wrong form trusts
+// nothing but those, and says so (problem; gate refusals and noted name it): failing every verb
+// instead would also stop a checkout gate, the route by which the list is written again.
+func loadTrusted(file string, own []string) trustedRemotes {
 	if file == "" {
 		file = TrustedRemotesFile
 	}
@@ -153,7 +155,7 @@ func loadTrusted(file string) trustedRemotes {
 			set = trustedRemotes{problem: fmt.Errorf("%s: %w", file, err)}
 		}
 	}
-	set.ssh = append(set.ssh, builtinSSH...)
+	set.ssh = append(set.ssh, ownSSH(own)...)
 	return set
 }
 

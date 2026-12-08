@@ -34,8 +34,8 @@ func wantDrains(t *testing.T, f *execx.Fake, want ...bool) {
 	}
 }
 
-// Plan 00177 Task 12.3: in ccy-teams remove, Esc answered "Back up first?" and a Down typed 20 ms
-// later moved the next screen's cursor. A screen after one the person left starts on no key they
+// In a remove flow, Esc answered "Back up first?" and a Down typed 20 ms later moved the next
+// screen's cursor. A screen after one the person left starts on no key they
 // typed before seeing it; a screen after an answer keeps them (ttyecho's type-ahead).
 func TestTheGumPromptAfterALeaveDrainsAndTheOneAfterAnAnswerDoesNot(t *testing.T) {
 	f := noTerminal()

@@ -139,7 +139,7 @@ func TestBadTrustedListTrustsOnlyTheBuiltin(t *testing.T) {
 		f = &execx.Fake{}
 		f.OnError([]string{"git"}, &execx.ExitError{Code: 128, Stderr: "fatal: could not read Username"})
 		f.On(configList, listing(append(remotes, [3]string{"global", "credential.helper", "store"})...))
-		err := gitx.NewTrusting(f, list).FetchUpstream(context.Background(), dir)
+		err := gitx.NewTrusting(f, list, "example-org/example-repo").FetchUpstream(context.Background(), dir)
 		if err == nil || !strings.Contains(err.Error(), "line 3") || !strings.Contains(err.Error(), "only this repository's own remote") {
 			t.Errorf("%q: a failed fetch does not name the bad list: %v", bad, err)
 		}
@@ -148,7 +148,7 @@ func TestBadTrustedListTrustsOnlyTheBuiltin(t *testing.T) {
 			t.Errorf("%q: helpers named over a bad list: %q", bad, pairs)
 		}
 		ssh := hardenedPairs(t, c)["core.sshCommand"]
-		if strings.Count(ssh, "return 0") != strings.Count(ssh, "fedora-desktop") || !strings.Contains(ssh, "line 3") {
+		if strings.Count(ssh, "return 0") != strings.Count(ssh, "example-repo") || !strings.Contains(ssh, "line 3") {
 			t.Errorf("%q: gate %q", bad, ssh)
 		}
 	}

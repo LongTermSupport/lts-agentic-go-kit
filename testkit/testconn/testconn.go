@@ -3,7 +3,7 @@
 // A test that reads a connection, or accepts on a listener, waits until the peer writes, closes
 // or dials. When the code under test never does, which is the defect the test exists to catch,
 // an unbounded wait blocks to the package's timeout with a panic that names no assertion
-// (fedora-desktop#300). Tests read no wall clock (project_testclock), so a read deadline is not
+// (a hang with no assertion to blame). Tests read no wall clock (project_testclock), so a read deadline is not
 // available to them; Bound is the bound instead:
 //
 //	c := dial(t)

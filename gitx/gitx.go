@@ -23,11 +23,15 @@ type Git struct {
 	localRemotes bool
 	// trustedFile is the host's trusted-remotes list; "" is TrustedRemotesFile.
 	trustedFile string
+	// own is the repositories (org/name) the host's logins reach over ssh with no list.
+	own []string
 }
 
-// New returns a Git over the given Runner.
-func New(r execx.Runner) *Git {
-	return &Git{runner: r}
+// New returns a Git over the given Runner. own names the caller's own repositories, each org/name,
+// whose ssh remote on github.com or a github.com-<alias> host is trusted with no trusted-remotes
+// list; with none, the host's list alone decides.
+func New(r execx.Runner, own ...string) *Git {
+	return &Git{runner: r, own: own}
 }
 
 // refused reports whether err is git running and exiting non-zero, as opposed to git

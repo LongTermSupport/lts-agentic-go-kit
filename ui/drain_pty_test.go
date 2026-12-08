@@ -120,10 +120,10 @@ func (r confirmEnds) Run(ctx context.Context, c execx.Cmd) (execx.Result, error)
 	return res, err
 }
 
-// takeDownSteps is ccy-teams remove's two questions on the real gum under a real hold: "Back it up
+// takeDownSteps is a remove flow's two questions on the real gum under a real hold: "Back it up
 // first?", then, when that is answered and does not cancel, the choice that starts on stay. answer
 // is the keys that answer the first; gap after the confirm has ended, a Down is sent on its own,
-// as the host agent's tmux send-keys did; Enter takes the choice once it is drawn.
+// as tmux send-keys does; Enter takes the choice once it is drawn.
 //
 // The gap counts from the confirm's end, not from the answer's write. A Down written before gum
 // has read the Esc is read with it as one sequence, which gum takes as Alt+Down: the confirm does
@@ -181,11 +181,10 @@ func takeDownSteps(t *testing.T, destructive bool, answer string, gap time.Durat
 	return r.choice
 }
 
-// Plan 00177 Task 12.5, the host agent's finding at Task 12.4: in ccy-teams remove, Esc on "Back
-// up first?" then a Down sent on its own 1 to 40 ms later moved step 2 off stay, 8 of 8. Task
-// 12.3's flush ran the moment the confirm ended; the Down came after it, while the next gum was
-// starting, and gum read it before it drew. Each gap here is one the host saw carried, counted
-// from the confirm's end (takeDownSteps says why).
+// In a remove flow, Esc on "Back up first?" then a Down sent on its own 1 to 40 ms later moved
+// step 2 off stay, 8 of 8. A flush that ran the moment the confirm ended was too early; the Down
+// came after it, while the next gum was starting, and gum read it before it drew. Each gap here
+// is one seen carried, counted from the confirm's end (takeDownSteps says why).
 func TestOnTheRealGumADownSentJustAfterEscDoesNotReachTheNextQuestion(t *testing.T) {
 	for _, gap := range []time.Duration{time.Millisecond, 5 * time.Millisecond, 10 * time.Millisecond, 20 * time.Millisecond, 40 * time.Millisecond} {
 		t.Run(gap.String(), func(t *testing.T) {

@@ -75,7 +75,7 @@ func typeName(m fs.FileMode) string {
 }
 
 // ErrTooLarge is a read refused because there was more than its bound.
-var ErrTooLarge = errors.New("over the size ccy reads")
+var ErrTooLarge = errors.New("over the size the caller reads")
 
 // ReadRegularIn is the bytes of name, a regular file under root, opened by OpenRegularIn and
 // read by ReadUpTo: a file over limit bytes is refused (ErrTooLarge). The directory is another
