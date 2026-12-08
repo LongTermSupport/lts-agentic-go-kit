@@ -6,10 +6,24 @@ import (
 	"testing"
 )
 
+func readIn(t *testing.T, dir, name string) ([]byte, error) {
+	t.Helper()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return root.ReadFile(name)
+}
+
 func TestAReaderThatOpensThePipeIsSeenAndGetsEndOfFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "pipe")
 	opened := Plant(t, path)
-	body, err := os.ReadFile(path)
+	body, err := readIn(t, filepath.Dir(path), "pipe")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,8 +59,8 @@ func TestEveryReaderGetsEndOfFile(t *testing.T) {
 	if err := os.Symlink("pipe", filepath.Join(dir, "link")); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{path, path, filepath.Join(dir, "link")} {
-		body, err := os.ReadFile(name)
+	for _, name := range []string{"pipe", "pipe", "link"} {
+		body, err := readIn(t, dir, name)
 		if err != nil {
 			t.Fatal(err)
 		}

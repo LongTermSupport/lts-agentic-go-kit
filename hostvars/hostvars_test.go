@@ -149,10 +149,19 @@ func TestParseVault(t *testing.T) {
 func TestWriteKeepingMode(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "vars.yml")
-	if err := os.WriteFile(target, []byte("old\n"), 0o640); err != nil {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(target, 0o640); err != nil { // past the umask
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := root.WriteFile("vars.yml", []byte("old\n"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Chmod("vars.yml", 0o640); err != nil { // past the umask
 		t.Fatal(err)
 	}
 	link := filepath.Join(dir, "link.yml")
@@ -162,7 +171,7 @@ func TestWriteKeepingMode(t *testing.T) {
 	if err := WriteKeepingMode(link, []byte("new\n")); err != nil {
 		t.Fatalf("WriteKeepingMode: %v", err)
 	}
-	got, err := os.ReadFile(target)
+	got, err := root.ReadFile("vars.yml")
 	if err != nil || string(got) != "new\n" {
 		t.Errorf("target = %q, %v", got, err)
 	}

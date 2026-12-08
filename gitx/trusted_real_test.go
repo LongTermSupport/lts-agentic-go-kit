@@ -20,9 +20,7 @@ func recorder(t *testing.T) (ssh, log string) {
 	log = filepath.Join(d, "ssh.log")
 	script := filepath.Join(d, "fake-ssh")
 	body := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '" + log + "'\nexit 1\n"
-	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	writeScript(t, script, body)
 	return script, log
 }
 
@@ -197,7 +195,7 @@ func TestRealGitCredentialPatterns(t *testing.T) {
 			t.Errorf("%s: login given %v, want %v (%s)", url, got, want, res.Stderr)
 		}
 	}
-	asked, err := os.ReadFile(seen)
+	asked, err := readTestFile(seen)
 	if err != nil {
 		t.Fatal(err)
 	}

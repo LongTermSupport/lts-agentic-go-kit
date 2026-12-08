@@ -29,9 +29,7 @@ func plantedCheckout(t *testing.T, filter bool) (g *Git, checkout, ran string) {
 	program := func(name string) string {
 		path := filepath.Join(root, name)
 		body := "#!/bin/sh\necho " + name + " >>" + ran + "\nexit 1\n"
-		if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
-			t.Fatal(err)
-		}
+		writeScript(t, path, body)
 		return path
 	}
 	hooks := filepath.Join(root, "hooks")
@@ -54,10 +52,35 @@ func plantedCheckout(t *testing.T, filter bool) (g *Git, checkout, ran string) {
 	return g, checkout, ran
 }
 
+// inDir runs use with a root on the directory of path and the file's name in it, so the access
+// cannot leave that directory.
+func inDir[T any](path string, use func(root *os.Root, name string) (T, error)) (T, error) {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		var zero T
+		return zero, err
+	}
+	got, err := use(root, filepath.Base(path))
+	return got, errors.Join(err, root.Close())
+}
+
+func readTestFile(path string) ([]byte, error) {
+	return inDir(path, func(root *os.Root, name string) ([]byte, error) { return root.ReadFile(name) })
+}
+
+func writeScript(t *testing.T, path, body string) {
+	t.Helper()
+	if _, err := inDir(path, func(root *os.Root, name string) (struct{}, error) {
+		return struct{}{}, root.WriteFile(name, []byte(body), 0o700)
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func ranPrograms(t *testing.T, ran string) string {
 	t.Helper()
-	data, err := os.ReadFile(ran)
-	if os.IsNotExist(err) {
+	data, err := readTestFile(ran)
+	if errors.Is(err, fs.ErrNotExist) {
 		return ""
 	}
 	if err != nil {
@@ -121,9 +144,7 @@ func TestRealGitOverridesHoldWithoutTheCheck(t *testing.T) {
 	p.commit(t, up, "theirs")
 	program := func(name string) string {
 		path := filepath.Join(root, name)
-		if err := os.WriteFile(path, []byte("#!/bin/sh\necho "+name+" >>"+ran+"\nexit 1\n"), 0o700); err != nil {
-			t.Fatal(err)
-		}
+		writeScript(t, path, "#!/bin/sh\necho "+name+" >>"+ran+"\nexit 1\n")
 		return path
 	}
 	for _, kv := range [][2]string{

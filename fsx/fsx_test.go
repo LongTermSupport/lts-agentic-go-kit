@@ -42,7 +42,8 @@ func TestWriteAtomicLeavesTheWholeFileAndNoTemporary(t *testing.T) {
 // write never lands where it points (issue 417, rule project_temp_not_exclusive).
 func TestWriteAtomicFollowsNoPlantedLink(t *testing.T) {
 	dir := t.TempDir()
-	victim := filepath.Join(t.TempDir(), "victim")
+	victimDir := t.TempDir()
+	victim := filepath.Join(victimDir, "victim")
 	if err := os.WriteFile(victim, []byte("mine\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -53,11 +54,25 @@ func TestWriteAtomicFollowsNoPlantedLink(t *testing.T) {
 	if err := WriteAtomic(path, "record", []byte("new\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := os.ReadFile(victim); err != nil || string(got) != "mine\n" {
+	victimRoot, err := os.OpenRoot(victimDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := victimRoot.ReadFile("victim"); err != nil || string(got) != "mine\n" {
 		t.Fatalf("the planted link was followed: %q, %v", got, err)
 	}
-	if got, err := os.ReadFile(path); err != nil || string(got) != "new\n" {
+	if err = victimRoot.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dirRoot, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := dirRoot.ReadFile("record"); err != nil || string(got) != "new\n" {
 		t.Fatalf("read %q, %v", got, err)
+	}
+	if err = dirRoot.Close(); err != nil {
+		t.Fatal(err)
 	}
 	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() || info.Mode().Perm() != 0o600 {
 		t.Fatalf("the record is %v, %v", info, err)

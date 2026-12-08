@@ -137,7 +137,7 @@ func TestReadRegularInRefusesAFileOverItsBound(t *testing.T) {
 	if _, err := ReadRegularIn(root, "f", 4); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("a 5-byte file under a 4-byte bound: %v, want ErrTooLarge", err)
 	}
-	sparse, err := os.Create(filepath.Join(dir, "sparse"))
+	sparse, err := root.Create("sparse")
 	if err != nil {
 		t.Fatal(err)
 	}

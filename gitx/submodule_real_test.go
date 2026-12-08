@@ -44,9 +44,7 @@ func nestedScene(t *testing.T) (g *Git, checkout, ran string) {
 	p.git(t, sub, "add", ".gitattributes")
 	p.commit(t, sub, "inner")
 	filter := filepath.Join(filepath.Dir(checkout), "subclean")
-	if err := os.WriteFile(filter, []byte("#!/bin/sh\necho subclean >>"+ran+"\ncat\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	writeScript(t, filter, "#!/bin/sh\necho subclean >>"+ran+"\ncat\n")
 	p.git(t, sub, "config", "filter.subplant.clean", filter)
 	later := time.Date(2099, time.January, 1, 0, 0, 0, 0, time.UTC)
 	if err := os.Chtimes(filepath.Join(sub, "inner"), later, later); err != nil {
