@@ -2,7 +2,9 @@
 // (the heading: breadcrumbs, the step of a wizard, what the screen acts on), the screen's own body,
 // and a footer of the keys that work here. A tool passes in its heading, its body and its actions;
 // the frame lays them out, wraps them to the window and owns the keys every screen has (help and
-// quit). It is built on the vendored Charm libraries (Bubble Tea, Bubbles, Lip Gloss).
+// quit). It is built on the vendored Charm libraries (Bubble Tea, Bubbles, Lip Gloss), and its API
+// carries Bubble Tea v2's own types (tea.Model, tea.View, tea.Msg): a move of those libraries to a
+// new major version is a major version of this package.
 package frame
 
 import (

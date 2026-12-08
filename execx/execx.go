@@ -22,6 +22,11 @@ import (
 // Cmd is one program run: argv, extra environment, stdin and working directory. Stdout and
 // Stderr nil means captured into the Result; set, they stream there (a terminal UI, a
 // play's progress) and the Result holds nothing for them.
+//
+// Cmd is Linux-only (it carries a *syscall.Credential and a user-namespace flag). Four fields
+// serve one seam each and are set by that seam's package or a test, not by a tool: EchoHeld and
+// DrainInput (the held terminal), NewSession (a command whose children must not outlive it) and
+// UserNamespace (a test's unprivileged mounts). The others are the stable surface.
 type Cmd struct {
 	Name  string
 	Args  []string

@@ -134,7 +134,7 @@ func (s *Sudo) Capture(ctx context.Context, argv ...string) (execx.Result, error
 // (a command that takes ownership of every stdio it is handed).
 func (s *Sudo) CaptureIn(ctx context.Context, stdin io.Reader, argv ...string) (execx.Result, error) {
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: cmd, Args: append([]string{"-n"}, argv...), Stdin: stdin})
-	if err != nil && strings.HasPrefix(string(res.Stderr), "sudo: a password is required") {
+	if exitErr, isExit := errors.AsType[*execx.ExitError](err); isExit && exitErr.Code == 1 && asksForPassword(string(res.Stderr)) {
 		return res, fmt.Errorf("%w: %w", ErrNeedsPassword, err)
 	}
 	return res, err
@@ -174,7 +174,9 @@ func asksForPassword(stderr string) bool {
 }
 
 // Run runs a root command through "sudo -n", streaming its stdout to Stdout and its stderr
-// to the terminal as it happens, for use after Ready.
+// to the terminal as it happens, for use after Ready. A non-zero exit is the *execx.ExitError,
+// returned as the runner gave it (a missing credential is not told apart here: Ready has
+// checked it); a sudo that could not start is that error alone.
 func (s *Sudo) Run(ctx context.Context, argv ...string) error {
 	_, err := s.Runner.Run(ctx, execx.Cmd{
 		Name: cmd, Args: append([]string{"-n"}, argv...),

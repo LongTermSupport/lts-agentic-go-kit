@@ -203,6 +203,30 @@ func TestAsRootACommandThatMentionsAPasswordItselfIsNotSudoAsking(t *testing.T) 
 	}
 }
 
+// Capture judges sudo's refusal as AsRoot does: the whole line, wherever it falls in stderr.
+func TestCapturePasswordRequiredBehindAnotherSudoWarning(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"sudo", "-n"}, execx.Result{Stderr: []byte("sudo: unable to resolve host box\nsudo: a password is required\n"), ExitCode: 1})
+	res, err := newSudo(f, true).Capture(context.Background(), rootTool)
+	if !errors.Is(err, ErrNeedsPassword) {
+		t.Fatalf("got %v", err)
+	}
+	if _, isExit := errors.AsType[*execx.ExitError](err); !isExit {
+		t.Fatalf("the exit error is lost from %v", err)
+	}
+	if !strings.Contains(string(res.Stderr), "unable to resolve host") {
+		t.Fatalf("the streams are not handed back: %q", res.Stderr)
+	}
+}
+
+func TestCaptureACommandWhoseOwnWordsStartLikeSudosIsNotSudoAsking(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"sudo", "-n"}, execx.Result{Stderr: []byte("sudo: a password is required to open the vault\n"), ExitCode: 1})
+	if _, err := newSudo(f, true).Capture(context.Background(), rootTool); errors.Is(err, ErrNeedsPassword) {
+		t.Fatal("the command's own words were taken for sudo's")
+	}
+}
+
 func TestAsRootCommandFailureCopiesStderr(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"sudo", "-n"}, execx.Result{Stderr: []byte("agent-bus: no such team\n"), ExitCode: 1})

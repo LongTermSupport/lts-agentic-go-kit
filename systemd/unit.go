@@ -51,17 +51,20 @@ func (s *Systemd) DefaultTarget(ctx context.Context) (string, error) {
 	return strings.TrimSpace(string(res.Stdout)), nil
 }
 
-// StartAsRoot starts a system unit as root.
+// StartAsRoot starts a system unit as root. A failure, sudo's or systemctl's, is returned
+// naming the command; the command's stderr has already gone to the terminal.
 func (s *Systemd) StartAsRoot(ctx context.Context, root *sudo.Sudo, unit string) error {
 	return named("systemctl start "+unit, root.Run(ctx, "systemctl", "start", unit))
 }
 
-// StopAsRoot stops a system unit as root.
+// StopAsRoot stops a system unit as root. A failure is returned naming the command, as for
+// StartAsRoot.
 func (s *Systemd) StopAsRoot(ctx context.Context, root *sudo.Sudo, unit string) error {
 	return named("systemctl stop "+unit, root.Run(ctx, "systemctl", "stop", unit))
 }
 
-// DaemonReloadAsRoot makes systemd reread its unit files and drop-ins, as root.
+// DaemonReloadAsRoot makes systemd reread its unit files and drop-ins, as root. A failure is
+// returned naming the command, as for StartAsRoot.
 func (s *Systemd) DaemonReloadAsRoot(ctx context.Context, root *sudo.Sudo) error {
 	return named("systemctl daemon-reload", root.Run(ctx, "systemctl", "daemon-reload"))
 }

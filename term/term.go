@@ -1,6 +1,11 @@
 // Package term is the small terminal-output layer for command-line tools: colour only on a
 // terminal and never with NO_COLOR, heading and step lines on stderr, the "~" home
 // abbreviation, and the exit codes every tool returns.
+//
+// Output is best effort by design: Printf, Say, PrintError, Step, Answered and Printer.Print do not
+// return a failed write (a closed terminal has nobody to tell). The first failure is kept: Term's
+// WriteFailed and Finish (the exit code a tool returns) and Printer's Err report it, so a tool that
+// must know checks once at the end of its output.
 package term
 
 import (
