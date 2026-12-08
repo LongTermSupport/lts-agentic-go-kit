@@ -1,0 +1,3 @@
+## 20:04 · action · — — go-deps gate on; bash-limits blocked upstream
+
+The go-deps gate is switched on with an allowlist of every required module and its reason; the one pseudo-version (ultraviolet, required by Bubble Tea itself) has its own row. Tasks 4.3 and 4.5 needed no new upstream feature: go-qa-ci v0.2.0 already ships go-deps and bash-limits, both off by default. bash-limits could not be adopted: a non-empty seed is refused on the commit that introduces it, and the daemon-owned route needs upgrade commits that name the files, which this history does not carry. Filed as go-qa-ci issue 63; the config tried is not committed.

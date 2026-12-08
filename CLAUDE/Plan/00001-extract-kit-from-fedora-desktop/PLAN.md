@@ -207,12 +207,16 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
   - Acceptance: `go-qa (arm64)` passes with no seeding step.
   - Evidence: `go-qa / go-qa (ubuntu-24.04-arm)` is a required check on `main` and passed on the
     run of `1c0ac1c`.
-- [ ] ⬜ **Task 4.3**: The go-deps allowlist gate, from go-qa-ci once upstreamed (Plan 00270 Q3).
+- [x] ✅ **Task 4.3**: The go-deps allowlist gate, from go-qa-ci v0.2.0 (Plan 00270 Q3): `go_deps = true`
+  in `qa/go-qa.toml` and `go-deps.allowlist` at the root, a reason per required module.
   - Acceptance: a module missing from the allowlist fails CI.
 - [ ] ⬜ **Task 4.4**: Mutation testing on (`[tools] mutants`), held to a threshold the owner sets.
+  The runner exists upstream and is off here; the threshold is the owner's, so it waits.
   - Acceptance: go-qa's `mutants` passes in CI.
-- [ ] ⬜ **Task 4.5**: The bash-limits gate (go-qa-ci's, once upstreamed): this repository holds
-  no bash beyond the daemon's own, and a bash file that appears is measured.
+- [ ] ⬜ **Task 4.5**: The bash-limits gate (go-qa-ci's, shipped in v0.2.0): this repository holds
+  no bash beyond the daemon's own, and a bash file that appears is measured. Blocked upstream:
+  a repository with existing over-limit bash has no route to adopt it
+  (https://github.com/LongTermSupport/go-qa-ci/issues/63).
   - Acceptance: a bash file over the limits fails CI.
 
 ### Phase 5: fedora-desktop consumes the release (owned there by Plan 00270 Tasks 2.5, 2.6)

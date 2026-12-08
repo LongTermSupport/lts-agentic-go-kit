@@ -16,6 +16,8 @@ driver = "./driver"
 [tools]
 record = true
 suppression = true
+# Every module go.mod requires is a decision with a reason, kept in go-deps.allowlist.
+go_deps = true
 # Mutation testing is off until a mutation run of this module has been held to a threshold (the
 # plan's go-qa-ci task); gremlins is pinned by go-qa-ci and ready to switch on.
 mutants = false

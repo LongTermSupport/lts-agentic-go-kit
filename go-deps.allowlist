@@ -1,0 +1,21 @@
+# Every module go.mod requires, with the reason it is needed (go-qa-ci docs/go-deps.md).
+module	charm.land/bubbles/v2	Key bindings and help for the ui/frame screens.
+module	charm.land/bubbletea/v2	The terminal program model every ui/frame screen and ui/pathinput run on.
+module	charm.land/lipgloss/v2	Styles for the heading band and the path line.
+module	github.com/charmbracelet/x/ansi	Width, wrap and strip of styled text, so no line is cut at the window.
+module	go.yaml.in/yaml/v3	Reads the YAML the kit's configuration packages parse.
+module	golang.org/x/sys	Terminal and process calls the standard library does not offer.
+module	github.com/charmbracelet/colorprofile	Required by Lip Gloss and Bubble Tea: terminal colour profile detection.
+module	github.com/charmbracelet/ultraviolet	Required by Bubble Tea v2: its terminal renderer.
+pseudo	github.com/charmbracelet/ultraviolet	Bubble Tea v2 itself requires this commit: the library has no tagged release to move to.
+module	github.com/charmbracelet/x/term	Required by Bubble Tea: terminal state.
+module	github.com/charmbracelet/x/termios	Required by Bubble Tea: terminal modes.
+module	github.com/charmbracelet/x/windows	Required by Bubble Tea: the Windows console.
+module	github.com/clipperhouse/displaywidth	Required by the ansi package: display width of text.
+module	github.com/clipperhouse/uax29/v2	Required by displaywidth: Unicode segmentation.
+module	github.com/lucasb-eyer/go-colorful	Required by Lip Gloss: colour maths.
+module	github.com/mattn/go-runewidth	Required by Bubble Tea: character cell width.
+module	github.com/muesli/cancelreader	Required by Bubble Tea: a cancellable terminal reader.
+module	github.com/rivo/uniseg	Required by the width packages: grapheme clusters.
+module	github.com/xo/terminfo	Required by Bubble Tea: terminal capabilities.
+module	golang.org/x/sync	Required by Bubble Tea: errgroup.
