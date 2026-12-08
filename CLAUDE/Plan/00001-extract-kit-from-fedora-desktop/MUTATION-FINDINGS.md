@@ -1,0 +1,74 @@
+# Mutation findings over the kit
+
+A coverage pass over the kit's packages: which behaviour could break with no test failing. Statement
+coverage cannot say (a line can run under a test that asserts nothing about it), so the pass ran
+gremlins v0.6.0 (`gremlins unleash ./<package>`, pinned by go-qa-ci) over each package that holds
+logic, and took each surviving mutant as a missing assertion. A mutant is a one-token change to the
+code (a condition negated, a boundary moved); `KILLED` means a test failed, `LIVED` means none did,
+`NOT COVERED` means gremlins' own coverage run did not reach the line.
+
+## Result by package
+
+| Package     | Killed | Lived | Not covered | Efficacy | State                                                                   |
+| ----------- | -----: | ----: | ----------: | -------: | ----------------------------------------------------------------------- |
+| `sudo`      |     15 |     1 |           1 |   93.75% | the survivor is fixed (`38e8d9e`)                                       |
+| `gitx`      |    146 |     0 |          32 |     100% | no survivor; see the note on not-covered                                |
+| `fsx`       |      1 |     0 |           0 |     100% | few mutable sites; the refusal text was untested and is now (`b2ba7d0`) |
+| `hostvars`  |      7 |     0 |           0 |     100% | no survivor                                                             |
+| `term`      |      2 |     0 |           1 |     100% | `FileColumns` on a real terminal is not reached                         |
+| `execx`     |     91 |     8 |           2 |   91.92% | one survivor fixed (`f67908e`), seven open                              |
+| `stdinread` |      0 |     0 |           2 |      n/a | one boundary of the reader is not reached                               |
+| `systemd`   |      0 |     0 |           0 |      n/a | no mutable site gremlins can reach                                      |
+
+## Fixed, red first
+
+Each fix has a test that fails against the mutant by hand-applying it, and passes on the real code.
+
+- `sudo.AsRoot`: a command failure whose stderr cannot be copied to the terminal returns both
+  errors, not only the command's. The copy that failed was invisible to every test (`38e8d9e`).
+- `execx.OS.Run`: a Grace of zero means `DefaultGrace`. With `>= 0` in place of `> 0` a command
+  that leaves a child holding its output pipe held `Run` for as long as the child lived
+  (`f67908e`). This is the survivor with the largest consumer harm: a hang, not a wrong answer.
+- `fsx`: the refusal of a name that is not a plain file said "special file (S---------)" for a
+  socket. It now names the file, what it was (link, FIFO, directory, socket, device) and what
+  was wanted, and a test holds that text (`b2ba7d0`).
+
+## Open, ranked by harm to a consumer
+
+The seven `execx` survivors are listed as gremlins named them (file:line:column, in the tree as it
+stood when the run began; the line numbers have not moved since in `execx`). None is analysed
+beyond the first, which is why they are ranked by the code around them, not by a proof of harm.
+
+1. `execx/session.go:84:13`, a boundary mutant of `OS.grace()` (`Grace > 0` to `>= 0`): the same
+   shape as the fixed `Run` survivor, for the session path. A session with no Grace set would take a
+   zero grace and abandon its output copy at once, so output a holder still writes is cut. Needs a
+   session test with the default grace and an escaped holder, as
+   `TestSessionDoesNotWaitPastGraceForAnEscapedHolder` does with a short one.
+2. `execx/session.go:230:43` and `:263:48`, negations in `closeUnstarted` and `abandon`: the error
+   a failed close or deadline-set would report is not asserted. A consumer sees a missing error,
+   not wrong data. Needs a fake pipe whose close fails.
+3. `execx/exec.go:89:74`: a negation in the checks `OS.Exec` makes before it replaces the process.
+   (`execx/execx.go:189:13`, the seventh and eighth survivors, is the `Run` boundary fixed above.)
+4. `execx/session.go:79:71` (two mutants) and `:92:54`: arithmetic and a negation in the kill after
+   the grace and the error join. Probably timing, and low harm; not investigated.
+5. Not covered by gremlins' own run: `execx/execx.go:155:24`, `:205:11`, and `term.go:188:9`
+   (`FileColumns` on a real terminal); `sudo.openDevTTY` (`/dev/tty`) is reachable only from a
+   pty. The seams (`OpenTTY`, `IsTerminal`) are tested; the real calls are not.
+
+## The not-covered mutants of `gitx`
+
+Gremlins reports 32 sites in `gitx` as not covered (the trusted-remote path forms in
+`trusted.go`, the prompt parsing in `promptgit.go`, the repository walk in `repo.go`), yet
+`go test -cover` shows the functions holding them at 100 percent or close. The two disagree and the
+cause is not established. The likely one is that gremlins gathers its coverage in a single run of
+its own, which does not reach the tests that need a real `git` (`*_real_test.go`). Treat the list
+as unconfirmed in both directions: a gap in the real-git tests, or a limit of the tool. Running
+those tests inside gremlins' coverage run would settle it.
+
+## Threshold
+
+A threshold for `[tools] mutants` (Plan 00001 Task 4.4) is the owner's: the measured efficacies
+above are the baseline (execx 91.92 percent is the lowest of the packages with sites). A fixed
+number above the baseline fails every commit and one far below it proves nothing, so the
+suggestion is the baseline rounded down, ratcheted up as the open items close, aiming at 80 percent
+or better for each package with logic.
