@@ -15,8 +15,7 @@ import (
 // Esc then Enter is ctrl-alt-m (alt-enter in a newer fzf), Esc then Ctrl-R is ctrl-alt-r. tmux,
 // before 3.5, does the same within its escape-time (500 ms) and hands the pane the joined bytes.
 // A screen with no meaning for those keys dropped the Esc: the person stayed on a menu they
-// thought they had left, and their next keys acted on it (Plan 00177, the host agent's finding:
-// Down within about 50 ms of Esc, or both in one tmux send-keys).
+// thought they had left, and their next keys acted on it (Down within about 50 ms of Esc, or both in one tmux send-keys).
 
 // wordKeys are fzf's default word editing keys (backward-word, forward-word, kill-word,
 // backward-kill-word). They keep that meaning: bound to abort they would throw away the query.

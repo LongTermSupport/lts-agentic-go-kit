@@ -11,7 +11,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
-// teamsSpec is a list with screen actions and a menu per row, as ccy-teams draws it.
+// teamsSpec is a list with screen actions and a menu per row.
 func teamsSpec() PickSpec {
 	return PickSpec{
 		Title: "Agent teams", Header: "legend", Rows: []string{"alpha", "beta"},

@@ -53,7 +53,7 @@ func TestWhatIsNotAFinding(t *testing.T) {
 }
 
 // A property list in code (Python f-strings, a systemd-run --property= argument) is read too:
-// the originating class as Plan 00161's probe wrote it, its sources unknown placeholders.
+// the originating class as a probe wrote it, its sources unknown placeholders.
 func TestQuotedAndPropertyLines(t *testing.T) {
 	unit := `        f"TemporaryFileSystem={UNIT_INPUT_DIR}:ro",` + "\n" +
 		`        f"BindReadOnlyPaths={binary}:{UNIT_INPUT_DIR}/tuwunel",` + "\n" +

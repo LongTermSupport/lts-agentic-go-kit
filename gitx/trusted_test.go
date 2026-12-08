@@ -121,7 +121,7 @@ func TestSSHRunsThroughTheGate(t *testing.T) {
 // be: the host's logins reach only this repository's own remote (no list entry, no helper), the
 // gate's refusal names the bad line, and a failed fetch says the list is why. A verb that reaches
 // no remote (the prompt's status) does not read the list at all, so a bad list locks nothing
-// out: not the prompt, and not run.bash's checkout gate, the route that writes the list again.
+// out: not the prompt, and not a checkout gate, the route by which the list could be written again.
 func TestBadTrustedListTrustsOnlyTheBuiltin(t *testing.T) {
 	for _, bad := range []string{
 		"http://example.com/r.git", "file:///srv/r.git", "/srv/r.git", "./r", "ext::sh -c x",
@@ -154,7 +154,7 @@ func TestBadTrustedListTrustsOnlyTheBuiltin(t *testing.T) {
 	}
 }
 
-// T5: with no list on the host, a failed fetch says so and names the play that writes it, so a
+// T5: with no list on the host, a failed fetch says so and names the list path read, so a
 // private remote that lost its login is not a silent failure; a fetch that works says nothing.
 func TestMissingTrustedListIsNamedOnFailure(t *testing.T) {
 	list := filepath.Join(t.TempDir(), "absent")
@@ -162,7 +162,7 @@ func TestMissingTrustedListIsNamedOnFailure(t *testing.T) {
 	f.OnError([]string{"git"}, &execx.ExitError{Code: 128, Stderr: "fatal: could not read Username"})
 	f.On(configList, listing(remotes...))
 	err := gitx.NewTrusting(f, list).FetchUpstream(context.Background(), dir)
-	if err == nil || !strings.Contains(err.Error(), list) || !strings.Contains(err.Error(), "play-git-configure-and-tools.yml") {
+	if err == nil || !strings.Contains(err.Error(), list) || !strings.Contains(err.Error(), "there is no trusted remotes list at") {
 		t.Errorf("a failed fetch does not name the missing list: %v", err)
 	}
 	f = probed()
@@ -172,9 +172,8 @@ func TestMissingTrustedListIsNamedOnFailure(t *testing.T) {
 	}
 }
 
-// T6: the prompt's background fetch hands no checkout the host's https logins (the owner's
-// answer to Q14, #471: a container can rewrite a checkout's https settings between the check and
-// git reading them), only the reset; ssh still runs through the gate with the host's keys. A
+// T6: the prompt's background fetch hands no checkout the host's https logins (a container can
+// rewrite a checkout's https settings between the check and git reading them), only the reset; ssh still runs through the gate with the host's keys. A
 // failed fetch of a checkout with an https remote says the login was skipped, why, and that an
 // ssh remote works. The other fetches still name the helpers for a trusted https remote (T1).
 func TestUnattendedFetchGivesHTTPSNoLogin(t *testing.T) {

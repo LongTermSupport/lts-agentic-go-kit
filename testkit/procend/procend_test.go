@@ -17,7 +17,7 @@ import (
 )
 
 // spinners is how many busy threads the locking helper runs: a killed process with many threads
-// is the one whose leader reads Z while the rest are still exiting (issue #182).
+// is the one whose leader reads Z while the rest are still exiting.
 const spinners = 16
 
 var helpers = reexec.Helpers{
@@ -102,7 +102,7 @@ func TestAProcessThatDoesNotExistHasEnded(t *testing.T) {
 	}
 }
 
-// The reproduction of issue #182: a killed process holding a flock with many threads. Once Ended
+// The reproduction of the zombie leader: a killed process holding a flock with many threads. Once Ended
 // says it has ended, the lock must be free. Judged by the leader's Z alone, the lock was still
 // held at that moment in about a third of the rounds, so sixty rounds fail it with near
 // certainty.

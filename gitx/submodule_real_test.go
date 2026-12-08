@@ -13,7 +13,7 @@ import (
 )
 
 // submoduleScene is plantedCheckout with a populated submodule at sub, as a container that
-// mounts the checkout could plant (Plan 00266 review 5, B1): the outer index holds a gitlink, and
+// mounts the checkout could plant: the outer index holds a gitlink, and
 // sub/.git is a repository whose own config names a clean filter that sub/.gitattributes gives
 // every file, with one tracked file stat-dirty so a status must run the filter to judge it. The
 // outer repository's own config names no filter, so checked passes it. The filter appends
@@ -65,7 +65,7 @@ func gitOut(t *testing.T, dir string, args ...string) []byte {
 	return res.Stdout
 }
 
-// Red before review 5's B1 fix: the prompt's status, as bash-git-prompt's gitstatus.sh runs it by
+// The prompt's status, as bash-git-prompt's gitstatus.sh runs it by
 // default (no --ignore-submodules), started a child git in sub, which ran the submodule's filter.
 func TestRealPromptStatusRunsNoSubmoduleFilter(t *testing.T) {
 	g, checkout, ran := submoduleScene(t)
@@ -82,7 +82,7 @@ func TestRealPromptStatusRunsNoSubmoduleFilter(t *testing.T) {
 	}
 }
 
-// The sweep of review 5's B1 class: no verb gitx runs in a checkout starts a submodule's own
+// The sweep of the submodule class: no verb gitx runs in a checkout starts a submodule's own
 // program, the commit (add and commit refresh the index) included.
 func TestRealGitRunsNoSubmoduleProgram(t *testing.T) {
 	g, checkout, ran := submoduleScene(t)

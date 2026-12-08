@@ -15,8 +15,8 @@ of the tree as it stood at one fedora-desktop commit.
 
 One file changed in fedora-desktop after the source commit and before its freeze gate held the
 kit trees: `src-go/internal/ttyecho/ttyecho_test.go` (fedora-desktop `1c7a3d7d6`, an interrupted
-`select` retried on `EINTR`). It is carried here as `ttyecho/ttyecho_test.go`, by the commit that
-completed this file.
+`select` retried on `EINTR`). It is carried here as `ttyecho/ttyecho_test.go`, by commit `6d9fdec`
+(the one that completed this file).
 
 ## Where each path landed
 
@@ -45,6 +45,10 @@ completed this file.
 | `src-go/internal/unitsandbox/`             | `testkit/unitsandbox/` |
 
 A sub-package keeps its place below its parent (`src-go/internal/ui/esckey/` is `ui/esckey/`).
+`ui/pathinput` and `ui/frame` came with `ui/` (`src-go/internal/ui/pathinput/` and
+`src-go/internal/ui/frame/` in fedora-desktop). `ui/frame` was a title-and-quit stub there; its
+`Screen` (heading band, body, footer of actions) is built here (Plan 00002) and has no fedora-desktop
+history.
 
 ## Reading the earlier history
 

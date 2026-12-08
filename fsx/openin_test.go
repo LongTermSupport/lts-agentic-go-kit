@@ -45,7 +45,7 @@ func TestOpenRegularInReadsAPlainFile(t *testing.T) {
 }
 
 // A FIFO at the name is refused at once: a read-only open of one would wait for a writer that
-// never comes (Plan 00266 security review 2, N1).
+// never comes.
 func TestOpenRegularInRefusesAFIFOWithoutWaiting(t *testing.T) {
 	dir, root := openTestRoot(t)
 	if err := syscall.Mkfifo(filepath.Join(dir, "f"), 0o600); err != nil {
@@ -127,7 +127,7 @@ func TestReadRegularInReadsAndRefusesAFIFO(t *testing.T) {
 	}
 }
 
-// Review 3: a container can plant a sparse file of any apparent size, which costs it no disk; a
+// A container can plant a sparse file of any apparent size, which costs it no disk; a
 // read of it is refused one byte past the bound instead of filling the host's memory.
 func TestReadRegularInRefusesAFileOverItsBound(t *testing.T) {
 	dir, root := openTestRoot(t)

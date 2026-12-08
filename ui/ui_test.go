@@ -21,7 +21,7 @@ func newGum(f *execx.Fake) *Gum {
 }
 
 // Every program ui runs takes the terminal raw itself or reads nothing from it, so a hold on the
-// terminal's echo (internal/ttyecho) keeps the echo off while it runs: a key typed as the next
+// terminal's echo (the ttyecho package) keeps the echo off while it runs: a key typed as the next
 // screen starts is not echoed over it.
 func TestEveryProgramUiRunsMayRunWithTheEchoHeld(t *testing.T) {
 	f := noTerminal()

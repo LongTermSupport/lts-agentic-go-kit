@@ -6,11 +6,11 @@ import (
 	"strings"
 )
 
-// Action is a visible, named choice (CLAUDE/InteractiveScripts.md rule 14): Label is the words it
+// Action is a visible, named choice: Label is the words it
 // is listed under, Key an optional shortcut (an fzf key name: "ctrl-e", "tab", "?") that chooses
 // it from the list as well and is printed beside the Label, and ID is what Picked.Action carries
 // back. A key exists in a picker only as the Key of an Action, so no key is the only way to its
-// action; the project rule project_hidden_bindings holds that (CLAUDE/GoProjectRules.md).
+// action.
 type Action struct {
 	ID, Label, Key string
 }
@@ -152,7 +152,7 @@ func (s PickSpec) expected() []string {
 }
 
 // expectArg is fzf's --expect for keys: the one place it is built, from Action keys only
-// (project_hidden_bindings allows it nowhere else).
+// (it is built nowhere else).
 func expectArg(keys []string) string {
 	return "--expect=" + strings.Join(keys, ",")
 }

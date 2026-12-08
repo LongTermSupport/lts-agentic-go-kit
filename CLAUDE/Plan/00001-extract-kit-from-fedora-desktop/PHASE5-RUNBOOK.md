@@ -46,8 +46,8 @@ history rewrite.
    run. Only import lines change.
 3. Prove the switch, before anything is deleted: `go build ./...`, `go vet ./...`, every command in
    `scripts/go-binary-suites.tsv` passing its suite unchanged, and `qa-all.bash` green on F44 and
-   F44-arm. A defect found here is answered by a fix in this repository and a patch release
-   (`v0.1.1`), then a new pin; the `v0.1.0` tag is never moved.
+   F44-arm. A defect found here is answered by a fix in this repository and the next patch release,
+   then a new pin; a tag already pushed is never moved.
 4. One plain deletion commit removes the kit tree from `src-go/internal/`, and the freeze gate's row
    in `src-go/extracted-trees.tsv` goes in with it (Plan 00270 Task 2.6).
 5. Run the gates below once more over the result.

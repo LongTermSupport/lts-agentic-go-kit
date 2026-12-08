@@ -305,7 +305,7 @@ func TestReadyWithNilOpenTTYCannotPrompt(t *testing.T) {
 	}
 }
 
-// Security audit H1: ccy-teams runs on the terminal a launcher then starts an agent's session
+// A tool runs on the terminal a launcher then starts an agent's session
 // on, so a credential Ready may have left is dropped before it ends.
 func TestForgetWithoutReadyRunsNothing(t *testing.T) {
 	f := &execx.Fake{}

@@ -121,8 +121,8 @@ func TestRealGitCredentialScope(t *testing.T) {
 	}
 }
 
-// patternList is a list with each of the owner's three forms ("org/* or org/name* or org/name",
-// #471), each on its own organisation, over scp-like ssh and ssh://; over https only org/* and
+// patternList is a list with each of the three forms (org/*, org/name* and org/name), each on
+// its own organisation, over scp-like ssh and ssh://; over https only org/* and
 // org/name, since git's credential match cannot say a name prefix (an https org/name* is
 // refused, T4).
 var patternList = []string{
@@ -156,7 +156,7 @@ var patternCases = []struct {
 	{"alpha/../beta/other.git", false},
 }
 
-// G8, on real git: the ssh gate trusts org/*, org/name* and org/name as the owner gave them, and
+// G8, on real git: the ssh gate trusts org/*, org/name* and org/name as listed, and
 // none of the near misses.
 func TestRealGitSSHGatePatterns(t *testing.T) {
 	set := mustTrust(t, patternList...)
@@ -236,8 +236,7 @@ func TestRealGitHostResetDoesNotEmptyAnotherEntry(t *testing.T) {
 }
 
 // G6, on real git: with no list on the host, this repository's own remote over ssh is trusted
-// on github.com and on a per-account alias (run.bash's checkout gate runs before any play), and
-// nothing else is.
+// on github.com and on a per-account alias, and nothing else is.
 func TestRealGitBuiltinTrust(t *testing.T) {
 	set := loadTrusted(filepath.Join(t.TempDir(), "absent"), []string{"example-org/example-repo"})
 	if set.problem != nil {

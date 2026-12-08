@@ -10,7 +10,8 @@ Module path: `github.com/LongTermSupport/lts-agentic-go-kit`.
 
 **Released, before `v1`.** The code was extracted from the
 [fedora-desktop](https://github.com/LongTermSupport/fedora-desktop) repository, where it lived
-under `src-go/internal/`; releases are tagged from `main` and resolve through the module proxy.
+under `src-go/internal/` (`ui/frame` has grown here since); releases are tagged from `main` and
+resolve through the module proxy.
 Until `v1` a change to an exported identifier is a minor version. The packages, at the module
 root: `clock`, `duration`, `execx`, `fsx`, `ghlogin`, `gitx`, `hostvars`, `reexec`, `shellword`,
 `stdinread`, `sudo`, `systemd`, `term`, `testkit/...`, `ttyecho` and `ui` (with `ui/frame`, the

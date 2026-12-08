@@ -131,10 +131,10 @@ func TestOSRunnerMissingCommandIsNotAnExitError(t *testing.T) {
 
 func TestFakeRecordsAndAnswersByPrefix(t *testing.T) {
 	f := &Fake{}
-	f.On([]string{"sudo", "-n", "agent-bus", "list"}, Result{Stdout: []byte("MEMBER\tx\n")})
+	f.On([]string{"sudo", "-n", "some-tool", "list"}, Result{Stdout: []byte("MEMBER\tx\n")})
 	f.On([]string{"systemctl"}, Result{ExitCode: 1})
 
-	res, err := f.Run(context.Background(), Cmd{Name: "sudo", Args: []string{"-n", "agent-bus", "list", "alpha"}})
+	res, err := f.Run(context.Background(), Cmd{Name: "sudo", Args: []string{"-n", "some-tool", "list", "alpha"}})
 	if err != nil || string(res.Stdout) != "MEMBER\tx\n" {
 		t.Fatalf("got %q, %v", res.Stdout, err)
 	}
@@ -146,7 +146,7 @@ func TestFakeRecordsAndAnswersByPrefix(t *testing.T) {
 	if _, err := f.Run(context.Background(), Cmd{Name: "gio"}); !errors.Is(err, ErrUnexpected) {
 		t.Fatalf("want ErrUnexpected for an unscripted command, got %v", err)
 	}
-	if got := f.Calls(); len(got) != 3 || got[0].Line() != "sudo -n agent-bus list alpha" {
+	if got := f.Calls(); len(got) != 3 || got[0].Line() != "sudo -n some-tool list alpha" {
 		t.Fatalf("calls %v", got)
 	}
 	if !f.Called("systemctl is-active") || f.Called("flatpak") {

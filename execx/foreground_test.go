@@ -138,7 +138,7 @@ func TestForegroundOutlivesINTAndDoesNotForwardIt(t *testing.T) {
 }
 
 func TestForegroundOfAProgramThatIsNotInstalled(t *testing.T) {
-	_, err := OS{}.Foreground(Cmd{Name: "ccy-no-such-program"})
+	_, err := OS{}.Foreground(Cmd{Name: "no-such-program"})
 	if !IsNotInstalled(err) {
 		t.Fatalf("Foreground error = %v, want not installed", err)
 	}

@@ -77,8 +77,7 @@ func (s *Systemd) UserUnitEnvironment(ctx context.Context, unit string) (string,
 }
 
 // SetUserScopeMemory sets a user scope's MemoryHigh and MemoryMax, in bytes, until the user
-// manager stops ("systemctl --user set-property --runtime"): the Lightning tripwire's limits
-// (Plan 00268 Task 1.8, internal/lightning/watch).
+// manager stops ("systemctl --user set-property --runtime").
 func (s *Systemd) SetUserScopeMemory(ctx context.Context, scope string, high, maxBytes int64) error {
 	_, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{
 		"--user", "set-property", "--runtime", scope,

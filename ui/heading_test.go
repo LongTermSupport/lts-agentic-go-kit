@@ -17,7 +17,7 @@ import (
 var lxcStep = Here("Teams", "alpha", "Add LXC member").AtStep(3, 4, "Checkout").About("container-a · user agent")
 
 // measuredHeaderWidth is the widest header line fzf drew whole, by terminal columns, on a
-// pseudo-terminal with the house frame (Fable's re-review of Task 1.0, fzf 0.38): one cell more
+// pseudo-terminal with the house frame (fzf 0.38): one cell more
 // was cut to "..".
 // unwrapped is a width at which lxcStep fits on one line: any screen at the common 80 columns.
 const unwrapped = fallbackColumns - framedMargin

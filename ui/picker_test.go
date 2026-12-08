@@ -141,7 +141,7 @@ func TestPickSurfacesAFzfThatFailedAndOneThatIsMissing(t *testing.T) {
 	if !errors.Is(err, ErrFzfMissing) || errors.Is(err, ErrLeave) {
 		t.Fatalf("a missing fzf is ErrFzfMissing, got %v", err)
 	}
-	want := "fzf is not installed; playbooks/imports/play-claude-yolo.yml installs it."
+	want := "fzf is not installed"
 	if err.Error() != want {
 		t.Fatalf("message %q", err.Error())
 	}

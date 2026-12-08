@@ -1,6 +1,6 @@
 # Plan 00001: extract kit from fedora-desktop
 
-**Status**: In Progress (Phase 0 done: the repository is set up; Phase 1 is done in fedora-desktop)
+**Status**: In Progress (Phases 0 to 2 and 4.1/4.2 done; v0.1.0 and v0.1.1 are tagged. Open: 3.1, 4.3 to 4.5, Phase 5 in fedora-desktop, 6.1 fixes)
 **Created**: 2026-12-04
 **Owner**: dev
 **Priority**: High
@@ -10,7 +10,7 @@
 This repository becomes the home of the shared Go leaves of the LongTermSupport agentic tooling:
 running processes, the terminal, prompts, files, git, shell words, durations, the clock seam and
 the test helpers. Today they live in fedora-desktop under `src-go/internal/`, where fedora-desktop's
-Plan 00270 ("go repo split") groups them as **kit**. That plan extracts three repositories leaves
+Plan 00270 ("go repo split") groups them as **kit**. That plan extracts three repositories, leaves
 first: this one, then lts-agentic-teamchat (which requires this module), then lts-agentic-ccy
 (which requires both). This plan is fedora-desktop Plan 00270's Phase 2, written from this
 repository's side: what must be true here for the code to arrive, be released, and be consumed.
@@ -52,9 +52,9 @@ code, no path, unit name or constant of one installation.
 - External modules the kit packages use: `golang.org/x/...`, `charm.land/bubbles`,
   `charm.land/bubbletea`, `charm.land/lipgloss`, `github.com/charmbracelet/...`.
 - Every repository installs and uses [go-qa-ci](https://github.com/LongTermSupport/go-qa-ci) for its
-  QA and CI (the owner, Plan 00270 Q1). Its reusable workflows are being built now (go-qa-ci
-  issue 23) and have not landed; until they do this repository runs go-qa through its own
-  workflow.
+  QA and CI (the owner, Plan 00270 Q1). This repository calls its reusable workflows
+  (`.github/workflows/ci.yml` and `public-safety.yml`), each pinned by full sha, and pins its tool
+  in `qa/go.mod`; those files hold the current pin.
 
 ## Tasks
 
@@ -176,8 +176,8 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
 ### Phase 4: go-qa-ci's reusable workflows and the remaining gates
 
 - [x] ✅ **Task 4.1**: Switch `.github/workflows/ci.yml` and `public-safety.yml` to go-qa-ci's
-  reusable workflows, pinned by full sha (go-qa-ci has no tag; the pin is `62e7338`, its pull
-  request 31). No gate is lost: the go-qa jobs on both architectures, the cross build, the
+  reusable workflows, pinned by full sha (the pin when built was `62e7338`, go-qa-ci's pull
+  request 31; `ci.yml` and `qa/go.mod` hold the current one). No gate is lost: the go-qa jobs on both architectures, the cross build, the
   public-safety scans and actions-qa-ci stay required. The required check names change (a called
   job reports as `<caller job> / <inner job>`), so `main` moves only once the owner has set branch
   protection to the names in `.github/actions-qa-ci.yml`'s `requiredChecks`.
@@ -190,10 +190,13 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
     `go-qa / go-qa (ubuntu-24.04)`, `go-qa / go-qa (ubuntu-24.04-arm)`, `cross-build / Scope`,
     `cross-build / Cross build`, `public-safety / Secret scan (gitleaks)`,
     `public-safety / Denylist scan (tree and history)`), with signed commits required and force
-    pushes and deletions refused, read from the branch protection API.
+    pushes and deletions refused, read from the branch protection API. (Those names carried no
+    runner suffix; since go-qa-ci v0.3.0 the cross build and the scans do. The 2026-12-08 journal
+    has the before and after.)
 - [x] ✅ **Task 4.2**: Pin a go-qa-ci with linux/arm64 tool pins (its pull request 24) in
   `qa/go.mod`, and delete the arm64 tool-seeding step of `ci.yml`. Done with Task 4.1: `qa/go.mod`
-  pins `62e7338` and the reusable go-qa job has no seeding step.
+  pinned `62e7338` then (it requires go-qa-ci v0.3.0 now) and the reusable go-qa job has no
+  seeding step.
   - Acceptance: `go-qa (arm64)` passes with no seeding step.
   - Evidence: `go-qa / go-qa (ubuntu-24.04-arm)` is a required check on `main` and passed on the
     run of `1c0ac1c`.
@@ -246,9 +249,6 @@ The steps, the pin, the order of the cuts and the gates are in
   the arm64 pins of its pull request 24, the upstreamed generic rules and gates).
 
 ## Technical Decisions
-
-- **Placeholder package**: `kitinfo` exists so every gate runs real code before the extraction;
-  it goes in Task 2.3.
 
 - **Public packages at the module root**, not `internal/`: other modules must import them.
 

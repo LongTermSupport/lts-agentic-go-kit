@@ -547,7 +547,7 @@ func TestEscAndCtrlCCancel(t *testing.T) {
 
 // Bubble Tea reads an Esc and the key after it, arriving in one read or within its 50 ms escape
 // wait, as that key with Alt (Esc then Down is alt+down). Esc still cancels: the Esc is not lost
-// to a line that then takes what is typed next (Plan 00177, the Esc-joined finding).
+// to a line that then takes what is typed next.
 func TestAnEscJoinedToTheNextKeyStillCancels(t *testing.T) {
 	for _, in := range []string{"\x1b\x1b[B/x\r", "\x1b\x1b[A/x\r", "\x1b\r/x\r", "\x1b\x1b/x\r", "\x1bq/x\r", "\x1b\x12/x\r"} {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

@@ -122,13 +122,13 @@ func TestAtMostTheLimitIsRead(t *testing.T) {
 }
 
 // An open pipe nothing writes to: after NoticeAfter the reader says on stderr that it is still
-// waiting on the pipe and when it will refuse, with no terminal advice (Plan 00265 R83: to a
+// waiting on the pipe and when it will refuse, with no terminal advice (to a
 // script whose producer is only slow, ctrl-D reads as a fault), then gives up after
 // GiveUpAfter, naming the bound.
 func TestAnOpenPipeIsNoticedThenGivenUp(t *testing.T) {
 	f := clock.NewFake(0, 0)
 	var errs syncBuffer
-	got := start(silent(t), Options{Prog: "teamchat say", Err: &errs, Clock: f, GiveUpAfter: time.Minute, IsTerminal: notTerminal})
+	got := start(silent(t), Options{Prog: "mytool say",Err: &errs, Clock: f, GiveUpAfter: time.Minute, IsTerminal: notTerminal})
 	due(t, f, NoticeAfter)
 	due(t, f, time.Minute-NoticeAfter)
 	res := await(t, got)
@@ -136,13 +136,13 @@ func TestAnOpenPipeIsNoticedThenGivenUp(t *testing.T) {
 	if !errors.As(res.err, &none) || none.After != time.Minute || res.err.Error() != "no input arrived on stdin within 60 s" {
 		t.Fatalf("%v", res.err)
 	}
-	want := "teamchat say: waiting for input on stdin, a pipe or file that has not ended; refused if nothing arrives within 60 s\n"
+	want := "mytool say: waiting for input on stdin, a pipe or file that has not ended; refused if nothing arrives within 60 s\n"
 	if errs.String() != want {
 		t.Fatalf("stderr %q, want %q", errs.String(), want)
 	}
 }
 
-// A pipe with no bound is waited on until it ends, and the notice says so (R83).
+// A pipe with no bound is waited on until it ends, and the notice says so.
 func TestAPipeWithNoBoundIsSaidToBeWaitedOnUntilItEnds(t *testing.T) {
 	r, w := pipe(t)
 	f := clock.NewFake(0, 0)
@@ -159,7 +159,7 @@ func TestAPipeWithNoBoundIsSaidToBeWaitedOnUntilItEnds(t *testing.T) {
 	}
 }
 
-// A terminal is a person typing: only it is told how to end the input (ctrl-D) (R83).
+// A terminal is a person typing: only it is told how to end the input (ctrl-D).
 func TestOnlyATerminalIsToldToEndTheInputWithCtrlD(t *testing.T) {
 	f := clock.NewFake(0, 0)
 	var errs syncBuffer

@@ -51,7 +51,7 @@ func pidFrom(t *testing.T, path string) int {
 }
 
 // living is whether pid is a process that has not ended as a whole (a zombie whose threads are
-// all gone has ended; procend says why the leader's Z alone does not, issue #182).
+// all gone has ended; procend says why the leader's Z alone does not).
 func living(t *testing.T, pid int) bool {
 	t.Helper()
 	ended, err := procend.Ended(pid)

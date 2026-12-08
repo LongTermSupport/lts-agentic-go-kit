@@ -10,14 +10,13 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
 )
 
-// The system clock and the fake are clocks. That the clock meets teamchat's seams (lock.Clock,
-// matrix.Clock) is asserted in teamchat, which a kit package may not import.
+// The system clock and the fake are clocks.
 var (
 	_ clock.Clock = clock.System()
 	_ clock.Clock = (*clock.Fake)(nil)
 )
 
-// hold is fakehs.Options.Hold's type (P1, gap 12).
+// hold is the type of a function that arms a one-shot timer, as Clock.Hold does.
 type hold func(d time.Duration) (<-chan time.Time, func() bool)
 
 func check(t *testing.T, err error) {
@@ -292,8 +291,7 @@ func armFirst(f *clock.Fake, d time.Duration)  { f.AfterFunc(d, func() {}) }
 func armSecond(f *clock.Fake, d time.Duration) { f.AfterFunc(d, func() {}) }
 
 // AwaitDueFrom names a timer by its due and the function that armed it: another function's
-// waiter of the same due neither answers it nor makes it ambiguous, and it waits for its own
-// (project_shared_due).
+// waiter of the same due neither answers it nor makes it ambiguous, and it waits for its own.
 func TestAwaitDueFromNamesTheTimerByWhereItIsArmed(t *testing.T) {
 	f := clock.NewFake(0, 0)
 	ended, cancel := context.WithCancel(t.Context())

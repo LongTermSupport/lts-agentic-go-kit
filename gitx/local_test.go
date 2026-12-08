@@ -107,7 +107,7 @@ func TestCommitAllStopsWhenTheAddFails(t *testing.T) {
 }
 
 // A checkout whose index holds a gitlink is refused before add, which would start git in the
-// submodule under its own config (Plan 00266 review 5, B1).
+// submodule under its own config.
 func TestCommitAllRefusesASubmodule(t *testing.T) {
 	f := probed()
 	f.On([]string{"git", "ls-files"}, execx.Result{Stdout: []byte("100644 " + strings.Repeat("a", 40) + " 0\tfile\x00160000 " + strings.Repeat("b", 40) + " 0\tsub\x00")})

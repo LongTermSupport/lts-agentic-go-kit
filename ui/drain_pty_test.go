@@ -127,7 +127,7 @@ func (r confirmEnds) Run(ctx context.Context, c execx.Cmd) (execx.Result, error)
 //
 // The gap counts from the confirm's end, not from the answer's write. A Down written before gum
 // has read the Esc is read with it as one sequence, which gum takes as Alt+Down: the confirm does
-// not end, and step 2 never draws (Task 12.6: 7 of 50 under load at a 1 ms gap from the write).
+// not end, and step 2 never draws (7 of 50 runs under load at a 1 ms gap from the write).
 // The confirm ends some 3 ms after the Esc on an idle machine, so the gaps still cover the host's
 // 1 to 40 ms after the Esc, and each Down lands where the host's did: after the confirm, before
 // the next question draws.

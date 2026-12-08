@@ -182,7 +182,7 @@ func TestPromptWalkedOutsideARepositoryIsEmpty(t *testing.T) {
 }
 
 // The prompt's questions about where the repository is are answered from the repository gitx
-// found and pinned, never by git told a --git-dir (Plan 00266 review 5): the answer is the one
+// found and pinned, never by git told a --git-dir: the answer is the one
 // real git, finding the repository itself, gives for a normal checkout, from its top and from
 // below it; a .git that redirects is refused as every prompt git is.
 func TestPromptGitAnswersWhereTheRepositoryIs(t *testing.T) {

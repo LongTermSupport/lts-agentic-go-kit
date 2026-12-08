@@ -442,7 +442,7 @@ func TestTheRunsEndStopsWatchingTheSignals(t *testing.T) {
 	}
 }
 
-// Plan 00177 Task 12.3: a screen marked DrainInput discards what was typed before it, after the
+// A screen marked DrainInput discards what was typed before it, after the
 // hold is taken; any other screen leaves the keys for itself to read.
 func TestADrainingScreenDiscardsTheTypedKeysAndAnyOtherKeepsThem(t *testing.T) {
 	w := held(t)
@@ -472,7 +472,7 @@ func (r *runRecorder) Run(context.Context, execx.Cmd) (execx.Result, error) {
 	return execx.Result{}, nil
 }
 
-// Plan 00177 Task 12.5: a key sent just after the Esc that ended the last screen reaches the
+// A key sent just after the Esc that ended the last screen reaches the
 // terminal after that screen has ended, so a flush the moment it ends misses it and the next gum
 // reads it. A draining screen first lets such keys arrive (Settle), then discards, then runs; a
 // screen that keeps type-ahead does neither.

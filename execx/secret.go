@@ -67,7 +67,7 @@ func (s Secret) Renamed(name string) (Secret, error) { return NewSecret(name, s.
 func (s Secret) Is(v string) bool { return s.value == v }
 
 // WriteFile writes the value alone to a new file of mode 0600, name in dir, for a program that
-// reads a secret from a file it is named (ansible-playbook --become-password-file). The name
+// reads a secret from a file it is named (a --password-file option). The name
 // cannot leave dir, and a file already there is an error, never written over; the caller
 // removes the file.
 func (s Secret) WriteFile(dir, name string) error {

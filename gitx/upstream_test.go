@@ -11,12 +11,12 @@ import (
 
 func TestChangedPathsReadsEveryRecordAndSkipsARenamesSource(t *testing.T) {
 	f := probed()
-	f.On([]string{"git", "status"}, execx.Result{Stdout: []byte(" M run.bash\x00R  new.md\x00old.md\x00?? notes/\x00")})
+	f.On([]string{"git", "status"}, execx.Result{Stdout: []byte(" M build.sh\x00R  new.md\x00old.md\x00?? notes/\x00")})
 	got, err := gitx.New(f).ChangedPaths(context.Background(), dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"run.bash", "new.md", "notes/"}; !slices.Equal(got, want) {
+	if want := []string{"build.sh", "new.md", "notes/"}; !slices.Equal(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 	if want := []string{"status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=dirty"}; !slices.Equal(last(f).Args, want) {
@@ -37,7 +37,7 @@ func TestChangedPathsRefusesWhatItCannotRead(t *testing.T) {
 	for name, out := range map[string]string{
 		"a record too short":         "M\x00",
 		"a rename with no source":    "R  new.md\x00",
-		"a record with no separator": " Mrun.bash\x00",
+		"a record with no separator": " Mbuild.sh\x00",
 	} {
 		f := &execx.Fake{}
 		f.On([]string{"git", "status"}, execx.Result{Stdout: []byte(out)})

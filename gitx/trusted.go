@@ -14,11 +14,10 @@ import (
 )
 
 // The host's logins (its ssh keys and agent, its credential helpers) reach only a remote the host
-// itself names, never one a checkout's config chooses (Plan 00266 review 5, owner question 3):
-// a container that mounts a checkout writes its remote URLs and URL rewrites, and a git the host
-// runs there with the host's logins would copy any repository those logins can read into the
-// checkout. The host's own list is TrustedRemotesFile, which play-git-configure-and-tools.yml
-// writes root-owned from git_trusted_remotes; nothing a container mounts can write it.
+// itself names, never one a checkout's config chooses: a container that mounts a checkout writes
+// its remote URLs and URL rewrites, and a git the host runs there with the host's logins would
+// copy any repository those logins can read into the checkout. The host's own list is a file the
+// caller names (TrustedRemotes); it should be writable by no one a mounted checkout can reach.
 //
 // The list is not checked against the config before git runs (the container can change the
 // config between that read and git's own): git itself is made to ask the list, at the moment it
@@ -35,14 +34,12 @@ import (
 //     git's environment (either would replace the gate) and GIT_SSH_VARIANT fixes the argument
 //     form the gate reads.
 
-// TrustedRemotesFile is the host's list of remotes its logins may reach, one URL per line:
-// https://host/path, ssh://[user@]host[:port]/path or [user@]host:path, the path in one of the
-// forms listedPath reads (org/*, org/name*, org/name; org/, which a list the play wrote before
-// it wrote org/* holds, is org/*, so a host keeps its logins until the play runs); blank lines and lines
-// starting with # are ignored. A missing file is an empty list.
-const TrustedRemotesFile = "/etc/git-trusted-remotes"
+// The trusted-remotes list is a file with one URL per line: https://host/path,
+// ssh://[user@]host[:port]/path or [user@]host:path, the path in one of the forms listedPath
+// reads (org/*, org/name*, org/name; the older org/ is org/*); blank lines and lines starting
+// with # are ignored. A missing file is an empty list.
 
-// A listed path is one of the owner's three forms (#471, "org/* or org/name* or org/name"):
+// A listed path is one of three forms, org/*, org/name* or org/name:
 //
 //   - dirPath: org/* (or the older org/), every repository under org/, at any depth;
 //   - namePath: org/name*, every repository in org/ whose name starts with name, at that depth
@@ -103,8 +100,9 @@ type httpsRemote struct {
 }
 
 // ownSSH is the caller's own repositories (each org/name) over ssh, trusted with no list, so a
-// checkout gate can fetch them before any list has been written. The host is github.com or one of
-// the per-account aliases (github.com-<alias>). Over https a public repository needs no login.
+// checkout gate can fetch them before any list has been written. The host is github.com or a host
+// that starts with github.com- (one ssh-config convention for a per-account alias, github.com-<alias>).
+// Over https a public repository needs no login.
 func ownSSH(own []string) []sshRemote {
 	var out []sshRemote
 	for _, name := range own {
@@ -122,53 +120,54 @@ func ownSSH(own []string) []sshRemote {
 
 // trustedRemotes is the host's list, parsed: https URLs (prefixes keep their trailing /) and ssh
 // remotes. problem is why the host's list is not in use (unreadable, or a line of the wrong form),
-// nil when it is; missing is the list's path when there is none (the play has not written it), a
-// state the gate keeps quiet about and a failed fetch names.
+// nil when it is; missing is the list's path when there is no such file, a state the gate keeps
+// quiet about and a failed fetch names; file is the list's path in use, "" when none is configured.
 type trustedRemotes struct {
 	https   []httpsRemote
 	ssh     []sshRemote
 	problem error
 	missing string
+	file    string
 }
 
 // errTrusted is a trusted-remotes list the host cannot use; errors.Is matches every such refusal.
 var errTrusted = errors.New("the host's trusted remotes list")
 
-// loadTrusted is the list at file (TrustedRemotesFile when file is ""), with the caller's own
-// repositories (ownSSH). A list that cannot be read or holds a line of the wrong form trusts
-// nothing but those, and says so (problem; gate refusals and noted name it): failing every verb
-// instead would also stop a checkout gate, the route by which the list is written again.
+// loadTrusted is the list at file (no list when file is ""), with the caller's own repositories
+// (ownSSH). A list that cannot be read or holds a line of the wrong form trusts nothing but
+// those, and says so (problem; gate refusals and noted name it): failing every verb instead
+// would also stop a checkout gate, the route by which the list could be written again.
 func loadTrusted(file string, own []string) trustedRemotes {
-	if file == "" {
-		file = TrustedRemotesFile
-	}
-	data, err := os.ReadFile(filepath.Clean(file))
 	var set trustedRemotes
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		set.missing = file
-	case err != nil:
-		set.problem = fmt.Errorf("%w %s: %w", errTrusted, file, err)
-	default:
-		set, err = parseTrusted(string(data))
-		if err != nil {
-			set = trustedRemotes{problem: fmt.Errorf("%s: %w", file, err)}
+	if file != "" {
+		data, err := os.ReadFile(filepath.Clean(file))
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			set.missing = file
+		case err != nil:
+			set.problem = fmt.Errorf("%w %s: %w", errTrusted, file, err)
+		default:
+			set, err = parseTrusted(string(data))
+			if err != nil {
+				set = trustedRemotes{problem: fmt.Errorf("%s: %w", file, err)}
+			}
 		}
+		set.file = file
 	}
 	set.ssh = append(set.ssh, ownSSH(own)...)
 	return set
 }
 
 // noted is err with, when the host's list is not in use or not there, why: a fetch that failed
-// for want of a login says which list to repair or write.
+// for want of a login says which list file to repair or create.
 func (s trustedRemotes) noted(err error) error {
 	switch {
 	case err == nil:
 		return nil
 	case s.problem != nil:
-		return fmt.Errorf("%w (the host's logins reach only this repository's own remote: %w; play-git-configure-and-tools.yml writes the list from git_trusted_remotes)", err, s.problem)
+		return fmt.Errorf("%w (the host's logins reach only this repository's own remote: %w; list read: %s)", err, s.problem, s.file)
 	case s.missing != "":
-		return fmt.Errorf("%w (there is no trusted remotes list at %s, so the host's logins reach only this repository's own remote; play-git-configure-and-tools.yml writes it)", err, s.missing)
+		return fmt.Errorf("%w (there is no trusted remotes list at %s, so the host's logins reach only this repository's own remote)", err, s.missing)
 	}
 	return err
 }
@@ -318,8 +317,8 @@ func parseSSHURL(url string) (sshRemote, error) {
 // defaultSSHPort is ssh's own port; naming it is the same as naming none.
 const defaultSSHPort = "22"
 
-// GitHub serves the same ssh service on ssh.github.com port 443 (play-github-cli-multi.yml's
-// github_ssh_over_443), so that endpoint is judged as github.com.
+// GitHub serves the same ssh service on ssh.github.com port 443, so that endpoint is judged as
+// github.com.
 const (
 	githubSSHHost    = "github.com"
 	githubSSH443Host = "ssh.github.com"
@@ -456,7 +455,10 @@ func sshGate(realSSH string, set trustedRemotes) string {
 		}
 		checks.WriteString(`[ "$p" = ` + shellword.Quote(r.port) + ` ] && case "$h" in ` + host + `) case "$c" in ` + cases + `esac;; esac; `)
 	}
-	why := "not a trusted remote of this host (" + TrustedRemotesFile + ", written from git_trusted_remotes by play-git-configure-and-tools.yml)"
+	why := "not a trusted remote of this host (no trusted remotes list is configured)"
+	if set.file != "" {
+		why = "not a trusted remote of this host (trusted remotes list read: " + set.file + ")"
+	}
 	if set.problem != nil {
 		why = "the host's list is not in use, so only this repository's own remote is trusted: " + set.problem.Error()
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 // On a terminal a secret is written only between entering the alternate screen and leaving it,
-// so the normal screen, and its scrollback, never receive it (issue 255).
+// so the normal screen, and its scrollback, never receive it.
 func TestSecretScreenShowsTheSecretOnlyOnTheAlternateScreen(t *testing.T) {
 	var out bytes.Buffer
 	s := &SecretScreen{W: &out, Terminal: true}

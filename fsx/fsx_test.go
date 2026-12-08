@@ -39,7 +39,7 @@ func TestWriteAtomicLeavesTheWholeFileAndNoTemporary(t *testing.T) {
 }
 
 // A link planted at the name the temporary once had (<path>.tmp.<pid>) is not followed: the
-// write never lands where it points (issue 417, rule project_temp_not_exclusive).
+// write never lands where it points.
 func TestWriteAtomicFollowsNoPlantedLink(t *testing.T) {
 	dir := t.TempDir()
 	victimDir := t.TempDir()

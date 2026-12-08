@@ -98,8 +98,8 @@ func TestListServicesFailureIsSystemctlsOwn(t *testing.T) {
 // Any unit's state is asked the same way: a unit is named whole.
 func TestUnitStateNamesAnyUnitsState(t *testing.T) {
 	f := &execx.Fake{}
-	f.On([]string{"systemctl", "is-active", "teamchat-server@ops.service"}, execx.Result{Stdout: []byte("failed\n"), ExitCode: 3})
-	state, err := (&Systemd{Runner: f}).UnitState(context.Background(), "teamchat-server@ops.service")
+	f.On([]string{"systemctl", "is-active", "example-server@ops.service"}, execx.Result{Stdout: []byte("failed\n"), ExitCode: 3})
+	state, err := (&Systemd{Runner: f}).UnitState(context.Background(), "example-server@ops.service")
 	if err != nil || state != "down (failed)" {
 		t.Fatalf("state %q err %v", state, err)
 	}
@@ -110,7 +110,7 @@ func TestUnitStateUpAndUnknown(t *testing.T) {
 	f.On([]string{"systemctl", "is-active", "a.service"}, execx.Result{Stdout: []byte("active\n")})
 	f.On([]string{"systemctl", "is-active", "b.service"}, execx.Result{ExitCode: 4})
 	s := &Systemd{Runner: f}
-	if state, err := s.UnitState(context.Background(), "a.service"); err != nil || state != HomeserverUp {
+	if state, err := s.UnitState(context.Background(), "a.service"); err != nil || state != StateUp {
 		t.Errorf("active: %q %v", state, err)
 	}
 	if state, err := s.UnitState(context.Background(), "b.service"); err != nil || state != "down (unknown)" {

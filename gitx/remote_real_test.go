@@ -11,7 +11,7 @@ import (
 )
 
 // hostScene is a checkout and, beside it, another of the host's repositories holding a commit
-// the container must never read (Plan 00266 review 5, B2). The checkout's own config, which a
+// the container must never read. The checkout's own config, which a
 // container that mounts it can write, is set by each case to reach that repository.
 type hostScene struct {
 	g                          *Git
@@ -49,7 +49,7 @@ func (s hostScene) fetchedNothing(t *testing.T) {
 	}
 }
 
-// Red before review 5's B2 fix: the prompt's background fetch, given a remote the checkout names
+// The prompt's background fetch, given a remote the checkout names
 // by a local path, copied that host repository into the checkout's objects. Each way the
 // checkout's config can name a local repository, a remote helper or plain http is refused
 // before git runs.

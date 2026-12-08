@@ -129,11 +129,11 @@ func TestRealGitRunsNoProgramTheCheckoutNames(t *testing.T) {
 	}
 }
 
-// The overrides hold with no read of the config first (Plan 00266 review 2, S3: a container can
+// The overrides hold with no read of the config first (a container can
 // write the config between that read and git's own): git run straight from command, past the
 // check, in a checkout whose own config names an upload-pack for a remote not called origin, a
 // gpg program that signing and log.showSignature would run, and an alternate-refs command,
-// runs none of them. Red on the hardening before review 2, which named none of these.
+// runs none of them.
 func TestRealGitOverridesHoldWithoutTheCheck(t *testing.T) {
 	g, checkout, ran := plantedCheckout(t, false)
 	ctx := context.Background()
@@ -187,7 +187,7 @@ func TestRealGitOverridesHoldWithoutTheCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Alternates are refused by the walk (review 4); written after it, as a container racing the
+	// Alternates are refused by the walk; written after it, as a container racing the
 	// host would, they still reach no alternate-refs command.
 	alternates := filepath.Join(checkout, ".git", "objects", "info", "alternates")
 	if err := os.WriteFile(alternates, []byte(filepath.Join(up, ".git", "objects")+"\n"), 0o600); err != nil {

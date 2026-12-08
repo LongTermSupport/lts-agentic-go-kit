@@ -49,7 +49,7 @@ func hardenedPairs(t *testing.T, c execx.Cmd) map[string]string {
 }
 
 // Every git the package starts outranks the repository's own config for each key that names a
-// program the host would run (Plan 00266 Phase A, "Git in a mounted checkout").
+// program the host would run.
 func TestEveryGitRunsHardened(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"git"}, execx.Result{Stdout: []byte("true\n")})
@@ -255,7 +255,7 @@ func TestProgramProbeFailsClosed(t *testing.T) {
 }
 
 // The repository's own core.sshCommand is used by a fetch only when it is the per-account shape
-// play-github-cli-multi.yml writes (ssh, a key, a host and port, no other option); otherwise
+// per-account ssh config shape (ssh, a key, a host and port, no other option); otherwise
 // the fetch is refused. The host's own (global, system) value is used as it is.
 func TestFetchSSHCommand(t *testing.T) {
 	ctx := context.Background()
