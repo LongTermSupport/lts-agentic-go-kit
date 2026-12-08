@@ -20,9 +20,13 @@ requiredChecks:
     branch: default
   - context: actions-qa-ci
     branch: default
-  - context: public-safety / Secret scan (gitleaks)
+  - context: public-safety / Secret scan (gitleaks) (ubuntu-24.04)
     branch: default
-  - context: public-safety / Denylist scan (tree and history)
+  - context: public-safety / Secret scan (gitleaks) (ubuntu-24.04-arm)
+    branch: default
+  - context: public-safety / Denylist scan (tree and history) (ubuntu-24.04)
+    branch: default
+  - context: public-safety / Denylist scan (tree and history) (ubuntu-24.04-arm)
     branch: default
 
 exceptions:
