@@ -1,0 +1,3 @@
+## 16:40 · action · — — Frame phases 1 and 2
+
+Phase 1 landed on main: `frame.Screen` (heading band, body, footer of actions; help and quit owned by the frame) and `ui.CheckActions`, so one rule set holds a picker's actions and a screen's. Phase 2: an example screen with its drawn output checked, and a real Bubble Tea program run at 80 and 24 columns. `Screen.WithWidth` starts a screen at a known width; without it the program's first frame is drawn at the default width until the window size arrives from its goroutine, the same race issue 10 fixed in `pathinput`. No pty test: the program run proves the same and holds no timing.

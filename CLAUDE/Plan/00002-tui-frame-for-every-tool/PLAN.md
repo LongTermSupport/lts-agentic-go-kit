@@ -66,10 +66,12 @@ option that is off until a tool turns it on, so neither blocks it.
 
 ### Phase 2: one reference screen
 
-- [ ] ⬜ **Task 2.1**: a small example screen in the frame's tests that uses all three bands, driven
-  by `teatest`-style message feeding, no terminal and no timers.
-- [ ] ⬜ **Task 2.2**: a pty test of the same screen at 80 and 24 columns, as `ui/drain_pty_test.go`
-  does.
+- [x] ✅ **Task 2.1**: `ExampleNewScreen` (`ui/frame/example_test.go`) is a small screen that uses all
+  three bands, with its drawn output checked, no terminal and no timers.
+- [x] ✅ **Task 2.2**: a real Bubble Tea program runs the screen at 80 and at 24 columns
+  (`ui/frame/program_test.go`), its key held back until the first frame and the screen started at
+  its width (`Screen.WithWidth`), so the window-size race that made the narrow `pathinput` test
+  flaky cannot happen here. A pty adds nothing the program run does not prove, so none is used.
 
 ### Phase 3: hand over
 

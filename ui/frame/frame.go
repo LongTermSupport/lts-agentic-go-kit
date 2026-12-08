@@ -65,6 +65,16 @@ func NewScreen(heading ui.Heading, body tea.Model, actions ...ui.Action) (Screen
 	return Screen{heading: heading, body: body, actions: keyed, help: help.New(), width: defaultWidth}, nil
 }
 
+// WithWidth is the screen drawn at width until the window says its own. Bubble Tea sends the window
+// size from a goroutine, so a screen run where the width is known starts at it and draws no frame
+// at the default one.
+func (s Screen) WithWidth(width int) Screen {
+	if width > 0 {
+		s.width = width
+	}
+	return s
+}
+
 // Init starts what the body starts.
 func (s Screen) Init() tea.Cmd { return s.body.Init() }
 
