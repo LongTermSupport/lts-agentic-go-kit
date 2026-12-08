@@ -79,6 +79,16 @@ option that is off until a tool turns it on, so neither blocks it.
   returns, Esc goes back one level (and leaves from the first), `q` leaves from any depth, only the top
   body gets messages, and every screen draws at the window width (`ui/frame/stack_test.go`).
 
+- [x] ✅ **Task 3.1**: `frame.List` is a body of rows with a cursor, a menu per row opened as a
+  screen, screen actions and menu actions on their keys, answered as a `ui.Picked` through the
+  tool's pick function (`ui/frame/list_test.go`). The filter is left for its own landing.
+
+- [ ] ⬜ **Task 3.2**: the list's filter (type to narrow, the rows kept in order or ranked).
+
+- [ ] ⬜ **Task 3.3**: a confirm body (default no, a destructive action drained first).
+
+- [ ] ⬜ **Task 3.4**: input bodies (a line, and `ui/pathinput`'s model).
+
 ### Phase 4: hand over
 
 - [ ] ⬜ **Task 4.1**: tag the release that carries the frame and tell the coordinator, so the
