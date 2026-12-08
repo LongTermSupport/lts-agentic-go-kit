@@ -128,7 +128,7 @@ func TestAtMostTheLimitIsRead(t *testing.T) {
 func TestAnOpenPipeIsNoticedThenGivenUp(t *testing.T) {
 	f := clock.NewFake(0, 0)
 	var errs syncBuffer
-	got := start(silent(t), Options{Prog: "mytool say",Err: &errs, Clock: f, GiveUpAfter: time.Minute, IsTerminal: notTerminal})
+	got := start(silent(t), Options{Prog: "mytool say", Err: &errs, Clock: f, GiveUpAfter: time.Minute, IsTerminal: notTerminal})
 	due(t, f, NoticeAfter)
 	due(t, f, time.Minute-NoticeAfter)
 	res := await(t, got)
