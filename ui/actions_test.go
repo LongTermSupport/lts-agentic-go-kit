@@ -25,6 +25,27 @@ func teamsSpec() PickSpec {
 	}
 }
 
+func TestCheckActionsRefusesWhatAPickerRefusesAndTheReservedKeys(t *testing.T) {
+	ok := Action{ID: "a", Label: "a", Key: "ctrl-e"}
+	if err := CheckActions([]Action{ok, {ID: "b", Label: "b"}}); err != nil {
+		t.Fatalf("a good list: %v", err)
+	}
+	for name, tc := range map[string]struct {
+		acts     []Action
+		reserved []string
+	}{
+		"no words":       {[]Action{{ID: "a", Key: "ctrl-e"}}, nil},
+		"no ID":          {[]Action{{Label: "a", Key: "ctrl-e"}}, nil},
+		"navigation":     {[]Action{{ID: "a", Label: "a", Key: "enter"}}, nil},
+		"reserved":       {[]Action{{ID: "a", Label: "a", Key: "?"}}, []string{"?"}},
+		"a repeated key": {[]Action{ok, {ID: "b", Label: "b", Key: "ctrl-e"}}, nil},
+	} {
+		if err := CheckActions(tc.acts, tc.reserved...); !errors.Is(err, ErrBadAction) {
+			t.Errorf("%s: err = %v, want ErrBadAction", name, err)
+		}
+	}
+}
+
 // fzfFails is an answer that is fzf failing (exit 2), not a choice.
 const fzfFails = "<exit 2>"
 

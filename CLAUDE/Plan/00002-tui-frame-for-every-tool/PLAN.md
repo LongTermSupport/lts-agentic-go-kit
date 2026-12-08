@@ -55,13 +55,14 @@ option that is off until a tool turns it on, so neither blocks it.
 
 ### Phase 1: the frame's shape
 
-- [ ] ⬜ **Task 1.1**: `frame.Model` takes a `ui.Heading` (crumbs, step, context) and draws it as the
+- [x] ✅ **Task 1.1**: `frame.Screen` takes a `ui.Heading` (crumbs, step, context) and draws it as the
   title band, wrapped to the window width and following `tea.WindowSizeMsg`; a test at width 24
-  loses no crumb.
-- [ ] ⬜ **Task 1.2**: the footer lists the actions of the screen from `ui`'s actions (one source
-  for the key and its label), with help toggled by one key; a test shows an action's key in the footer.
-- [ ] ⬜ **Task 1.3**: the body is a `tea.Model` the frame wraps: it gets every message the frame
-  does not own (quit, help, back), and its view sits between the band and the footer.
+  loses no crumb (`ui/frame/screen_test.go`).
+- [x] ✅ **Task 1.2**: the footer lists the actions of the screen from `ui`'s actions (one source
+  for the key and its label, held to `ui.CheckActions`), with help toggled by `?`; a test shows an
+  action's key in the footer. A back key is the body's to take, as its meaning is the tool's.
+- [x] ✅ **Task 1.3**: the body is a `tea.Model` the frame wraps: it gets every message the frame
+  does not own (everything but quit and help), and its view sits between the band and the footer.
 
 ### Phase 2: one reference screen
 

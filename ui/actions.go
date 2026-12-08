@@ -90,6 +90,17 @@ func (s PickSpec) checkActions() error {
 	return nil
 }
 
+// CheckActions is the check a picker holds its actions to, for any screen that lists actions
+// beside keys of its own: each action has words and an ID, and no key is navigation, one of
+// reserved, or another action's. A failure is ErrBadAction.
+func CheckActions(acts []Action, reserved ...string) error {
+	taken := map[string]bool{}
+	for _, k := range reserved {
+		taken[k] = true
+	}
+	return checkGroup(acts, taken)
+}
+
 // checkGroup checks one list of actions shown together, adding their keys to taken.
 func checkGroup(acts []Action, taken map[string]bool) error {
 	for _, a := range acts {
