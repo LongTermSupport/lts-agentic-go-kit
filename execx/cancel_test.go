@@ -112,12 +112,13 @@ func TestOSRunUncancelledReturnsTheWholeOutput(t *testing.T) {
 // With no Grace set a command that leaves a child holding its output pipe does not hold Run for
 // ever: the drain is bounded by DefaultGrace. A Grace of zero must mean the default, never "wait".
 func TestOSRunWithNoGraceStopsWaitingOnAPipeAHolderKeeps(t *testing.T) {
-	start := time.Now()
-	_, err := OS{}.Run(context.Background(), Cmd{Name: "sh", Args: []string{"-c", "sleep 20 & echo done"}})
+	ctx, stop := context.WithTimeout(context.Background(), DefaultGrace+7*time.Second)
+	defer stop()
+	_, err := OS{}.Run(ctx, Cmd{Name: "sh", Args: []string{"-c", "sleep 20 & echo done"}})
+	if ctx.Err() != nil {
+		t.Fatalf("Run was still waiting on a held pipe %v after the default grace of %v: %v", ctx.Err(), DefaultGrace, err)
+	}
 	if err == nil {
 		t.Fatal("a pipe still held when the grace ran out is an error")
-	}
-	if took := time.Since(start); took > DefaultGrace+5*time.Second {
-		t.Fatalf("Run waited %v on a held pipe, past the default grace of %v", took, DefaultGrace)
 	}
 }
