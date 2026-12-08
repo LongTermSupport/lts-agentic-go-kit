@@ -168,3 +168,34 @@ func TestReadUpToReadsNoFurtherThanOnePastTheBound(t *testing.T) {
 		t.Fatal("a negative bound was taken")
 	}
 }
+
+// The refusal says which name it refused, what the name was, and what was wanted: it is what a
+// consumer shows the person whose checkout holds the odd file.
+func TestTheRefusalNamesTheFileWhatItWasAndWhatWasWanted(t *testing.T) {
+	dir, root := openTestRoot(t)
+	if err := syscall.Mkfifo(filepath.Join(dir, "f"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "target"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("target", filepath.Join(dir, "l")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "d"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{
+		"f": "f is a FIFO, not a regular file",
+		"l": "l is a link, not a regular file",
+		"d": "d is a directory, not a regular file",
+	} {
+		_, err := OpenRegularIn(root, name)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err %v, want it to say %q", name, err, want)
+		}
+	}
+	if _, err := OpenDirIn(root, "target"); err == nil || !strings.Contains(err.Error(), "target is a regular file, not a directory") {
+		t.Errorf("a plain file as a directory: err %v", err)
+	}
+}
