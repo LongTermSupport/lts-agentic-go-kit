@@ -370,3 +370,45 @@ func TestABoundIsCarriedAndTheEarlierKept(t *testing.T) {
 		t.Fatalf("an earlier bound inside = %v, %t; want 10s", at, ok)
 	}
 }
+
+// A timer due exactly when an advance ends fires in it; one due a nanosecond later waits.
+func TestATimerDueExactlyAtTheEndOfAnAdvanceFiresAndOneJustPastItDoesNot(t *testing.T) {
+	f := clock.NewFake(0, 0)
+	var fired []string
+	f.AfterFunc(time.Second, func() { fired = append(fired, "on the edge") })
+	f.AfterFunc(time.Second+time.Nanosecond, func() { fired = append(fired, "past it") })
+	f.Advance(time.Second)
+	if len(fired) != 1 || fired[0] != "on the edge" {
+		t.Fatalf("fired %v after exactly one second", fired)
+	}
+	f.Advance(time.Nanosecond)
+	if len(fired) != 2 || fired[1] != "past it" {
+		t.Fatalf("fired %v after one more nanosecond", fired)
+	}
+}
+
+// Timers armed in the reverse of their due order still fire by due time, each at its own instant.
+func TestTimersFireByDueTimeWhateverTheOrderTheyWereArmedIn(t *testing.T) {
+	f := clock.NewFake(0, 0)
+	var fired []int
+	for _, n := range []int{3, 1, 2} {
+		f.AfterFunc(time.Duration(n)*time.Second, func() { fired = append(fired, n) })
+	}
+	f.Advance(10 * time.Second)
+	if len(fired) != 3 || fired[0] != 1 || fired[1] != 2 || fired[2] != 3 {
+		t.Fatalf("fired %v", fired)
+	}
+}
+
+// Timers due at the same instant fire in the order they were armed.
+func TestTimersDueTogetherFireInTheOrderTheyWereArmed(t *testing.T) {
+	f := clock.NewFake(0, 0)
+	var fired []int
+	for n := range 4 {
+		f.AfterFunc(time.Second, func() { fired = append(fired, n) })
+	}
+	f.Advance(time.Second)
+	if len(fired) != 4 || fired[0] != 0 || fired[1] != 1 || fired[2] != 2 || fired[3] != 3 {
+		t.Fatalf("fired %v", fired)
+	}
+}
