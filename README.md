@@ -8,14 +8,17 @@ Module path: `github.com/LongTermSupport/lts-agentic-go-kit`.
 
 ## Status
 
-**Being extracted. Not yet usable.** The code is being moved here from the
-[fedora-desktop](https://github.com/LongTermSupport/fedora-desktop) repository, where it lives
-today under `src-go/internal/`. Until the first release (`v0.1.0`) this repository holds only its
-scaffolding: the CI, the QA configuration, the agent tooling and one placeholder package
-(`kitinfo`) so that every gate has something to run. The plan that brings the code over is
+**Released, before `v1`.** The code was extracted from the
+[fedora-desktop](https://github.com/LongTermSupport/fedora-desktop) repository, where it lived
+under `src-go/internal/`; releases are tagged from `main` and resolve through the module proxy.
+Until `v1` a change to an exported identifier is a minor version. The packages, at the module
+root: `clock`, `duration`, `execx`, `fsx`, `ghlogin`, `gitx`, `hostvars`, `reexec`, `shellword`,
+`stdinread`, `sudo`, `systemd`, `term`, `testkit/...`, `ttyecho` and `ui` (with `ui/frame`, the
+shared title band, body and footer of a full-screen tool, `ui/pathinput` and `ui/esckey`). The
+plan that brought the code over is
 [CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md](CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md).
 
-No history is carried over: the code arrives as one commit that names the fedora-desktop commit
+No history is carried over: the code arrived as one commit that names the fedora-desktop commit
 it was taken from, and the plan's `HANDOVER.md` says how to read its earlier history there.
 
 ## Related repositories

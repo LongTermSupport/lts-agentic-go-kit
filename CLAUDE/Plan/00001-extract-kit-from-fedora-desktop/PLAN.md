@@ -113,7 +113,7 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
   sha. No `git filter-repo`, no `git subtree`.
   - Acceptance: the commit is signed, gitleaks and the denylist scan pass in CI over the tree and
     the history, and the tree holds no v1 package or name.
-- [ ] ⬜ **Task 2.3**: The layout and the module path. `internal/` cannot be imported from another
+- [x] ✅ **Task 2.3** (the packages are public at the module root; `kitinfo` is deleted): The layout and the module path. `internal/` cannot be imported from another
   module, so each kit package becomes a public package at the module root
   (`src-go/internal/execx` becomes `github.com/LongTermSupport/lts-agentic-go-kit/execx`; the clock
   seam becomes `.../clock`; the test helpers go under `.../testkit/<name>`). The full source to
@@ -141,11 +141,11 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
     (`execx`, `term`, `ui`), and `SecretScrollback`'s fixture is the kit's own source (a hidden
     prompt's answer). The rules judge no package yet: the task closes when the import has landed
     and the gate is green over it.
-- [ ] ⬜ **Task 2.6**: The dependencies. Every external module is pinned in `go.mod` and checked by
+- [x] ✅ **Task 2.6** (`go mod tidy` and `vuln` pass in the CI gate on both architectures; the allowlist row waits on Task 4.3): The dependencies. Every external module is pinned in `go.mod` and checked by
   `go.sum`; `govulncheck` is clean. The go-deps allowlist (a reason per module, Plan 00270 CI.md)
   is added once go-qa-ci provides the gate (Task 4.3).
   - Acceptance: `go mod tidy -diff` is empty and go-qa's `vuln` passes.
-- [ ] ⬜ **Task 2.7**: Coverage. The moved packages meet the 90 percent statement floor as they
+- [x] ✅ **Task 2.7** (go-qa's `coverage` step is green on both architectures on every commit of `main`): Coverage. The moved packages meet the 90 percent statement floor as they
   did in fedora-desktop; the floor is never lowered to let the move in.
   - Acceptance: go-qa's `coverage` passes on both architectures.
 - [x] ✅ **Task 2.8**: [HANDOVER.md](HANDOVER.md) is completed: the source sha, the path table and
