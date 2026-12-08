@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -204,11 +205,44 @@ func TestTheCursorStaysOnItsWrappedRowWhenMovedBack(t *testing.T) {
 // line breaks removed, so text a narrow window wrapped reads as one run again.
 var escapes = regexp.MustCompile(`\x1b\[[0-9;?<>=$ ]*[A-Za-z~]|\x1b\][^\x07]*\x07|\x1b[=>]|[\r\n]`)
 
+// screen is the bytes drawn, and signals the first of them.
+type screen struct {
+	mu    sync.Mutex
+	buf   bytes.Buffer
+	first chan struct{}
+	once  sync.Once
+}
+
+func (s *screen) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.once.Do(func() { close(s.first) })
+	return s.buf.Write(p)
+}
+
+func (s *screen) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.String()
+}
+
+// afterFirstFrame gives its keys only once the screen has been drawn.
+type afterFirstFrame struct {
+	screen *screen
+	keys   io.Reader
+}
+
+func (r afterFirstFrame) Read(p []byte) (int, error) {
+	<-r.screen.first
+	return r.keys.Read(p)
+}
+
 func TestTheRenderedScreenAtANarrowWidthLosesNothing(t *testing.T) {
-	var out bytes.Buffer
+	out := &screen{first: make(chan struct{})}
 	s := spec(sample())
 	s.Value = longPath
-	a := &Asker{In: strings.NewReader("\r"), Out: &out, Width: 24, Height: 40}
+	in := afterFirstFrame{screen: out, keys: strings.NewReader("\r")}
+	a := &Asker{In: in, Out: out, Width: 24, Height: 40}
 	if path, err := a.Ask(context.Background(), s); err != nil || path != longPath {
 		t.Fatalf("ask %q %v", path, err)
 	}
@@ -216,6 +250,24 @@ func TestTheRenderedScreenAtANarrowWidthLosesNothing(t *testing.T) {
 	for _, want := range []string{"Checkout: " + longPath, "completes a directory name", "Esc cancels"} {
 		if !strings.Contains(shown, want) {
 			t.Fatalf("%q is not on the screen:\n%q", want, shown)
+		}
+	}
+}
+
+// A key already waiting on In can be handled before Bubble Tea's window size arrives, so the model
+// has to start at the width Asker was given: no frame is ever drawn at the default.
+func TestTheLineStartsAtTheWidthTheAskerWasGiven(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name  string
+		asker Asker
+		want  int
+	}{
+		{"width set", Asker{Width: 24}, 24},
+		{"width unset", Asker{}, defaultWidth},
+	} {
+		if got := tc.asker.model(ctx, spec(sample())).width; got != tc.want {
+			t.Errorf("%s: width %d, want %d", tc.name, got, tc.want)
 		}
 	}
 }

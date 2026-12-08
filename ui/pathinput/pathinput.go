@@ -549,6 +549,17 @@ type Asker struct {
 	Width, Height int
 }
 
+// model is the line at the width a is given. Bubble Tea sends the window size from a goroutine, so
+// a key already waiting on In can be handled first; starting at the width means no frame is drawn
+// at the default one.
+func (a *Asker) model(ctx context.Context, s Spec) Model {
+	m := New(ctx, s)
+	if a.Width > 0 {
+		m.width = a.Width
+	}
+	return m
+}
+
 // Ask runs the line until a path is given (ui.ErrCancelled for Esc, Ctrl+C or an interrupt).
 // A heading that names no place is ui.ErrNoHeading, and nothing is drawn.
 func (a *Asker) Ask(ctx context.Context, s Spec) (string, error) {
@@ -559,7 +570,7 @@ func (a *Asker) Ask(ctx context.Context, s Spec) (string, error) {
 	if a.Width > 0 {
 		opts = append(opts, tea.WithWindowSize(a.Width, a.Height))
 	}
-	p := tea.NewProgram(New(ctx, s), opts...)
+	p := tea.NewProgram(a.model(ctx, s), opts...)
 	final, err := p.Run()
 	if errors.Is(err, tea.ErrInterrupted) {
 		return "", ui.ErrCancelled
