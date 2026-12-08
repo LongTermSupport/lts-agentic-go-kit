@@ -59,7 +59,7 @@ func (s Stack) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case backMsg:
 		return s.back()
 	case tea.KeyPressMsg:
-		if key.Matches(msg, backKey) || esckey.Joined(msg) {
+		if !s.top().typing() && (key.Matches(msg, backKey) || esckey.Joined(msg)) {
 			return s.back()
 		}
 	case tea.WindowSizeMsg:

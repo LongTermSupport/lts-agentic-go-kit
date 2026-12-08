@@ -3,6 +3,7 @@ package frame
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -10,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/ui"
+	"github.com/LongTermSupport/lts-agentic-go-kit/ui/esckey"
 )
 
 // The list's own keys. Every other key a list answers is the Key of a ui.Action, listed in words on
@@ -18,11 +20,19 @@ var (
 	upKey   = key.NewBinding(key.WithKeys("up"), key.WithHelp("↑", "up"))
 	downKey = key.NewBinding(key.WithKeys("down"), key.WithHelp("↓", "down"))
 	pickKey = key.NewBinding(key.WithKeys("enter"), key.WithHelp("Enter", "choose"))
+	// findKey opens the filter; leaveKey ends it, clearing what was typed; eraseKey takes the last
+	// letter off.
+	findKey  = key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter"))
+	leaveKey = key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "clear the filter"))
+	eraseKey = key.NewBinding(key.WithKeys("backspace"), key.WithHelp("Backspace", "erase"))
 )
 
 const (
-	// listHint tells the keys the list itself owns.
-	listHint = "↑/↓ move • Enter choose"
+	// listHint and filterHint tell the keys the list itself owns, the second when it can filter.
+	listHint   = "↑/↓ move • Enter choose"
+	filterHint = " • / filter"
+	// typingHint tells the keys that work while the filter is being typed.
+	typingHint = "type to filter • Enter keep it • Esc clear it"
 	// cursorMark and noMark begin the row under the cursor and every other row.
 	cursorMark = "> "
 	noMark     = "  "
@@ -50,6 +60,10 @@ type ListSpec struct {
 	Menus []ui.Menu
 	// Actions are the screen's own choices; a key of one pressed in the list chooses it.
 	Actions []ui.Action
+	// Filter lets / start typing a filter: only the rows that hold every word typed are shown, in
+	// their order, whatever their case. While typing, every key is text, so the frame's own q and
+	// ? and the Stack's Esc go to the list.
+	Filter bool
 }
 
 // List is a body: rows with a cursor, answered as a ui.Picked (the row, its tag, and the ID of the
@@ -58,9 +72,13 @@ type List struct {
 	spec    ListSpec
 	pick    func(ui.Picked) tea.Cmd
 	menus   []Screen
-	cursor  int
 	width   int
 	hasMenu bool
+	// shown is the rows the filter leaves, as indexes into the spec's rows; cursor counts in it.
+	shown  []int
+	cursor int
+	query  string
+	typing bool
 }
 
 // NewList is the list spec, whose answers pick turns into the command that goes on from them (it
@@ -70,6 +88,7 @@ func NewList(spec ListSpec, pick func(ui.Picked) tea.Cmd) (List, error) {
 		return List{}, err
 	}
 	l := List{spec: spec, pick: pick, width: defaultWidth}
+	l.refilter()
 	for i := range spec.Menus {
 		if len(spec.Menus[i].Actions) == 0 {
 			l.menus = append(l.menus, Screen{})
@@ -156,14 +175,22 @@ func (l List) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return l, nil
 }
 
+// Typing is whether the filter is being typed: every key is then text for the list, and the frame
+// leaves q, ? and Esc to it.
+func (l List) Typing() bool { return l.typing }
+
 func (l List) press(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case key.Matches(k, upKey):
 		l.cursor = max(l.cursor-1, 0)
 	case key.Matches(k, downKey):
-		l.cursor = min(l.cursor+1, len(l.spec.Rows)-1)
+		l.cursor = min(l.cursor+1, max(len(l.shown)-1, 0))
+	case l.typing:
+		return l.typed(k), nil
 	case key.Matches(k, pickKey):
 		return l, l.choose()
+	case l.spec.Filter && key.Matches(k, findKey):
+		l.typing = true
 	default:
 		if id, found := l.actionOf(k); found {
 			return l, l.pick(l.picked(id))
@@ -172,23 +199,72 @@ func (l List) press(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return l, nil
 }
 
-// choose is Enter: the row's menu when it has one, else the row.
+// typed is a key pressed while the filter is typed: text is added to it, Backspace takes a letter
+// off, Enter keeps it and goes back to the rows, and Esc (or an Esc joined to the next key) clears it.
+func (l List) typed(k tea.KeyPressMsg) List {
+	switch {
+	case key.Matches(k, leaveKey), esckey.Joined(k):
+		l.query, l.typing = "", false
+	case key.Matches(k, pickKey):
+		l.typing = false
+	case key.Matches(k, eraseKey):
+		if runes := []rune(l.query); len(runes) != 0 {
+			l.query = string(runes[:len(runes)-1])
+		}
+	default:
+		l.query += k.Text
+	}
+	l.refilter()
+	return l
+}
+
+// refilter is the rows that hold every word of the query, in their order, with the cursor kept in range.
+func (l *List) refilter() {
+	words := strings.Fields(strings.ToLower(l.query))
+	l.shown = l.shown[:0:0]
+	for i, row := range l.spec.Rows {
+		text := strings.ToLower(ansi.Strip(row))
+		if !slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(text, w) }) {
+			l.shown = append(l.shown, i)
+		}
+	}
+	l.cursor = min(l.cursor, max(len(l.shown)-1, 0))
+}
+
+// row is the index in the spec of the row under the cursor, or -1 when the filter leaves none.
+func (l List) row() int {
+	if len(l.shown) == 0 {
+		return -1
+	}
+	return l.shown[l.cursor]
+}
+
+// choose is Enter: the row's menu when it has one, else the row; with no row shown, nothing.
 func (l List) choose() tea.Cmd {
-	if l.hasMenu && len(l.spec.Menus[l.cursor].Actions) != 0 {
-		return Open(l.menus[l.cursor])
+	at := l.row()
+	switch {
+	case at < 0:
+		return nil
+	case l.hasMenu && len(l.spec.Menus[at].Actions) != 0:
+		return Open(l.menus[at])
 	}
 	return l.pick(l.picked(""))
 }
 
+// picked is the answer with action chosen on the row under the cursor, on no row when none is shown.
 func (l List) picked(action string) ui.Picked {
-	return ui.Picked{Row: l.spec.Rows[l.cursor], Tag: l.tag(l.cursor), Action: action}
+	at := l.row()
+	if at < 0 {
+		return ui.Picked{Action: action}
+	}
+	return ui.Picked{Row: l.spec.Rows[at], Tag: l.tag(at), Action: action}
 }
 
 // actionOf is the action of the screen, or of the menu of the row under the cursor, whose key k is.
 func (l List) actionOf(k tea.KeyPressMsg) (string, bool) {
 	actions := l.spec.Actions
-	if len(l.spec.Menus) != 0 {
-		actions = append(append([]ui.Action{}, actions...), l.spec.Menus[l.cursor].Actions...)
+	if at := l.row(); at >= 0 && len(l.spec.Menus) != 0 {
+		actions = append(append([]ui.Action{}, actions...), l.spec.Menus[at].Actions...)
 	}
 	for _, a := range actions {
 		if a.Key != "" && k.String() == strings.ReplaceAll(a.Key, "-", "+") {
@@ -206,14 +282,39 @@ func (l List) View() tea.View {
 		lines = append(lines, ansi.Wrap(l.spec.Intro, l.width, ""), "")
 	}
 	room := max(l.width-len(noMark), 1)
-	for i, row := range l.spec.Rows {
+	if l.query != "" || l.typing {
+		lines = append(lines, ansi.Wrap("Filter: "+l.query+l.caret(), l.width, ""), "")
+	}
+	for n, i := range l.shown {
 		mark := noMark
-		if i == l.cursor {
+		if n == l.cursor {
 			mark = cursorMark
 		}
-		wrapped := strings.ReplaceAll(ansi.Wrap(row, room, ""), "\n", "\n"+noMark)
+		wrapped := strings.ReplaceAll(ansi.Wrap(l.spec.Rows[i], room, ""), "\n", "\n"+noMark)
 		lines = append(lines, mark+wrapped)
 	}
-	lines = append(lines, "", ansi.Wrap(listHint, l.width, ""))
+	if len(l.shown) == 0 {
+		lines = append(lines, noMark+"No row holds that")
+	}
+	lines = append(lines, "", ansi.Wrap(l.hint(), l.width, ""))
 	return tea.NewView(strings.Join(lines, "\n"))
+}
+
+// caret marks where typing goes while the filter is open.
+func (l List) caret() string {
+	if l.typing {
+		return "_"
+	}
+	return ""
+}
+
+// hint is the keys that work now.
+func (l List) hint() string {
+	switch {
+	case l.typing:
+		return typingHint
+	case l.spec.Filter:
+		return listHint + filterHint
+	}
+	return listHint
 }

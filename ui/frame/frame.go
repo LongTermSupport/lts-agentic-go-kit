@@ -99,6 +99,8 @@ func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.KeyPressMsg:
 		switch {
+		case s.typing():
+			// every key is the body's text
 		case key.Matches(msg, quit):
 			return s, tea.Quit
 		case key.Matches(msg, openHelp):
@@ -109,6 +111,13 @@ func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	s.body, cmd = s.body.Update(msg)
 	return s, cmd
+}
+
+// typing is whether the body is taking text: a body with a Typing method that says so gets every
+// key, the frame's own q and ? and a Stack's Esc included, until it says it is done.
+func (s Screen) typing() bool {
+	typer, isTyper := s.body.(interface{ Typing() bool })
+	return isTyper && typer.Typing()
 }
 
 // View is the heading, the body and the footer, each wrapped to the window, never cut.

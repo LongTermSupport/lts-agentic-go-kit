@@ -83,7 +83,9 @@ option that is off until a tool turns it on, so neither blocks it.
   screen, screen actions and menu actions on their keys, answered as a `ui.Picked` through the
   tool's pick function (`ui/frame/list_test.go`). The filter is left for its own landing.
 
-- [ ] ⬜ **Task 3.2**: the list's filter (type to narrow, the rows kept in order or ranked).
+- [x] ✅ **Task 3.2**: the list's filter: `/` opens it, every typed word must be in the row, the
+  rows stay in their order, and while typing the frame's `q`, `?` and a Stack's Esc go to the list
+  (`ListSpec.Filter`, a body's `Typing` method). Ranking by match score is left out.
 
 - [ ] ⬜ **Task 3.3**: a confirm body (default no, a destructive action drained first).
 

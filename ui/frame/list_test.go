@@ -197,3 +197,156 @@ func TestTheListIsInitialisedWithNothingToStart(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+var (
+	slashPress = tea.KeyPressMsg{Code: '/', Text: "/"}
+	backspace  = tea.KeyPressMsg{Code: tea.KeyBackspace}
+)
+
+// typed is each rune of text as a key press.
+func typed(text string) []tea.Msg {
+	var msgs []tea.Msg
+	for _, r := range text {
+		msgs = append(msgs, tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	return msgs
+}
+
+func filterable() ListSpec {
+	spec := sessionsSpec()
+	spec.Filter = true
+	return spec
+}
+
+func TestSlashOpensTheFilterAndTypingNarrowsTheRowsInTheirOrder(t *testing.T) {
+	s, got := listStack(t, filterable())
+	s = pressed(t, s, slashPress)
+	s = pressed(t, s, typed("A")...)
+	view := stackView(s)
+	if strings.Contains(view, "beta") && strings.Index(view, "alpha") > strings.Index(view, "beta") {
+		t.Fatalf("rows out of order:\n%s", view)
+	}
+	if !strings.Contains(view, "Filter: A_") || !strings.Contains(view, "> alpha") || !strings.Contains(view, "gamma") {
+		t.Fatalf("view:\n%s", view)
+	}
+	s = pressed(t, s, typed("mm")...)
+	if view := stackView(s); strings.Contains(view, "alpha") || !strings.Contains(view, "> gamma") {
+		t.Fatalf("view:\n%s", view)
+	}
+	got.none(t)
+}
+
+func TestEveryWordTypedMustBeInTheRow(t *testing.T) {
+	s, _ := listStack(t, ListSpec{Heading: ui.Here("Sessions"), Filter: true, Rows: []string{"web server up", "web cache down", "db server up"}})
+	s = pressed(t, s, slashPress)
+	s = pressed(t, s, typed("server web")...)
+	if view := stackView(s); !strings.Contains(view, "> web server up") || strings.Contains(view, "cache") || strings.Contains(view, "db server") {
+		t.Fatalf("view:\n%s", view)
+	}
+}
+
+func TestTheFrameKeysAreTextWhileTheFilterIsTyped(t *testing.T) {
+	s, got := listStack(t, filterable())
+	s = pressed(t, s, slashPress)
+	s, cmd := feed(t, s, qKey)
+	if cmd != nil && isQuit(made(cmd)) {
+		t.Fatal("q quit while the filter was typed")
+	}
+	s = pressed(t, s, tea.KeyPressMsg{Code: '?', Text: "?"})
+	if view := stackView(s); !strings.Contains(view, "Filter: q?_") || !strings.Contains(view, "No row holds that") {
+		t.Fatalf("view:\n%s", view)
+	}
+	got.none(t)
+}
+
+func TestEscWhileTypingClearsTheFilterAndStaysOnTheScreen(t *testing.T) {
+	s, _ := listStack(t, filterable())
+	s = pressed(t, s, slashPress)
+	s = pressed(t, s, typed("be")...)
+	s = pressed(t, s, escKey)
+	view := stackView(s)
+	if s.Depth() != 1 || strings.Contains(view, "Filter") || !strings.Contains(view, "alpha") || !strings.Contains(view, "gamma") {
+		t.Fatalf("depth %d, view:\n%s", s.Depth(), view)
+	}
+	s, cmd := feed(t, s, escKey)
+	if !isQuit(made(cmd)) || s.Depth() != 1 {
+		t.Fatal("Esc is the Stack's again once the filter is closed")
+	}
+}
+
+func TestAnEscJoinedToTheNextKeyClearsTheFilterToo(t *testing.T) {
+	s, _ := listStack(t, filterable())
+	s = pressed(t, s, slashPress)
+	s = pressed(t, s, typed("be")...)
+	s = pressed(t, s, tea.KeyPressMsg{Code: tea.KeyDown, Mod: tea.ModAlt})
+	if view := stackView(s); strings.Contains(view, "Filter") || !strings.Contains(view, "alpha") {
+		t.Fatalf("view:\n%s", view)
+	}
+}
+
+func TestEnterKeepsTheFilterAndThenChoosesTheRowThatIsShown(t *testing.T) {
+	s, got := listStack(t, filterable())
+	s = pressed(t, s, slashPress)
+	s = pressed(t, s, typed("bet")...)
+	s = pressed(t, s, enterPress)
+	if view := stackView(s); !strings.Contains(view, "Filter: bet") || strings.Contains(view, "_") {
+		t.Fatalf("view:\n%s", view)
+	}
+	got.none(t)
+	pressed(t, s, enterPress)
+	got.only(t, ui.Picked{Row: "beta", Tag: "b"})
+}
+
+func TestBackspaceTakesALetterOffAndNothingOffAnEmptyFilter(t *testing.T) {
+	s, _ := listStack(t, filterable())
+	s = pressed(t, s, slashPress, backspace)
+	s = pressed(t, s, typed("zz")...)
+	s = pressed(t, s, backspace)
+	if view := stackView(s); !strings.Contains(view, "Filter: z_") {
+		t.Fatalf("view:\n%s", view)
+	}
+}
+
+func TestAMenuOpensOnTheRowTheFilterLeft(t *testing.T) {
+	s, got := listStack(t, filterable())
+	s = pressed(t, s, slashPress)
+	s = pressed(t, s, typed("alp")...)
+	s = pressed(t, s, enterPress, enterPress)
+	if s.Depth() != 2 || !strings.Contains(stackView(s), "Sessions › alpha") {
+		t.Fatalf("depth %d:\n%s", s.Depth(), stackView(s))
+	}
+	pressed(t, s, enterPress)
+	got.only(t, ui.Picked{Row: "alpha", Tag: "a", Action: "attach"})
+}
+
+func TestWithNoRowShownEnterAnswersNothingAndAScreenActionAnswersNoRow(t *testing.T) {
+	s, got := listStack(t, filterable())
+	s = pressed(t, s, slashPress)
+	s = pressed(t, s, typed("zzz")...)
+	s = pressed(t, s, enterPress)
+	got.none(t)
+	s = pressed(t, s, downPress, upPress, ctrlA)
+	got.none(t)
+	pressed(t, s, ctrlN)
+	got.only(t, ui.Picked{Action: "new"})
+}
+
+func TestAListThatDoesNotFilterTakesNoSlash(t *testing.T) {
+	s, _ := listStack(t, sessionsSpec())
+	s = pressed(t, s, slashPress)
+	s = pressed(t, s, typed("x")...)
+	if view := stackView(s); strings.Contains(view, "Filter") || strings.Contains(view, "filter") {
+		t.Fatalf("view:\n%s", view)
+	}
+}
+
+func TestTheHintNamesTheFilterKeyOnlyWhenThereIsAFilter(t *testing.T) {
+	s, _ := listStack(t, filterable())
+	if view := stackView(s); !strings.Contains(view, "/ filter") {
+		t.Fatalf("view:\n%s", view)
+	}
+	s = pressed(t, s, slashPress)
+	if view := stackView(s); !strings.Contains(view, "Esc clear it") {
+		t.Fatalf("view:\n%s", view)
+	}
+}
