@@ -202,7 +202,7 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
     has the before and after.)
 - [x] ✅ **Task 4.2**: Pin a go-qa-ci with linux/arm64 tool pins (its pull request 24) in
   `qa/go.mod`, and delete the arm64 tool-seeding step of `ci.yml`. Done with Task 4.1: `qa/go.mod`
-  pinned `62e7338` then (it requires go-qa-ci v0.3.0 now) and the reusable go-qa job has no
+  pinned `62e7338` then (`qa/go.mod` holds the go-qa-ci version it requires now) and the reusable go-qa job has no
   seeding step.
   - Acceptance: `go-qa (arm64)` passes with no seeding step.
   - Evidence: `go-qa / go-qa (ubuntu-24.04-arm)` is a required check on `main` and passed on the
