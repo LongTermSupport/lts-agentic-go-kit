@@ -173,6 +173,8 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
     is annotated; publishes the source archive and `sha256sums.txt` with the tag's message as the
     notes). Open: the release key. Until the owner provisions one as a repository secret the
     signed annotated tag is the release's authenticity, and the signature asset waits.
+  - Proven: the `v0.2.2` tag ran the job on a real tag and the release holds
+    `lts-agentic-go-kit-v0.2.2.tar.gz` and `sha256sums.txt`.
 - [x] ✅ **Task 3.2**: `v0.1.0` is tagged (signed) on a CI-green `main` commit (`ee63ff3`) and
   resolves through the module proxy; the GitHub release waits on Task 3.1.
   - Acceptance: `go list -m github.com/LongTermSupport/lts-agentic-go-kit@v0.1.0` resolves through

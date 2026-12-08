@@ -101,8 +101,8 @@ option that is off until a tool turns it on, so neither blocks it.
 
 ### Phase 4: hand over
 
-- [ ] ⬜ **Task 4.1**: tag the release that carries the frame and tell the coordinator, so the
-  first tool's migration can pin it.
+- [x] ✅ **Task 4.1**: `v0.3.0` (signed) is tagged on `f0cfc0f`, which carries the Stack, List,
+  Confirm, Line and Typing, and the coordinator is told, so the first tool's migration can pin it.
 
 ## Success Criteria
 
