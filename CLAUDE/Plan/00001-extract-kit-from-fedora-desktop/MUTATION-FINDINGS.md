@@ -9,16 +9,18 @@ code (a condition negated, a boundary moved); `KILLED` means a test failed, `LIV
 
 ## Result by package
 
-| Package     | Killed | Lived | Not covered | Efficacy | State                                                                   |
-| ----------- | -----: | ----: | ----------: | -------: | ----------------------------------------------------------------------- |
-| `sudo`      |     15 |     1 |           1 |   93.75% | the survivor is fixed (`38e8d9e`)                                       |
-| `gitx`      |    146 |     0 |          32 |     100% | no survivor; see the note on not-covered                                |
-| `fsx`       |      1 |     0 |           0 |     100% | few mutable sites; the refusal text was untested and is now (`b2ba7d0`) |
-| `hostvars`  |      7 |     0 |           0 |     100% | no survivor                                                             |
-| `term`      |      2 |     0 |           1 |     100% | `FileColumns` on a real terminal is not reached                         |
-| `execx`     |     91 |     8 |           2 |   91.92% | one survivor fixed (`f67908e`), seven open                              |
-| `stdinread` |      0 |     0 |           2 |      n/a | one boundary of the reader is not reached                               |
-| `systemd`   |      0 |     0 |           0 |      n/a | no mutable site gremlins can reach                                      |
+| Package     | Killed | Lived | Not covered | Efficacy | State                                                                                                                             |
+| ----------- | -----: | ----: | ----------: | -------: | --------------------------------------------------------------------------------------------------------------------------------- |
+| `sudo`      |     15 |     1 |           1 |   93.75% | the survivor is fixed (`38e8d9e`)                                                                                                 |
+| `gitx`      |    146 |     0 |          32 |     100% | no survivor; see the note on not-covered                                                                                          |
+| `fsx`       |      1 |     0 |           0 |     100% | few mutable sites; the refusal text was untested and is now (`b2ba7d0`)                                                           |
+| `hostvars`  |      7 |     0 |           0 |     100% | no survivor                                                                                                                       |
+| `term`      |      2 |     0 |           1 |     100% | `FileColumns` on a real terminal is not reached                                                                                   |
+| `execx`     |     91 |     8 |           2 |   91.92% | one survivor fixed (`f67908e`), seven open                                                                                        |
+| `stdinread` |      0 |     0 |           2 |      n/a | one boundary of the reader is not reached                                                                                         |
+| `systemd`   |      0 |     0 |           0 |      n/a | no mutable site gremlins can reach                                                                                                |
+| `reexec`    |      1 |     0 |           2 |     100% | two sites of the helper-mode check are not reached                                                                                |
+| `clock`     |     11 |     4 |           1 |   73.33% | four survivors in `Fake.next` (due order, same-instant order, exact edge) are killed by three new tests: re-run 4 killed, 0 lived |
 
 ## Fixed, red first
 
