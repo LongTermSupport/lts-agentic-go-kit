@@ -211,7 +211,7 @@ func TestCapturePasswordRequiredBehindAnotherSudoWarning(t *testing.T) {
 	if !errors.Is(err, ErrNeedsPassword) {
 		t.Fatalf("got %v", err)
 	}
-	if _, isExit := errors.AsType[*execx.ExitError](err); !isExit {
+	if exitErr, isExit := errors.AsType[*execx.ExitError](err); !isExit || exitErr.Code != 1 {
 		t.Fatalf("the exit error is lost from %v", err)
 	}
 	if !strings.Contains(string(res.Stderr), "unable to resolve host") {
