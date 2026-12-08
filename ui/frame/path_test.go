@@ -87,7 +87,7 @@ func TestAPathLineThatDrawsItsOwnHeadingIsRefused(t *testing.T) {
 func TestThePathLineKeepsItsCursorBelowTheBand(t *testing.T) {
 	s, _ := pathStack(t, "/srv")
 	cursor := s.View().Cursor
-	if cursor == nil || cursor.Position.Y < 2 {
+	if cursor == nil || cursor.Y < 2 {
 		t.Fatalf("cursor %+v", cursor)
 	}
 }
