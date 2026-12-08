@@ -168,6 +168,11 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
   rapidly get this stuff updated this is the goal of the extraction".
   - Acceptance: a dry run on a test tag in a fork publishes the archive, its checksum and its
     signature, and the signature verifies against the published key.
+  - Built: the `release` job of `.github/workflows/ci.yml` (needs `go-qa` and `cross-build`, so
+    both architectures' verdicts on the tagged commit; checks the commit is on `main` and the tag
+    is annotated; publishes the source archive and `sha256sums.txt` with the tag's message as the
+    notes). Open: the release key. Until the owner provisions one as a repository secret the
+    signed annotated tag is the release's authenticity, and the signature asset waits.
 - [x] ✅ **Task 3.2**: `v0.1.0` is tagged (signed) on a CI-green `main` commit (`ee63ff3`) and
   resolves through the module proxy; the GitHub release waits on Task 3.1.
   - Acceptance: `go list -m github.com/LongTermSupport/lts-agentic-go-kit@v0.1.0` resolves through

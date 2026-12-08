@@ -137,3 +137,38 @@ jobs:
         run: |
           set -euo pipefail
           test "$RESULT" = success
+
+  # A release tag publishes a GitHub release, in this workflow so that the tagged commit's own
+  # go-qa and cross-build verdicts, on both architectures, are what it needs. The commit must be on
+  # main. The assets are the source archive and its checksum; the tag itself is signed, which is
+  # the authenticity of the release until a release key is provisioned.
+  release:
+    name: release
+    needs: [go-qa, cross-build]
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SHA" origin/main
+          git cat-file -e "refs/tags/$TAG^{tag}"
+          name="lts-agentic-go-kit-$TAG"
+          mkdir dist
+          git archive --format=tar.gz --prefix="$name/" --output="dist/$name.tar.gz" "$SHA"
+          (cd dist && sha256sum "$name.tar.gz" > sha256sums.txt)
+          git tag -l --format='%(contents)' "$TAG" > notes.txt
+          gh release create "$TAG" "dist/$name.tar.gz" dist/sha256sums.txt \
+            --repo "$REPO" --verify-tag --title "$TAG" --notes-file notes.txt
