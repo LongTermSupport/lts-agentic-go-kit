@@ -68,6 +68,10 @@ func typeName(m fs.FileMode) string {
 		return "FIFO"
 	case m.IsDir():
 		return "directory"
+	case m&fs.ModeSocket != 0:
+		return "socket"
+	case m&fs.ModeDevice != 0:
+		return "device"
 	case m.IsRegular():
 		return "regular file"
 	}

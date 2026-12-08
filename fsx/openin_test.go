@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -197,5 +198,38 @@ func TestTheRefusalNamesTheFileWhatItWasAndWhatWasWanted(t *testing.T) {
 	}
 	if _, err := OpenDirIn(root, "target"); err == nil || !strings.Contains(err.Error(), "target is a regular file, not a directory") {
 		t.Errorf("a plain file as a directory: err %v", err)
+	}
+}
+
+// A name that is neither a link, a FIFO, a directory nor a regular file (here a socket) is refused,
+// and the refusal says what it found.
+func TestASocketIsRefusedAndNamed(t *testing.T) {
+	dir, root := openTestRoot(t)
+	l, err := net.Listen("unix", filepath.Join(dir, "s"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := l.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	_, err = OpenRegularIn(root, "s")
+	if !errors.Is(err, ErrNotPlain) || !strings.Contains(err.Error(), "s is a socket, not a regular file") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+// failingReader is a file whose read fails part way.
+type failingReader struct{ err error }
+
+func (r failingReader) Read([]byte) (int, error) { return 0, r.err }
+
+// A read that fails is the caller's error, never an empty file or a bound exceeded.
+func TestReadUpToReturnsTheReadersFailure(t *testing.T) {
+	broken := errors.New("input/output error")
+	data, err := ReadUpTo(failingReader{err: broken}, "record", 10)
+	if !errors.Is(err, broken) || data != nil {
+		t.Fatalf("data %q err %v", data, err)
 	}
 }
