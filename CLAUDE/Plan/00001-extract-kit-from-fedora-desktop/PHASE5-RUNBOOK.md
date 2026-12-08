@@ -1,9 +1,10 @@
 # Phase 5 runbook: fedora-desktop consumes the kit
 
-The steps fedora-desktop takes once `v0.1.0` is released (fedora-desktop Plan 00270 Tasks 2.5 and
-2.6), written from this repository's side so each step names the evidence that it worked. The
-steps run in fedora-desktop; this repository's part is to answer a defect with a fix and a patch
-release, never a change to the tag.
+The steps fedora-desktop takes once the kit is released (fedora-desktop Plan 00270 Tasks 2.5 and
+2.6), written from this repository's side so each step names the evidence that it worked. The pin
+is `v0.4.0`, the newest release; `v0.1.0` was the first, and its API is not the one to pin (see
+section 1a). The steps run in fedora-desktop; this repository's part is to answer a defect with a
+fix and a patch release, never a change to a tag.
 
 ## 1. What switches to the kit module
 
@@ -26,13 +27,32 @@ What stays in fedora-desktop: the root path constants of `sudo` (their owners), 
 units of `systemd` (teamchat) and the Element scope (the desktop tools). Those files import the
 kit's generic halves, so they switch too; they are not deleted.
 
+## 1a. What a consumer sees that `v0.1.0` did not have
+
+The rewrite tool maps import paths only; these are the API changes a fedora-desktop caller must
+make by hand, each a breaking change before `v1` (the minor versions `v0.2.0` and after):
+
+- `gitx.New(runner, opts...)` takes options: `gitx.OwnRepositories(...)` names the repositories
+  the caller owns (it was fixed in the package), and `gitx.TrustedRemotes(path)` names the trusted
+  remotes file. The `TrustedRemotesFile` constant is gone; the caller passes its own path.
+- `systemd.HomeserverUp` is `systemd.StateUp`.
+- `stdinread.System` is gone: use `clock.System`.
+- `reexec`'s helper environment variable is `REEXEC_HELPER_MODE` (it was `TEAMCHAT_REEXEC_HELPER`):
+  a test that sets it by hand changes. The package is test support that imports `testing`: import
+  it from tests only.
+- `kitinfo` is deleted.
+- `sudo.Capture` judges a password refusal as `AsRoot` does (the whole line, exit 1); a command
+  whose own output starts like sudo's is no longer taken for sudo asking.
+- New, not breaking: `ui/frame` (Screen, Stack, List, Confirm, Line, Typing, Path), `ui.CheckActions`,
+  `pathinput.Spec.Hosted`.
+
 ## 2. The pin
 
-- `go get github.com/LongTermSupport/lts-agentic-go-kit@v0.1.0`: the tag, never a pseudo-version,
+- `go get github.com/LongTermSupport/lts-agentic-go-kit@v0.4.0`: the tag, never a pseudo-version,
   never a `replace` directive.
 - `go mod vendor`, with the vendor tree committed in the same commit as the `go.mod` change.
 - One `go-deps.allowlist` row for the module, with its reason.
-- Evidence: `go list -m github.com/LongTermSupport/lts-agentic-go-kit` prints `v0.1.0`, and
+- Evidence: `go list -m github.com/LongTermSupport/lts-agentic-go-kit` prints `v0.4.0`, and
   `vendor/modules.txt` lists the module at that version.
 
 ## 3. The order
@@ -59,7 +79,7 @@ history rewrite.
   directories are added to the paths it forbids.
 - The freeze gate refuses a commit to any deleted path, naming this repository as the new home
   (proved red against a test commit).
-- `go list -deps ./...` names the module at `v0.1.0` and names no kit directory of fedora-desktop.
+- `go list -deps ./...` names the module at `v0.4.0` and names no kit directory of fedora-desktop.
 - `go mod verify` and `govulncheck` pass over the vendored tree; the allowlist gate fails on a
   module without a row.
 - `qa-all.bash` is green on both architectures after the deletion.

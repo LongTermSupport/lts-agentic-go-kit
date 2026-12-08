@@ -1,6 +1,6 @@
 # Plan 00001: extract kit from fedora-desktop
 
-**Status**: In Progress (Phases 0 to 2 and 4.1/4.2 done; v0.1.0 and v0.1.1 are tagged. Open: 3.1, 4.3 to 4.5, Phase 5 in fedora-desktop, 6.1 fixes)
+**Status**: In Progress (Phases 0 to 3, 4.1 to 4.3 and 6.1 done; `v0.4.0` is the newest tag. Open: 3.1's release signature (needs the owner's release key), 4.4 (the owner's mutants threshold), 4.5 (blocked on go-qa-ci issue 63), Phase 5 in fedora-desktop)
 **Created**: 2026-12-04
 **Owner**: dev
 **Priority**: High
@@ -224,7 +224,8 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
 The steps, the pin, the order of the cuts and the gates are in
 [PHASE5-RUNBOOK.md](PHASE5-RUNBOOK.md).
 
-- [ ] ⬜ **Task 5.1**: fedora-desktop `require`s `v0.1.0`, vendors it, adds its go-deps allowlist
+- [ ] ⬜ **Task 5.1**: fedora-desktop `require`s `v0.4.0` (the pin of PHASE5-RUNBOOK.md, not the
+  first release), vendors it, adds its go-deps allowlist
   row, and rewrites its imports with the Task 2.4 tool while its old tree sits unused beside it.
   This repository's part: answer each defect it finds with a fix here and a patch release, never
   a change to the tag.
@@ -234,7 +235,7 @@ The steps, the pin, the order of the cuts and the gates are in
   refuses a commit to the deleted paths.
   - Acceptance: the deletion commit is on fedora-desktop's protected line, with no history
     rewritten.
-- [ ] ⬜ **Task 5.3**: lts-agentic-teamchat and lts-agentic-ccy require `v0.1.0` (their own
+- [ ] ⬜ **Task 5.3**: lts-agentic-teamchat and lts-agentic-ccy require `v0.4.0` (their own
   plans). A change they need here is a pull request here and a new release.
   - Acceptance: both repositories' `go.mod` require this module at a released tag.
 
