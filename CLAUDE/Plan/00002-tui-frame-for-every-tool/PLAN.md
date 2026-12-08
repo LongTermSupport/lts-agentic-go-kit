@@ -91,7 +91,13 @@ option that is off until a tool turns it on, so neither blocks it.
   no y or n key, and, when destructive, ignores keys until it has been up for a moment so a key
   typed ahead cannot answer it (`ui/frame/confirm_test.go`).
 
-- [ ] ⬜ **Task 3.4**: input bodies (a line, and `ui/pathinput`'s model).
+- [x] ✅ **Task 3.4**: `frame.Line`, a one-line text body (check, secret, paste, Backspace, Ctrl+U,
+  Ctrl+W, Esc back, `q` and `?` typed as text), and `frame.Typing`, which marks another package's
+  line editor as taking every key (`ui/frame/line_test.go`). The cursor stays at the end of the line.
+
+- [ ] ⬜ **Task 3.5**: host `ui/pathinput`'s model as a body: its view draws its own heading and
+  hint, so it needs a mode that leaves both to the frame, and an Esc that goes back, not ends the
+  program.
 
 ### Phase 4: hand over
 
