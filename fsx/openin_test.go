@@ -233,3 +233,20 @@ func TestReadUpToReturnsTheReadersFailure(t *testing.T) {
 		t.Fatalf("data %q err %v", data, err)
 	}
 }
+
+// A device node is named as one: /dev/null is the device every Linux has.
+func TestADeviceIsRefusedAndNamed(t *testing.T) {
+	root, err := os.OpenRoot("/dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	_, err = OpenRegularIn(root, "null")
+	if !errors.Is(err, ErrNotPlain) || !strings.Contains(err.Error(), "null is a device, not a regular file") {
+		t.Fatalf("err %v", err)
+	}
+}
