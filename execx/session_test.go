@@ -267,6 +267,28 @@ func TestSessionDoesNotWaitPastGraceForAnEscapedHolder(t *testing.T) {
 	}
 }
 
+// With no Grace set a session still waits DefaultGrace for output a holder outside the group
+// writes after the cancel: a zero Grace is the default, never an instant abandon of the copies.
+func TestSessionWithNoGraceKeepsReadingForTheDefaultGrace(t *testing.T) {
+	pidFile := filepath.Join(t.TempDir(), "escaped")
+	ctx, cancel := context.WithCancelCause(context.Background())
+	defer cancel(nil)
+	done := startSession(ctx, OS{}, Cmd{
+		Name: "sh", Args: []string{"-c", "setsid sh -c 'echo $$ > " + pidFile + "; sleep 0.5; echo late; exec sleep 30' & wait"},
+	})
+	pid := pidFrom(t, pidFile)
+	t.Cleanup(func() {
+		if err := syscall.Kill(pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+			t.Error(err)
+		}
+	})
+	cancel(errors.New("cancelled"))
+	got := <-done
+	if !strings.Contains(string(got.res.Stdout), "late") {
+		t.Fatalf("output written inside the default grace was cut: %q (err %v)", got.res.Stdout, got.err)
+	}
+}
+
 // A context already done never starts the program.
 func TestSessionDoneContextStartsNothing(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "ran")

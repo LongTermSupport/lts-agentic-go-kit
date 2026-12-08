@@ -41,11 +41,11 @@ The seven `execx` survivors are listed as gremlins named them (file:line:column,
 stood when the run began; the line numbers have not moved since in `execx`). None is analysed
 beyond the first, which is why they are ranked by the code around them, not by a proof of harm.
 
-1. `execx/session.go:84:13`, a boundary mutant of `OS.grace()` (`Grace > 0` to `>= 0`): the same
-   shape as the fixed `Run` survivor, for the session path. A session with no Grace set would take a
-   zero grace and abandon its output copy at once, so output a holder still writes is cut. Needs a
-   session test with the default grace and an escaped holder, as
-   `TestSessionDoesNotWaitPastGraceForAnEscapedHolder` does with a short one.
+1. Fixed: `execx/session.go:84:13`, a boundary mutant of `OS.grace()` (`Grace > 0` to `>= 0`): the
+   same shape as the fixed `Run` survivor, for the session path. A session with no Grace set would
+   take a zero grace and abandon its output copy at once, so output a holder still writes is cut.
+   `TestSessionWithNoGraceKeepsReadingForTheDefaultGrace` fails red against the mutant (the late
+   output is lost) and passes on the real code.
 2. `execx/session.go:230:43` and `:263:48`, negations in `closeUnstarted` and `abandon`: the error
    a failed close or deadline-set would report is not asserted. A consumer sees a missing error,
    not wrong data. Needs a fake pipe whose close fails.
