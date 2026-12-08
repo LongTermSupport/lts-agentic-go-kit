@@ -1,5 +1,6 @@
 // Package reexec runs a second real process for a package's tests: the test binary
-// itself, re-run as a named helper. A lock held by another process,
+// itself, re-run as a named helper. It is test support that sits at the module root, not under
+// testkit: it imports "testing" outside a _test file, so import it from tests only. A lock held by another process,
 // a holder ended by SIGKILL, a keeper and its link are each a real process that no in-process
 // fake can stand in for: flock(2) belongs to an open file description, and the kernel frees it
 // only when the last descriptor closes, which a process's death does.
