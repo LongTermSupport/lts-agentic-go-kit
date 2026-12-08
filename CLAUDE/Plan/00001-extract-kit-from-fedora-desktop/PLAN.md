@@ -214,9 +214,12 @@ These are on fedora-desktop's protected line; the import (Phase 2) has landed fr
   The runner exists upstream and is off here; the threshold is the owner's, so it waits.
   - Acceptance: go-qa's `mutants` passes in CI.
 - [ ] ⬜ **Task 4.5**: The bash-limits gate (go-qa-ci's, shipped in v0.2.0): this repository holds
-  no bash beyond the daemon's own, and a bash file that appears is measured. Blocked upstream:
-  a repository with existing over-limit bash has no route to adopt it
-  (https://github.com/LongTermSupport/go-qa-ci/issues/63).
+  no bash beyond the daemon's own, and a bash file that appears is measured. go-qa-ci v0.7.0
+  fixed the adoption route (https://github.com/LongTermSupport/go-qa-ci/issues/63): `--seed`
+  then commit the allowlist with `bash_limits = true`. The seed works here (11 daemon-deployed
+  files); the gate still fails on a `gqaci.bashlimits.masked` defect in the daemon's own
+  `CLAUDE/Plan/mkplan.bash` (line 119), which no upgrade commit of this history names as
+  daemon-owned. It waits on the hooks daemon fixing that file, or on the owner exempting it.
   - Acceptance: a bash file over the limits fails CI.
 
 ### Phase 5: fedora-desktop consumes the release (owned there by Plan 00270 Tasks 2.5, 2.6)
