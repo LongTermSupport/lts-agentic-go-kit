@@ -127,9 +127,14 @@ and the test fails on it; the others are shown killed by the re-run only.
 
 Equivalent by reading the code, not yet shown by a hand-applied mutant: `reexec.go:103` (both
 branches return `unknownHelper`) and `hostvars.go:48` (the loop reads `Content[i]` only, so a
-trailing odd node is harmless either way). Still lived and not yet analysed: `hostvars.go:116`
-(three mutants), and `clock/fake.go:247:66` and `:88` (the `seq` tie-break, which holds only if
-waiters are always kept in the order they were armed; not checked).
+trailing odd node is harmless either way). Settled: `hostvars.go:116`, the trim of blank lines at
+the end of a block. `end--` to `end++`, `>` to `<` and `>` to `<=` were already red against
+`TestReplaceBlockEdges`; `blank(lines[end-1])` to `blank(lines[end+1])` lived and is now red against
+`TestReplaceBlockReadsTheLastLineOfTheBlockNotTheOneAfter`. The boundary `>` to `>=` and `end-1` to
+`end+1` in the condition are equivalent: the key line at `start` is never blank, so the loop stops
+there whatever the bound says. Still lived and not yet analysed: `clock/fake.go:247:66` and `:88`
+(the `seq` tie-break, which holds only if waiters are always kept in the order they were armed; not
+checked).
 
 Open: `reexec.go:435`, the error from `sigkill`, has no seam to make it fail. The two `reexec`
 timeouts (`:78`, `:249`) are mutants that make a helper never report ready, which a hang detects;
