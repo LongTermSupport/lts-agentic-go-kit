@@ -229,8 +229,17 @@ is `:315:27`, killed). The other three:
 
 Settled by hand, outside `ui` and `gitx`: `reexec.go:381` and `:383`, the branches of `describe`
 (`end.err` and `end.signal`), are killed by the existing tests; `clock.go:54:34` is the `+` of a
-string in a panic message, which no other operator can replace and still compile. `execx.go:155`,
-`:205`, `term.go:188` and `sudo.go:72` stay as the real-terminal calls listed above.
+string in a panic message, which no other operator can replace and still compile. `execx.go:155`
+and `:205` are killed by the existing tests.
+
+Fixed, red first, under a real pseudo-terminal (`internal/ptytest`, one helper for every test that
+needs one; a kernel without pseudo-terminals fails the test, never skips it): `term.go:188`, the
+error of the window-size ioctl, by `TestFileColumnsOfARealTerminalIsItsWidth`; and `sudo.go:72`, the
+error of opening the terminal, by `TestTTYFromHandsOverARealTerminal`: `openDevTTY` is now
+`ttyFrom(os.Open("/dev/tty"))`, so a test hands `ttyFrom` the pseudo-terminal that opened (no test
+process has a controlling terminal to open, and a variable path would be a G304 exception). Each
+fails against its hand-applied negation. The pseudo-terminal code that `ttyecho` and `ui` each carried
+is the helper now.
 
 Fixed, red first: `picker.go:381`, the binding limit of 100,000 bytes.
 `TestTheHeaderBindingMayBeExactlyTheLimitAndNoLonger` builds a row header whose binding is exactly

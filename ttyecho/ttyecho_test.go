@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/internal/ptytest"
 )
 
 // fakeSignals stands in for the process's signals: what the hold asked for, and the delivery.
@@ -526,7 +527,7 @@ func TestNewSettlesForSettleTimeOnTheRealClock(t *testing.T) {
 // On a real terminal: a key that arrives after the last screen ended, while the next draining
 // screen settles, is discarded; what is typed once the screen runs is read.
 func TestOnARealTerminalAKeyArrivingAsTheNextScreenStartsIsDiscarded(t *testing.T) {
-	master, terminal := pty(t)
+	master, terminal := ptytest.Open(t, 0, 0)
 	h := New(terminal)
 	press := func(s string) {
 		if _, err := io.WriteString(master, s); err != nil {
@@ -571,7 +572,7 @@ func TestInputThatCannotBeDiscardedFailsTheScreen(t *testing.T) {
 // On a real terminal: a line typed while held is still there for a screen that keeps it, and
 // gone for a screen that drains; what is typed after the drain is read.
 func TestOnARealTerminalADrainingScreenStartsOnNoKeyTypedBeforeIt(t *testing.T) {
-	master, terminal := pty(t)
+	master, terminal := ptytest.Open(t, 0, 0)
 	h := New(terminal)
 	press := func(s string) {
 		if _, err := io.WriteString(master, s); err != nil {
@@ -627,34 +628,6 @@ func awaitReadable(fd int) error {
 	}
 }
 
-// pty is a real pseudo-terminal: the master a person types into and reads the screen from,
-// and the terminal the program holds.
-func pty(t *testing.T) (*os.File, *os.File) {
-	t.Helper()
-	fd, err := unix.Open("/dev/ptmx", unix.O_RDWR|unix.O_NOCTTY|unix.O_CLOEXEC, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	master := os.NewFile(uintptr(fd), "/dev/ptmx")
-	if err = unix.IoctlSetPointerInt(fd, unix.TIOCSPTLCK, 0); err != nil {
-		t.Fatal(err)
-	}
-	n, err := unix.IoctlGetUint32(fd, unix.TIOCGPTN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	terminal, err := os.OpenFile(fmt.Sprintf("/dev/pts/%d", n), os.O_RDWR|unix.O_NOCTTY, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := errors.Join(terminal.Close(), master.Close()); err != nil {
-			t.Error(err)
-		}
-	})
-	return master, terminal
-}
-
 // readTo is what r gives up to and including the first mark.
 func readTo(t *testing.T, r *bufio.Reader, mark byte) string {
 	t.Helper()
@@ -669,7 +642,7 @@ func readTo(t *testing.T, r *bufio.Reader, mark byte) string {
 // Unheld, the line discipline echoes the keys; held, it does not, and the keys are still there
 // for the next screen to read.
 func TestOnARealTerminalKeysTypedBetweenScreensAreNotEchoedAndStillRead(t *testing.T) {
-	master, terminal := pty(t)
+	master, terminal := ptytest.Open(t, 0, 0)
 	screen := bufio.NewReader(master)
 	press := func(s string) {
 		if _, err := io.WriteString(master, s); err != nil {
