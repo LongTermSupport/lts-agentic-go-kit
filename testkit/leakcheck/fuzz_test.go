@@ -10,7 +10,7 @@ func FuzzParseOfAStackDump(f *testing.F) {
 	f.Add("\n\n\n\n")
 	f.Fuzz(func(t *testing.T, dump string) {
 		for _, g := range parse(dump) {
-			if g.id < 0 {
+			if g.id <= 0 {
 				t.Fatalf("goroutine %+v", g)
 			}
 		}

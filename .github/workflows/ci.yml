@@ -68,18 +68,27 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: qa/go.sum
+      # The lists are assigned on their own so that a package that does not build or list stops
+      # the job, and a floor on the count stops it from passing having fuzzed nothing.
       - env:
           FUZZTIME: 100000x
+          MIN_TARGETS: 18
         run: |
           set -euo pipefail
+          count=0
           for module in . qa; do
-            for pkg in $(cd "$module" && go list ./...); do
-              for target in $(cd "$module" && go test -list '^Fuzz' "$pkg" | awk '/^Fuzz/'); do
+            pkgs=$(cd "$module" && go list ./...)
+            for pkg in $pkgs; do
+              targets=$(cd "$module" && go test -list '^Fuzz' "$pkg" | awk '/^Fuzz/')
+              for target in $targets; do
                 echo "fuzz $pkg $target"
                 (cd "$module" && go test -run='^$' -fuzz="^${target}\$" -fuzztime="$FUZZTIME" "$pkg")
+                count=$((count + 1))
               done
             done
           done
+          echo "fuzzed $count targets"
+          test "$count" -ge "$MIN_TARGETS"
 
   # The scope gate (actions-qa scope, the standard of actionsqaci.scopedRun): the go-qa and
   # cross-build workflows scope themselves, so this answer decides the actions-qa-ci job, which a
