@@ -138,7 +138,12 @@ waiter never has a smaller `seq` than the one already held; `==` to `!=` and `<`
 nothing. The one mutant that matters, `<` to `>`, fires equal-due timers in reverse and is red
 against `TestTimersDueTogetherFireInTheOrderTheyWereArmed`.
 
-Open: `reexec.go:435`, the error from `sigkill`, has no seam to make it fail. The two `reexec`
+Fixed, red first: `reexec.go:435`, the error from `sigkill`. It needed no seam: a helper whose
+release line is already closed makes the close inside `sigkill` fail.
+`TestKillReportsAReleaseLineThatCannotBeClosed` fails against the hand-applied negation, which
+returned nil for a kill that had failed.
+
+Open: the two `reexec`
 timeouts (`:78`, `:249`) are mutants that make a helper never report ready, which a hang detects;
 the ten `clock/fake.go` timeouts are loops that no longer end. A hang is a detected failure here,
 but a timeout is not the same as a failing assertion.

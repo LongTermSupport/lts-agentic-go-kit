@@ -293,6 +293,35 @@ func TestKillOfAHelperReapedBeforeDoneWaitsForItsEnd(t *testing.T) {
 	}
 }
 
+// A kill whose release line cannot be closed fails with that error, even when the helper's end
+// was the SIGKILL it was asked for: the failure is the kill's, not the helper's.
+func TestKillReportsAReleaseLineThatCannotBeClosed(t *testing.T) {
+	p, err := start("hold", nil, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	live := p.stdin
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = r.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	p.stdin = w
+	t.Cleanup(func() {
+		if closeErr := live.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	if err = p.kill(); err == nil || !strings.Contains(err.Error(), "kill the helper") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 // The cleanup decides once whether the helper still runs. A helper the test itself killed can
 // be reaped between that decision and the signal, and that end is not the cleanup's failure,
 // however it ended: what the cleanup holds is only that no helper outlives its test.
