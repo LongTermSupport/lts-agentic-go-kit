@@ -46,13 +46,17 @@ beyond the first, which is why they are ranked by the code around them, not by a
    take a zero grace and abandon its output copy at once, so output a holder still writes is cut.
    `TestSessionWithNoGraceKeepsReadingForTheDefaultGrace` fails red against the mutant (the late
    output is lost) and passes on the real code.
-2. `execx/session.go:230:43` and `:263:48`, negations in `closeUnstarted` and `abandon`: the error
-   a failed close or deadline-set would report is not asserted. A consumer sees a missing error,
-   not wrong data. Needs a fake pipe whose close fails.
-3. `execx/exec.go:89:74`: a negation in the checks `OS.Exec` makes before it replaces the process.
-   (`execx/execx.go:189:13`, the seventh and eighth survivors, is the `Run` boundary fixed above.)
-4. `execx/session.go:79:71` (two mutants) and `:92:54`: arithmetic and a negation in the kill after
-   the grace and the error join. Probably timing, and low harm; not investigated.
+2. Fixed: `execx/session.go:230:43` and `:263:48`, negations in `closeUnstarted` and `abandon`
+   (`TestCloseUnstartedReportsAStdinThatWillNotClose`, `TestAbandonReportsAPipeThatTakesNoDeadline`,
+   on a real pipe closed before the call). Killed by construction, not by a hand-applied mutant.
+3. Fixed: `execx/exec.go:89:74`, the negation in the checks `OS.Exec` makes before it replaces the
+   process (`TestOSExecRefusesABadCmdBeforeTheLookup`, a Cmd no PATH program name can resolve, so
+   a mutant that lets it through fails with another error and never replaces the test process).
+   Killed by construction.
+4. Fixed: `execx/session.go:79:71` (two mutants), the exit code of a cancelled run
+   (`TestACancelledRunHasExitCodeMinusOne`), and `:92:54`, a gone process group is not an error
+   (`TestKillGroupOfAGoneGroupIsNotAnError`). Both tests fail red against the hand-applied mutant.
+   Two timed-out sites, `execx.go:226:11` and `foreground.go:73:11`, are not analysed.
 5. Not covered by gremlins' own run: `execx/execx.go:155:24`, `:205:11`, and `term.go:188:9`
    (`FileColumns` on a real terminal); `sudo.openDevTTY` (`/dev/tty`) is reachable only from a
    pty. The seams (`OpenTTY`, `IsTerminal`) are tested; the real calls are not.
