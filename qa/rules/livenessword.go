@@ -36,9 +36,9 @@ var LivenessWord = &analysis.Analyzer{
 	Doc: `project_liveness_word forbids a liveness word spelled outside the packages that read liveness.
 
 A status a person reads as running ("active", "online", "listening", "alive") must come from a
-source that knows whether it runs. ccy-teams called every member that was not parked "active",
-and painted it green, from the registry's park state: members whose sessions had stopped hours
-before showed as active while pingbus status called them stale.
+source that knows whether it runs. A board called every member that was not parked "active",
+and painted it green, from a registry's park state: members whose sessions had stopped hours
+before showed as active while the bus status called them stale.
 
 Flagged, outside systemd and qa/rules, in files that are not tests:
 a string literal that is one of those words, whatever its case and surrounding space. A struct

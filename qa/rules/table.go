@@ -176,10 +176,11 @@ func perPass(run func(*analysis.Pass)) func(*analysis.Pass) (any, error) {
 	}
 }
 
-// All is every rule, in the order the driver registers them.
-func All() []*analysis.Analyzer {
+// All is every rule, in the order the driver registers them; layout is what the repository says
+// of its launchers.
+func All(layout Layout) []*analysis.Analyzer {
 	return []*analysis.Analyzer{
-		SeamExec, SeamCommands, TestClock, HomeAbbrev, WaitDelay, HiddenBindings, PackageTests, RealTimeBound,
+		SeamExec, NewSeamCommands(layout), TestClock, HomeAbbrev, WaitDelay, HiddenBindings, PackageTests, RealTimeBound,
 		EscJoined, DurationOverflow, CommandFailureDropped, SelfErasingClipboard, LivenessWord, GoroutineEnd,
 		RawConnProbe, LeakcheckOnce, TestChown, ListingOrder, TestSpin, PollPure, FakeRestart, WalkOpen,
 		ZombieExit, ChildExit, SharedDue, SemgrepTestRunner, SelfChildStderr, UnitNoInstall, SecretScrollback,

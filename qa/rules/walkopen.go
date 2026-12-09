@@ -44,9 +44,8 @@ break or fallthrough stays in the block, so it is no leave there. A suffix, a na
 !IsDir(), a failed check joined by && or a check that only warns and falls through is no check.
 
 A walk lists named pipes, sockets and devices as well as files, and opening a named pipe for
-reading blocks until something writes to it: play_text in helpers/play_ledger/group_vars.py
-opened every name os.walk listed and changed_plays hung on a named pipe an old plan run left
-(fedora-desktop#191; the Go half, fedora-desktop#195).
+reading blocks until something writes to it: a walk
+opened every name os.walk listed and hung on a named pipe an earlier run left.
 
 Not caught: a walk callback that is a named function rather than a literal, an open through a
 function of another package, an interface method or a function value, an open inside the

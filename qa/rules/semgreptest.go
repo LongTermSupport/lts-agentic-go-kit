@@ -24,8 +24,8 @@ semgrep.
 semgrep --test never passes on --timeout, --jobs or any other limit: it scans each fixture with
 semgrep's default of 5 s of wall time per rule per file. On a loaded host a rule that is sound
 runs past that, is aborted, and reports nothing, so its self-test fails as a Timeout or, when
-another rule of the file still reports, as a "rule id mismatch" that hides the Timeout
-(fedora-desktop#206). The osemgrep test subcommand takes no limit either. A gate that proves a
+another rule of the file still reports, as a "rule id mismatch" that hides the Timeout.
+The osemgrep test subcommand takes no limit either. A gate that proves a
 rule must set the limit it is judged under.
 
 The check is by name: a string constant "semgrep" anywhere in the function makes every "--test"

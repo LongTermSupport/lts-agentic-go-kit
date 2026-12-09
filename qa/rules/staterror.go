@@ -21,9 +21,8 @@ assignment of the same variable.
 A stat fails for two kinds of reason: the path is not there, or it could not be looked at (no
 permission on a directory above it, a symbolic-link loop, an I/O error). Code that only compares
 the error with nil says "not there" for both, so a decision taken on absence (start fresh, take
-the other launcher, free a seat, report a file missing, skip a removal) is taken on a failure to
-look (Plan 00266, transcript.For: an unreadable transcript was "not there", so RepairLauncher
-could take the other launcher's). A helper that returns err == nil && info.IsDir() is the same
+the other copy, free a slot, report a file missing, skip a removal) is taken on a failure to
+look (an unreadable file was "not there", so a repair took the other copy's). A helper that returns err == nil && info.IsDir() is the same
 decision handed to every caller as a bool.
 
 Not caught: a stat of an open file ((*os.File).Stat, fs.File's Stat: it names no path); a stat

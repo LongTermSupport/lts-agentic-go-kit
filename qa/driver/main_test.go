@@ -1,13 +1,17 @@
 package main
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/qa/rules"
 )
 
 func TestDriverRegistersEveryRule(t *testing.T) {
-	as := analyzers()
+	as := analyzers(rules.Layout{})
 	if err := analysis.Validate(as); err != nil {
 		t.Fatal(err)
 	}
@@ -60,5 +64,33 @@ func TestDriverRegistersEveryRule(t *testing.T) {
 	}
 	if len(want) != 0 {
 		t.Fatalf("rules not registered: %v", want)
+	}
+}
+
+func TestLoadLayoutReadsEveryKey(t *testing.T) {
+	got, err := loadLayout([]byte(`{"shellAliases": ["launch", "cc"], "aliasAdvice": "run it by its path"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got.ShellAliases, []string{"launch", "cc"}) || got.AliasAdvice != "run it by its path" {
+		t.Fatalf("layout %+v", got)
+	}
+}
+
+func TestLoadLayoutRefusesWhatItDoesNotKnow(t *testing.T) {
+	for name, data := range map[string]string{
+		"an unknown key": `{"shellAlias": ["launch"]}`,
+		"not JSON":       `shellAliases = ["launch"]`,
+		"trailing text":  `{} {}`,
+	} {
+		if _, err := loadLayout([]byte(data)); err == nil || !strings.Contains(err.Error(), "layout.json") {
+			t.Errorf("%s: got %v", name, err)
+		}
+	}
+}
+
+func TestTheLayoutTheDriverCarriesLoads(t *testing.T) {
+	if _, err := loadLayout(layoutJSON); err != nil {
+		t.Fatal(err)
 	}
 }

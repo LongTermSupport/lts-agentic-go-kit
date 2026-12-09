@@ -21,9 +21,9 @@ last use. A function literal nested in one of those is judged.
 
 A hook, a callback or a goroutine runs while the test's own goroutine can be using the server:
 a restart made there overlaps the test's request, whose tries meet the stopped server and get
-no answer, and nothing the test does waits for the restart to finish. teamsync's
-TestARestartedServerBetweenPolls restarted fakehs from the engine's persist hook, on the team's
-goroutine, while the test posted (fedora-desktop#149).
+no answer, and nothing the test does waits for the restart to finish. a test
+restarted a fake server from the engine's persist hook, on the engine's own goroutine, while the
+test posted.
 
 Not caught: a stop reached through a helper called in a literal, a server held in an interface,
 a fake whose package or type is named otherwise, and a literal stored and later called on the

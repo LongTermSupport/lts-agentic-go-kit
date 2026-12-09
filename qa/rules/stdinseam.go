@@ -64,7 +64,7 @@ asking whether it is a terminal, comparing it with nil and taking its descriptor
 
 A read of stdin returns at end of input, and an open pipe that nothing writes to and nothing
 closes, which is what an agent's shell gives a command run with no input, never ends: the
-command waits for ever and says nothing (issue #260: pingbus thread --close waited minutes).
+command waits for ever and says nothing (a close command waited minutes).
 stdinread says when it is waiting and refuses after a bound; a prompt through internal/ui waits
 on a piped answer with the same notice and bound (stdinread.Await), a line at a time, and on a
 terminal for as long as the person needs.

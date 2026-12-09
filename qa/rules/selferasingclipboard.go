@@ -46,7 +46,7 @@ Not caught: a flag built at run time, the claim worded otherwise ("vanishes once
 
 How to fix: copy without the flag, tell the person the secret is on the clipboard, and once
 they have pasted it (or a bounded wait ends) clear the clipboard only if it still holds the
-secret (login.Login's copy in ccy-teams).`,
+secret.`,
 	Run:        perPass(runSelfErasingClipboard),
 	ResultType: noResultType,
 }

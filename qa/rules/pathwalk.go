@@ -4,15 +4,10 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
-	"path"
-	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
 )
-
-// checkoutPathMark is the directory whose paths a container session writes.
-const checkoutPathMark = ".claude/ccy"
 
 // checkoutPathCalls are the calls that act on a path by name: package, function.
 var checkoutPathCalls = [][2]string{
@@ -78,8 +73,8 @@ func packageFuncs(pass *analysis.Pass) map[*types.Func]*ast.FuncDecl {
 }
 
 // pathWalk follows an expression to the checkout path it names, inside one function. mark
-// says which joined pieces name such a path (markedPath when nil); tuples also follows a
-// variable assigned one result of a package function returning several.
+// says which joined pieces name such a path; tuples also follows a variable assigned one
+// result of a package function returning several.
 type pathWalk struct {
 	pass   *analysis.Pass
 	body   *ast.BlockStmt
@@ -90,10 +85,7 @@ type pathWalk struct {
 
 // marked is the path pieces name under w's mark.
 func (w pathWalk) marked(pieces []string) (string, bool) {
-	if w.mark != nil {
-		return w.mark(pieces)
-	}
-	return markedPath(pieces)
+	return w.mark(pieces)
 }
 
 // in is w walking another function's body.
@@ -102,7 +94,7 @@ func (w pathWalk) in(body *ast.BlockStmt) pathWalk {
 	return w
 }
 
-// rel is the .claude/ccy path the expression names, from the mark on, or false.
+// rel is the marked path the expression names, from the mark on, or false.
 func (w pathWalk) rel(e ast.Expr, depth int) (string, bool) {
 	if depth > checkoutPathDepth || e == nil {
 		return "", false
@@ -252,18 +244,4 @@ func (w pathWalk) constString(e ast.Expr) (string, bool) {
 		return "", false
 	}
 	return constant.StringVal(tv.Value), true
-}
-
-// markedPath is the joined pieces from the mark on (".claude/ccy" in one piece, or ".claude"
-// then "ccy"), or false when they hold no mark.
-func markedPath(pieces []string) (string, bool) {
-	for i, p := range pieces {
-		if at := strings.Index(p, checkoutPathMark); at >= 0 && (at == 0 || p[at-1] == '/') {
-			return path.Join(slices.Concat([]string{p[at:]}, pieces[i+1:])...), true
-		}
-		if path.Clean(p) == ".claude" && i+1 < len(pieces) && strings.HasPrefix(pieces[i+1], "ccy") {
-			return path.Join(slices.Concat([]string{".claude"}, pieces[i+1:])...), true
-		}
-	}
-	return "", false
 }

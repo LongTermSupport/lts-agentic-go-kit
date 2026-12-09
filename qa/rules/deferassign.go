@@ -20,8 +20,7 @@ parameter) that is not one of that function's named results.
 A deferred call runs after the return values are set. Only a named result is read after it,
 so an assignment to any other variable of the function is dead: the classic form,
 defer func() { err = errors.Join(err, f.Close()) }() in a function whose results are unnamed,
-drops the Close error and the function reports success (teamchat migrate/v1 verifyDir, Plan
-00178).
+drops the Close error and the function reports success.
 
 Not flagged: a named result of the enclosing function; a variable declared inside the deferred
 literal; a field or a pointer's target (b.err = ..., *p = ...); a variable of a function further

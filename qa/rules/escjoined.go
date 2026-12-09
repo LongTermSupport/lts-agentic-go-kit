@@ -32,7 +32,7 @@ waits a moment after it: fzf 100 ms, Bubble Tea 50 ms, and tmux, at its default 
 500 ms before it hands the pane both keys in one write. An Esc and the key after it inside that
 wait are read as that key with Alt: Esc then Down is alt-down. A screen with no meaning for the
 Alt key drops it, so the person stays on a screen they meant to leave and their next keys act on
-it (Plan 00177: Esc then Down in a ccy-teams row menu left the menu open and moved its cursor).
+it (Esc then Down in a row menu left the menu open and moved its cursor).
 
 Flagged in Go (test files are not judged):
 

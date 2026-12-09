@@ -35,10 +35,10 @@ through a local variable assigned or declared (var c = ...) from such a read in 
 function. The internal/term
 package itself, which owns the translation, is not judged, and nor are test files.
 
-A tool documents its exit codes, and the person's shell names the ones it knows: ccy --teams
-with a team this host does not have exited 78, the code agent-bus seat choose had exited with,
-which no ccy usage text named, and the owner's prompt reported "Unknown error code". A child's
-code means what the child's documentation says, which is not the tool's.
+A tool documents its exit codes, and the person's shell names the ones it knows: a launcher
+that passed on the code of a child it ran (78, which its own usage text never named) was
+reported by the person's prompt as "Unknown error code". A child's code means what the
+child's documentation says, which is not the tool's.
 
 It also flags a call of term.PassThrough, which keeps a child's code whole, outside the commands
 whose spec makes the child's code their own (internal/promptgit, internal/vmtest): there the

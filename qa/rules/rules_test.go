@@ -15,8 +15,11 @@ func TestSeamExec(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), SeamExec, "fix/internal/execx", "fix/qa/internal/proc", "fix/internal/badexec")
 }
 
+// aliasLayout is what a repository says of its launchers, as the fixture's package uses them.
+var aliasLayout = Layout{ShellAliases: []string{"launch", "cc"}, AliasAdvice: "run the installed launcher by its path"}
+
 func TestSeamCommands(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), SeamCommands,
+	analysistest.Run(t, analysistest.TestData(), NewSeamCommands(aliasLayout),
 		"fix/internal/execx", "fix/internal/sudo", "fix/internal/badcmd", "fix/internal/badrun")
 }
 
@@ -25,7 +28,7 @@ func TestSeamCommandsDynamicNames(t *testing.T) {
 		{pkg: "internal/dynamic", fn: "Launch", reason: "the program is chosen at run time"},
 		{pkg: "internal/dynamic", fn: "Runner.Run", reason: "the program is chosen at run time"},
 	}
-	analysistest.Run(t, analysistest.TestData(), newSeamCommands(allow, nil), "fix/internal/dynamic")
+	analysistest.Run(t, analysistest.TestData(), newSeamCommands(allow, nil, Layout{}), "fix/internal/dynamic")
 }
 
 // A shellStrings row excuses its function's shell string and nothing else: the neighbour is
@@ -36,7 +39,7 @@ func TestSeamCommandsShellStrings(t *testing.T) {
 		{pkg: "internal/shellstring", fn: "Runner.Run", reason: "a command line the user configured"},
 		{pkg: "internal/shellstring", fn: "OwnedInside", reason: "a command line the user configured"},
 	}
-	analysistest.Run(t, analysistest.TestData(), newSeamCommands(nil, allow), "fix/internal/shellstring")
+	analysistest.Run(t, analysistest.TestData(), newSeamCommands(nil, allow, Layout{}), "fix/internal/shellstring")
 }
 
 func TestEveryShellStringHasAReason(t *testing.T) {
@@ -144,10 +147,10 @@ func TestRawConnProbe(t *testing.T) {
 }
 
 func TestAllIsValid(t *testing.T) {
-	if err := analysis.Validate(All()); err != nil {
+	if err := analysis.Validate(All(Layout{})); err != nil {
 		t.Fatal(err)
 	}
-	if got := len(All()); got != 39 {
+	if got := len(All(Layout{})); got != 39 {
 		t.Fatalf("want 39 rules, got %d", got)
 	}
 }

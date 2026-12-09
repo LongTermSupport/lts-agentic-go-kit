@@ -21,8 +21,7 @@ var UnitNoInstall = &analysis.Analyzer{
 Such a unit is static: systemctl enable (and D-Bus EnableUnitFiles) succeeds and does nothing,
 UnitFileState stays "static", and nothing wants the unit at boot, so a reboot leaves the service
 down until something starts it by hand. A converge step that enables the unit when it is not
-enabled then reports the enable as a change on every run (issue 247: teamchat-server@.service
-and teamchat-tls@.service).
+enabled then reports the enable as a change on every run.
 
 A unit text is a string concatenation (constant parts folded, non-constant parts read as a
 line break), a raw or quoted string, or a list of lines ([]string literal). It is flagged when it

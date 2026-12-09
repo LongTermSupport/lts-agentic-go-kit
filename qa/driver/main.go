@@ -4,20 +4,55 @@
 //
 // go-qa (go-qa-ci, configured by qa/go-qa.toml) builds it for each run and uses it as go vet's
 // tool over the root module; go-qa-ci's driver registers its bundled analyzers beside the rules
-// here.
+// here. What the rules take from the repository (layout.json: its launchers) is read here, so
+// the rules name nothing of one installation. The kit has no launcher aliases, so its layout
+// lists none.
 package main
 
 import (
+	"bytes"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+
 	"github.com/LongTermSupport/go-qa-ci/driver"
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/qa/rules"
 )
 
-func analyzers() []*analysis.Analyzer {
-	return rules.All()
+//go:embed layout.json
+var layoutJSON []byte
+
+// loadLayout is the layout data describes; a key the rules do not know is an error, so a
+// misspelt key cannot turn a check off unseen.
+func loadLayout(data []byte) (rules.Layout, error) {
+	var layout struct {
+		ShellAliases []string `json:"shellAliases"`
+		AliasAdvice  string   `json:"aliasAdvice"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&layout); err != nil {
+		return rules.Layout{}, fmt.Errorf("layout.json: %w", err)
+	}
+	if dec.More() {
+		return rules.Layout{}, errors.New("layout.json: text after the layout")
+	}
+	return rules.Layout{ShellAliases: layout.ShellAliases, AliasAdvice: layout.AliasAdvice}, nil
+}
+
+func analyzers(layout rules.Layout) []*analysis.Analyzer {
+	return rules.All(layout)
 }
 
 func main() {
-	driver.Main(analyzers()...)
+	layout, err := loadLayout(layoutJSON)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "driver:", err)
+		os.Exit(1)
+	}
+	driver.Main(analyzers(layout)...)
 }

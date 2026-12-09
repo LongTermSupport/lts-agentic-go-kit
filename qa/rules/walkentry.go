@@ -29,9 +29,9 @@ beneath the entry, and the directory readers (ReadDir, DirFS, Chdir, Walk, WalkD
 entry's own path, unless the loop body asks the entry's type: a call of its IsDir, Type, Info
 or Mode, or os.Stat, os.Lstat or fs.Stat of its own path (to follow a symlink).
 
-A listing holds regular files, symlinks, sockets and pipes beside directories: seats abandon
-took every entry of the seat store's control/ for a session folder, so the launcher's
-disconnect.log there was an unreadable session and every run refused (fedora-desktop#404).
+A listing holds regular files, symlinks, sockets and pipes beside directories: a command
+took every entry of a store's control/ for a session folder, so a log file there was an
+unreadable session and every run refused.
 
 Not caught: a range over names only (Readdirnames, Glob), the entry handed to a function of the
 package that builds the path, a value built from the entry kept outside the loop, a loop that

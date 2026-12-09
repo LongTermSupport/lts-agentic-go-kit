@@ -27,9 +27,9 @@ literal not called where it stands is judged the same way.
 A writer handed on is a seam: the code that calls it chooses the path, and cannot know whether
 another process reads that file, or writes it, at the same time. A file truncated and then
 written is empty, then partial, for a while; two writers truncating it at once leave the shorter
-content followed by the tail of the longer, mid-line. qa-private-names' Env.WriteFile was
-os.WriteFile, and the term list every work tree's pre-commit rewrites in the shared git directory
-was left with a torn line that refused every commit (fedora-desktop#554).
+content followed by the tail of the longer, mid-line. A helper's WriteFile was
+os.WriteFile, and a term list that every work tree's pre-commit rewrites in the shared git
+directory was left with a torn line that refused every commit.
 
 Not caught: an in-place writer called by name at a shared path (the caller then knows the path,
 and the rule cannot know who else reads it); a writer behind an interface method; flags the

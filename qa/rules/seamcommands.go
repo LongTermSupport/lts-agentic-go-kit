@@ -43,10 +43,13 @@ func set(words ...string) map[string]bool {
 	return m
 }
 
-// SeamCommands keeps each external program inside the package that owns it.
-var SeamCommands = newSeamCommands(dynamicNames, shellStrings)
+// NewSeamCommands keeps each external program inside the package that owns it; layout names the
+// shell aliases it refuses.
+func NewSeamCommands(layout Layout) *analysis.Analyzer {
+	return newSeamCommands(dynamicNames, shellStrings, layout)
+}
 
-func newSeamCommands(dynamic, shell []allowance) *analysis.Analyzer {
+func newSeamCommands(dynamic, shell []allowance, layout Layout) *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "project_seam_commands",
 		Doc: `project_seam_commands keeps every program an execx.Cmd runs inside the package that owns it.
@@ -57,23 +60,22 @@ For an execx.Cmd built outside internal/execx (a composite literal, or an assign
   it. A Name chosen at run time needs a row in the dynamicNames table of the rules package,
   with its reason.
 - The program is judged by its base name: /usr/bin/gum and ./bin/tmux are gum and tmux.
-- A bare ccy or cc (aliasOnly) is a finding: both are shell aliases of the installed launchers,
-  so PATH finds no ccy and finds the C compiler for cc. Run the installed launcher's path
-  (registry.LauncherOf).
+- A bare program the repository's layout lists as a shell alias is a finding: a lookup on PATH
+  finds no such program, or another one of that name. The layout says what to run instead.
 - A wrapper is seen through: env [-u X] [VAR=val] prog, sudo [-flags] prog, timeout [-s S] D
   prog, nice [-n N] prog, setsid prog, nohup prog and systemd-run [opts] -- prog are judged by
   prog. The wrapper's argv must be a literal (or append/slices.Concat of literals) that shows
   the program; when it does not, the finding says so.
-- An owned program (the commandOwners table: sudo, tmux, gum, fzf, systemctl, busctl, git, ps, podman, docker,
-  the lxc-* tools, nmcli) may be run only by its owner (podman by sessprobe or podfreeze; lxc-ls,
-  lxc-info and lxc-attach by lxcfreeze or teamchat's lxccmd). Any other program is unowned and free.
+- An owned program (the commandOwners table: sudo, gum, fzf, systemctl, busctl, git) may be run
+  only by its owner (git by gitx, gum and fzf by ui, sudo by sudo, systemctl and busctl by
+  systemd). Any other program is unowned and free.
 - A wrapper that is its owner's own program and runs another inside (lxc-attach ... -- prog) has
-  prog judged too: lxcfreeze owns nmcli, but not what else it could run in a container. A
-  function with a dynamicNames row may hand such a wrapper a prog chosen at run time (lxccmd's
-  Guest runs the host-written kit binary); without the row it is a finding.
-- A call of a program runner (the programRunners table: sudo.Sudo Capture, AsRoot and Run, and
-  lxcfreeze's runAct and probe) is judged the same way: its argument from the table's index on
-  is the program, the rest its arguments. A spread slice must show its program (a literal head),
+  prog judged too: owning the wrapper does not own what it could run in a container. A function
+  with a dynamicNames row may hand such a wrapper a prog chosen at run time; without the row it
+  is a finding.
+- A call of a program runner (the programRunners table: sudo.Sudo Capture, AsRoot and Run) is
+  judged the same way: its argument from the table's index on is the program, the rest its
+  arguments. A spread slice must show its program (a literal head),
   or the function needs a dynamicNames row. A runner method taken as a value (f := s.Capture)
   hides the program from every later call and is flagged where it is taken.
 - A shell with -c (sh, bash, dash, zsh) is a shell string handed to the runner and is flagged,
@@ -91,17 +93,20 @@ the Cmd (reported as such).
 
 How to fix: call the owner's method; add the operation to the owner if it is missing.`,
 		Run: perPass(func(pass *analysis.Pass) {
-			runSeamCommands(pass, dynamic, shell)
+			runSeamCommands(pass, dynamic, shell, layout)
 		}),
 		ResultType: noResultType,
 	}
 }
 
 // excuse is what the allowance tables excuse one function from: a run-time Name (dynamicNames)
-// and a shell string (shellStrings).
-type excuse struct{ dynamic, shell bool }
+// and a shell string (shellStrings); layout is what the repository says of its launchers.
+type excuse struct {
+	dynamic, shell bool
+	layout         Layout
+}
 
-func runSeamCommands(pass *analysis.Pass, dynamic, shell []allowance) {
+func runSeamCommands(pass *analysis.Pass, dynamic, shell []allowance, layout Layout) {
 	if ownedByAny(pass.Pkg.Path(), execOwners) {
 		return
 	}
@@ -111,7 +116,7 @@ func runSeamCommands(pass *analysis.Pass, dynamic, shell []allowance) {
 		}
 		called := map[ast.Expr]bool{}
 		for _, decl := range f.Decls {
-			ex := excuse{dynamic: allowedIn(pass, funcName(decl), dynamic), shell: allowedIn(pass, funcName(decl), shell)}
+			ex := excuse{dynamic: allowedIn(pass, funcName(decl), dynamic), shell: allowedIn(pass, funcName(decl), shell), layout: layout}
 			ast.Inspect(decl, func(n ast.Node) bool {
 				switch n := n.(type) {
 				case *ast.CompositeLit:
@@ -329,9 +334,9 @@ func checkProgram(pass *analysis.Pass, nameExpr, argsExpr ast.Expr, argsShown bo
 // program is as written: a bare name is looked up on PATH, a path is judged by its base name.
 func walkProgram(pass *analysis.Pass, nameExpr ast.Expr, program string, args []argElem, complete bool, ex excuse) {
 	for {
-		if aliasOnly[program] {
-			pass.Reportf(nameExpr.Pos(), "%q is a shell alias, not a program on PATH (no %s is found there, or another program of that name): "+
-				"run the installed launcher by its path, as registry.Launcher's table names it", program, program)
+		if slices.Contains(ex.layout.ShellAliases, program) {
+			pass.Reportf(nameExpr.Pos(), "%q is a shell alias, not a program on PATH (no %s is found there, or another program of that name): %s",
+				program, program, ex.layout.AliasAdvice)
 			return
 		}
 		name := path.Base(program)
@@ -358,11 +363,6 @@ func walkProgram(pass *analysis.Pass, nameExpr ast.Expr, program string, args []
 		args = args[at+1:]
 	}
 }
-
-// aliasOnly are the launchers a person types that exist only as shell aliases of the installed
-// launchers (play-claude-yolo.yml): run by bare name, a lookup on PATH finds no ccy, and finds the
-// C compiler for cc.
-var aliasOnly = map[string]bool{"ccy": true, "cc": true}
 
 // judgeProgram reports a program this package may not run, and says whether the walk through
 // wrappers should go on: it does not once the owner is reached (the owner decides its own

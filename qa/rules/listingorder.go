@@ -30,7 +30,7 @@ package is judged against the function of another.
 The order of a directory's entries is the filesystem's: ext4 hashes the names with a seed made at
 mkfs, tmpfs lists the newest first, btrfs by index. A test that expects the order its author's
 machine gave passes there and fails on the CI runner whose filesystem lists the same names
-another way: restore's TestOSReadDir expected [2 5] and CI got [5 2] (fedora-desktop#140).
+another way: a test expected [2 5] and CI got [5 2].
 
 Not caught: an order asserted through an index (got[0]), a loop over the listing and the want
 together, a value derived from the listing (the names of its entries, a joined string), a

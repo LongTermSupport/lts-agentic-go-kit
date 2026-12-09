@@ -28,8 +28,7 @@ as written.
 A create without O_EXCL opens what is already at the path: a link planted there is followed, and
 the write lands wherever it points. A temporary's name is often predictable (the target's name
 with a pid or a fixed suffix), so anyone who can write the directory (a container that shares
-it) can plant one first. fsx.WriteAtomic wrote <path>.tmp.<pid> with os.WriteFile (the
-fedora-desktop#417 review).
+it) can plant one first. fsx.WriteAtomic wrote <path>.tmp.<pid> with os.WriteFile.
 
 Not caught: a temporary created in one function and moved in another; a move through a
 wrapper (an fs interface's Rename); a path rebuilt differently between the two calls; a file

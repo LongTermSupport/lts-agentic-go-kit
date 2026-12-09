@@ -26,9 +26,9 @@ var GitHarden = &analysis.Analyzer{
 the constant "git" (spelled out, or a constant of that value), except in the function command of
 internal/gitx.
 
-A checkout a ccy container mounts is the container's to write, .git/config and .git/hooks
-included, and gitx runs git on the host in such checkouts: cc-project-dir, the teams flows, the
-launcher's in-repo check, the shell prompt's fetch and run.bash's checkout gate. Git reads the
+A checkout a container mounts is the container's to write, .git/config and .git/hooks
+included, and gitx runs git on the host in such checkouts: launchers, the shell prompt's fetch
+and checkout gates. Git reads the
 repository's own config, so a planted core.fsmonitor, core.hooksPath or core.sshCommand was a
 program the host ran (Plan 00266 Phase A, class "host git runs a mounted checkout's own config").
 gitx's command gives every git command-scope configuration (GIT_CONFIG_*) that outranks the
