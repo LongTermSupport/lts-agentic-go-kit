@@ -107,6 +107,11 @@ its own, which does not reach the tests that need a real `git` (`*_real_test.go`
 as unconfirmed in both directions: a gap in the real-git tests, or a limit of the tool. Running
 those tests inside gremlins' coverage run would settle it.
 
+Settled by hand: each of the 26 sites on the three saved runs that still names a line of the
+current source was applied on a scratch clone and run against `go test ./gitx/`; every one is
+killed. It was a limit of the tool, not a gap in the tests. Six more name lines of `repo.go` that
+moved when `linkFreeGitDir` changed; the `repo.go` sites are settled above.
+
 ## Re-run with one worker and a longer timeout
 
 The packages marked clean above were run again with `gremlins unleash --workers 1 --timeout-coefficient 10`, at low priority on a machine that was not loaded. That showed survivors
@@ -222,8 +227,10 @@ is `:315:27`, killed). The other three:
   has the back row, matching tags, no menus and no actions, so `checkList` cannot refuse it and the
   error is a guard that cannot fire. A menu with no crumb fails in `NewScreen`, one line later.
 
-Open, not analysed: the sites gremlins' own coverage run did not reach outside `ui` (`gitx`, `execx`,
-`term`, `sudo`, `reexec` and `clock`).
+Settled by hand, outside `ui` and `gitx`: `reexec.go:381` and `:383`, the branches of `describe`
+(`end.err` and `end.signal`), are killed by the existing tests; `clock.go:54:34` is the `+` of a
+string in a panic message, which no other operator can replace and still compile. `execx.go:155`,
+`:205`, `term.go:188` and `sudo.go:72` stay as the real-terminal calls listed above.
 
 Fixed, red first: `picker.go:381`, the binding limit of 100,000 bytes.
 `TestTheHeaderBindingMayBeExactlyTheLimitAndNoLonger` builds a row header whose binding is exactly
