@@ -9,18 +9,20 @@ code (a condition negated, a boundary moved); `KILLED` means a test failed, `LIV
 
 ## Result by package
 
-| Package     | Killed | Lived | Not covered | Efficacy | State                                                                                                                             |
-| ----------- | -----: | ----: | ----------: | -------: | --------------------------------------------------------------------------------------------------------------------------------- |
-| `sudo`      |     15 |     1 |           1 |   93.75% | the survivor is fixed (`38e8d9e`)                                                                                                 |
-| `gitx`      |    172 |     0 |          30 |     100% | the first pass counted timeouts as kills; see the note on gitx                                                                    |
-| `fsx`       |      1 |     0 |           0 |     100% | few mutable sites; the refusal text was untested and is now (`b2ba7d0`)                                                           |
-| `hostvars`  |      7 |     0 |           0 |     100% | no survivor                                                                                                                       |
-| `term`      |      2 |     0 |           1 |     100% | `FileColumns` on a real terminal is not reached                                                                                   |
-| `execx`     |     91 |     8 |           2 |   91.92% | one survivor fixed (`f67908e`), seven open                                                                                        |
-| `stdinread` |      0 |     0 |           2 |      n/a | one boundary of the reader is not reached                                                                                         |
-| `systemd`   |      0 |     0 |           0 |      n/a | no mutable site gremlins can reach                                                                                                |
-| `reexec`    |      1 |     0 |           2 |     100% | two sites of the helper-mode check are not reached                                                                                |
-| `clock`     |     11 |     4 |           1 |   73.33% | four survivors in `Fake.next` (due order, same-instant order, exact edge) are killed by three new tests: re-run 4 killed, 0 lived |
+| Package                                           | Killed | Lived | Not covered | Efficacy | State                                                                                                                             |
+| ------------------------------------------------- | -----: | ----: | ----------: | -------: | --------------------------------------------------------------------------------------------------------------------------------- |
+| `sudo`                                            |     15 |     1 |           1 |   93.75% | the survivor is fixed (`38e8d9e`)                                                                                                 |
+| `gitx`                                            |    172 |     0 |          30 |     100% | the first pass counted timeouts as kills; see the note on gitx                                                                    |
+| `fsx`                                             |      1 |     0 |           0 |     100% | few mutable sites; the refusal text was untested and is now (`b2ba7d0`)                                                           |
+| `hostvars`                                        |      7 |     0 |           0 |     100% | no survivor                                                                                                                       |
+| `term`                                            |      2 |     0 |           1 |     100% | `FileColumns` on a real terminal is not reached                                                                                   |
+| `execx`                                           |     91 |     8 |           2 |   91.92% | one survivor fixed (`f67908e`), seven open                                                                                        |
+| `stdinread`                                       |      0 |     0 |           2 |      n/a | one boundary of the reader is not reached                                                                                         |
+| `systemd`                                         |      0 |     0 |           0 |      n/a | no mutable site gremlins can reach                                                                                                |
+| `reexec`                                          |      1 |     0 |           2 |     100% | two sites of the helper-mode check are not reached                                                                                |
+| `clock`                                           |     11 |     4 |           1 |   73.33% | four survivors in `Fake.next` (due order, same-instant order, exact edge) are killed by three new tests: re-run 4 killed, 0 lived |
+| `ui` with `ui/frame` and `ui/pathinput` (one run) |    422 |    21 |          56 |   95.26% | from 385 killed, 52 lived; see the section on the ui packages                                                                     |
+| `ui/pathinput` (own run)                          |     97 |     1 |           3 |   98.98% | from 77 killed, 19 lived; the one survivor is `Asker.Width`                                                                       |
 
 ## Fixed, red first
 
@@ -131,6 +133,43 @@ Open: `reexec.go:435`, the error from `sigkill`, has no seam to make it fail. Th
 timeouts (`:78`, `:249`) are mutants that make a helper never report ready, which a hang detects;
 the ten `clock/fake.go` timeouts are loops that no longer end. A hang is a detected failure here,
 but a timeout is not the same as a failing assertion.
+
+## `ui`, `ui/frame` and `ui/pathinput`
+
+One run, `gremlins unleash --workers 1 --timeout-coefficient 10 ./ui` (it takes the two
+sub-packages with it), gave 385 killed, 52 lived and 58 not covered. `ui/pathinput` alone had
+77 killed and 19 lived. After the tests below the same run gives 422 killed, 21 lived and 56 not
+covered (95.26 percent), and `ui/pathinput` alone 97 killed, 1 lived and 3 not covered (98.98
+percent).
+
+A defect, found by a survivor at `heading.go:169`: `fill` cut a word that fits a whole line when
+the line before was exactly full, so `wrapText("abcd efgh", 4)` gave `abcd`, `efg`, `h` where
+`abcd`, `efgh` fits. The space at the cut opened the next line and took a cell. The break now
+consumes that space (`heading.go`, in `fill`). No detector can express the class (it is the
+wrapping algorithm); the exact-fit tests are the detector, and `TestWrapTextFillsALineToTheWidthAndNoFurther`
+failed on the unfixed code.
+
+Tests added: `ui/pathinput` (the initial pick, a zero window width, the suggestions heading, keys
+queued while a listing is read, the replay of the keys queued after a Tab, Up and Down at both
+ends, what a changed line drops, a paste, the marker on the first row of the picked suggestion,
+`wrapAt` at exact fit, `componentStart`); `ui/frame` (the cursor start bounds, the counts in a
+refusal, a menu named by its row number, the cursor clamped by the filter, a zero window width, a
+row cut to the room beside its mark); `ui` (a heading and `wrapText` at exact fit, the gum width
+margin, `widerThan` at exact fit, `placeOf` bounds, an untagged row that holds a tab).
+
+Equivalent by reading the code, not by a hand-applied mutant: the capacity hints of `make`
+(`frame/frame.go:151`, `frame/list.go:139` and `:140`, `heading.go:203` and `:245`); `heading.go:169`
+and `:170` (`w.width-w.n`: `fill` runs with cells already on the line only when the whole text
+fits, so the loop does not run then); `ui.go:151` (an error whose exit code is 0 does not occur);
+`drain.go:61` (`*BackError` also satisfies `errors.Is(err, ErrBack)`).
+
+Open, not analysed: `heading.go:155` (two boundaries), `:174` (the new guard `len(head) > lead`),
+`:267`, `:273`, `:291` and `:297` (card and text wrapping at the edges of tiny widths);
+`pathinput.go:579` (`Asker.Width > 0`: no output tells a window size of 0 from none);
+`picker.go:381` (the binding limit of 100,000 bytes, which needs a header of that size); the ten
+timeouts in `lines.go` (a hang is a detected failure, but not a failing assertion); and the 56
+sites gremlins' own coverage run did not reach (mostly constant expressions and the checks of
+`checkList`, which tests do reach).
 
 ## Threshold
 
