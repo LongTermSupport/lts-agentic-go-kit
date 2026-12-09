@@ -99,6 +99,35 @@ its own, which does not reach the tests that need a real `git` (`*_real_test.go`
 as unconfirmed in both directions: a gap in the real-git tests, or a limit of the tool. Running
 those tests inside gremlins' coverage run would settle it.
 
+## Re-run with one worker and a longer timeout
+
+The packages marked clean above were run again with `gremlins unleash --workers 1 --timeout-coefficient 10`, at low priority on a machine that was not loaded. That showed survivors
+the first pass had not: `hostvars` 14, `reexec` 6, `clock` 3 and `fsx` 1 (`sudo` and `term` had none).
+Each gap has a test, and the re-run after the tests reports `fsx` 21 killed, 0 lived, `hostvars` 5
+lived, `reexec` 2 lived and `clock` 2 lived. The `hostvars.go:129` mutant was also applied by hand
+and the test fails on it; the others are shown killed by the re-run only.
+
+- `hostvars`: `ReplaceBlock` at the edges of the text (a key on the first line, a block to the
+  end, blank lines that trail a block, a removal at either end), `isKeyLine`, `TopValue`'s value,
+  and an odd-length mapping node (`TestReplaceBlockEdges`, `TestIsKeyLine`,
+  `TestTopValueIsTheValueBesideTheKey`, `TestOddMappingIsNotReadPastItsEnd`).
+- `reexec`: `argsOf` with the mark in first place, `childOf` refusing pids 0 and -1, `statParent`'s
+  field edges (`edges_test.go`).
+- `fsx`: `ReadUpTo` with a zero bound (`TestReadUpToAZeroBound`).
+- `clock`: `WithBound` keeping an equal bound as the same context
+  (`TestWithBoundKeepsAnEarlierOrEqualBound`).
+
+Equivalent by reading the code, not yet shown by a hand-applied mutant: `reexec.go:103` (both
+branches return `unknownHelper`) and `hostvars.go:48` (the loop reads `Content[i]` only, so a
+trailing odd node is harmless either way). Still lived and not yet analysed: `hostvars.go:116`
+(three mutants), and `clock/fake.go:247:66` and `:88` (the `seq` tie-break, which holds only if
+waiters are always kept in the order they were armed; not checked).
+
+Open: `reexec.go:435`, the error from `sigkill`, has no seam to make it fail. The two `reexec`
+timeouts (`:78`, `:249`) are mutants that make a helper never report ready, which a hang detects;
+the ten `clock/fake.go` timeouts are loops that no longer end. A hang is a detected failure here,
+but a timeout is not the same as a failing assertion.
+
 ## Threshold
 
 A threshold for `[tools] mutants` (Plan 00001 Task 4.4) is the owner's: the measured efficacies
