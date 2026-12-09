@@ -179,8 +179,14 @@ first line would lose its indent), `Width(l) <= width` to `<` in `wrapCard`, `wi
 hang. `Width(l) <= width` to `<` in `wrapText` is equivalent: a line that exactly fills the width
 wraps to itself.
 
-Open, not analysed: `heading.go:155` (two boundaries) and `:174` (the new guard `len(head) > lead`);
-`pathinput.go:579` (`Asker.Width > 0`: no output tells a window size of 0 from none); the ten
+Settled, `place` and `fill` (`heading.go:155` and `:174`): `TestPlaceBreaksAtTheEdgeOfTheWindow`
+holds all three comparisons of `place` at the exact width (`>` to `>=`, and `<=` to `<` on the piece
+and on the mark) and `TestFillBreaksAtASpaceWhereTheCutFalls` holds the guard `len(head) > lead`
+(`>` to `<=`); each is red against its hand-applied mutant. `len(head) > lead` to `>=` is
+equivalent: `head` can equal the bare mark only in a window of one cell, and `wrapText` and `render`
+both raise the width to 2.
+
+Open, not analysed: `pathinput.go:579` (`Asker.Width > 0`: no output tells a window size of 0 from none); the ten
 timeouts in `lines.go` (a hang is a detected failure, but not a failing assertion); and the 56
 sites gremlins' own coverage run did not reach (mostly constant expressions and the checks of
 `checkList`, which tests do reach).
