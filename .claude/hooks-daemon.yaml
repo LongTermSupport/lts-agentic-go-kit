@@ -237,7 +237,7 @@ handlers:
           - "LICENSE"
 
     ask_user_question_blocker: # Blocks AskUserQuestion so Claude works autonomously (for unattended workflows)
-      enabled: false  # DISABLED: sessions here are attended; fedora-desktop leaves it off too
+      enabled: true  # strict: AskUserQuestion is allowed only when every question starts with "ASKING BECAUSE:"; agents state an assumed answer instead of asking; mirrors fedora-desktop
       priority: 23
 
     worktree_file_copy:    # Prevents copying files between git worktrees

@@ -4,7 +4,7 @@
 
 ## Active Handlers
 
-### PreToolUse (85 handlers)
+### PreToolUse (86 handlers)
 
 | Priority | Handler | Behaviour | Description |
 |----------|---------|----------|-------------|
@@ -44,6 +44,7 @@
 | 21 | host_seat_lane_guard | BLOCKING | Refuse a host-duty seat's test, build, lint or QA command |
 | 21 | human_approval_check | BLOCKING | Deny a coordinator seat's destructive act that cites no human approval |
 | 21 | sudo_pip | BLOCKING | Block sudo pip install commands |
+| 23 | ask_user_question_blocker | BLOCKING | Allow AskUserQuestion only when every question is prefix-justified |
 | 30 | plan_status_snapshot | ADVISORY | Record a PLAN.md's pre-write status for `goal_injection` to consume |
 | 30 | qa_suppression | BLOCKING | Block QA suppression comments across all supported languages |
 | 31 | comment_changelog | BLOCKING | Block Write/Edit content that writes historical narrative into a comment |
