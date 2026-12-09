@@ -12,7 +12,7 @@ code (a condition negated, a boundary moved); `KILLED` means a test failed, `LIV
 | Package     | Killed | Lived | Not covered | Efficacy | State                                                                                                                             |
 | ----------- | -----: | ----: | ----------: | -------: | --------------------------------------------------------------------------------------------------------------------------------- |
 | `sudo`      |     15 |     1 |           1 |   93.75% | the survivor is fixed (`38e8d9e`)                                                                                                 |
-| `gitx`      |    146 |     0 |          32 |     100% | no survivor; see the note on not-covered                                                                                          |
+| `gitx`      |    172 |     0 |          30 |     100% | the first pass counted timeouts as kills; see the note on gitx                                                                    |
 | `fsx`       |      1 |     0 |           0 |     100% | few mutable sites; the refusal text was untested and is now (`b2ba7d0`)                                                           |
 | `hostvars`  |      7 |     0 |           0 |     100% | no survivor                                                                                                                       |
 | `term`      |      2 |     0 |           1 |     100% | `FileColumns` on a real terminal is not reached                                                                                   |
@@ -57,9 +57,41 @@ beyond the first, which is why they are ranked by the code around them, not by a
    (`FileColumns` on a real terminal); `sudo.openDevTTY` (`/dev/tty`) is reachable only from a
    pty. The seams (`OpenTTY`, `IsTerminal`) are tested; the real calls are not.
 
+## `gitx`: timeouts hide survivors
+
+Gremlins counts a mutant whose test run outlives its time limit as `TIMED OUT`, neither killed nor
+lived, and `gitx`'s real-git tests are slow enough that the count moves with the machine's load:
+three runs over unchanged code gave 40, 57 and 158 timeouts, and a mutant that timed out in one run
+lived in the next. The first pass's "no survivor" was therefore not a finding. Re-reading the
+second run, whose timeouts were few, found the real gaps below. They are now killed: the third run
+reports `KILLED` for the `trusted.go` and `repo.go` sites, and the three sites that run still timed
+out on (`remote.go:35`, `local.go:78`, `promptgit.go:101`) were shown red by hand-applying each
+mutant:
+
+- `trusted.go` `parseSSHURL` (a URL with no user and no port: the last-colon test), `canonicalSSH`
+  (the user split and the 443 pairing, both halves) and `sshOverrides` (a flag with no value as the
+  last word): `TestParseSSHURLShapes`, `TestCanonicalSSH`,
+  `TestSSHOverridesReadsFlagsWithAndWithoutValues`.
+- `repo.go` `readSmall` (the size limit at its edge, a NUL byte first and last): `TestReadSmallLimits`.
+- `remote.go` `remoteTransportAllowed` (`https:///o/r`, an empty authority):
+  `TestRemoteTransportShapes`.
+- `local.go` `noGitlinks` (the submodule path as the message names it): `TestCommitAllRefusesASubmodule`.
+- `promptgit.go` `promptRepositoryPath` (the git directory against the common directory, which
+  differ only in a linked worktree): `TestPromptGitNamesTheWorktreesOwnDirectoryAndTheCommonOne`.
+
+Equivalent mutants, shown so by hand-applying each and running the tests (they still pass): the
+`colon <= 0` boundaries in `remote.go` and `trusted.go` (a leading colon is refused downstream with
+the same error) and `len(e.value) > len(best)` in `rewriteURL` (an empty prefix leaves `best`
+empty, which returns the URL unchanged either way).
+
+Still unverified: `repo.go:148` (`entries++`, the bound of 500,000 entries in a git directory,
+which a test cannot reach without creating that many files) and `repo.go:216` (the fallback when a
+path cannot be resolved), both timed out in the last run. A run on a quiet machine, or a longer
+`--timeout-coefficient`, is how to settle them.
+
 ## The not-covered mutants of `gitx`
 
-Gremlins reports 32 sites in `gitx` as not covered (the trusted-remote path forms in
+Gremlins reports 30 sites in `gitx` as not covered (the trusted-remote path forms in
 `trusted.go`, the prompt parsing in `promptgit.go`, the repository walk in `repo.go`), yet
 `go test -cover` shows the functions holding them at 100 percent or close. The two disagree and the
 cause is not established. The likely one is that gremlins gathers its coverage in a single run of

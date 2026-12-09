@@ -149,6 +149,7 @@ func TestRemoteTransportShapes(t *testing.T) {
 		"-oProxyCommand=x:r":           false,
 		"ssh://-oProxyCommand=x/r":     false,
 		"https://":                     false,
+		"https:///o/r":                 false,
 		"":                             false,
 		"dir/sub:r":                    false,
 		"HTTPS://github.com/o/r":       false,

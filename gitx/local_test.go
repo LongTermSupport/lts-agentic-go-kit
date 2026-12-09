@@ -112,7 +112,7 @@ func TestCommitAllRefusesASubmodule(t *testing.T) {
 	f := probed()
 	f.On([]string{"git", "ls-files"}, execx.Result{Stdout: []byte("100644 " + strings.Repeat("a", 40) + " 0\tfile\x00160000 " + strings.Repeat("b", 40) + " 0\tsub\x00")})
 	err := gitx.New(f).CommitAll(context.Background(), dir, "snapshot")
-	if !errors.Is(err, gitx.ErrRepositoryProgram) || !strings.Contains(err.Error(), "sub") {
+	if !errors.Is(err, gitx.ErrRepositoryProgram) || !strings.Contains(err.Error(), "the submodule sub,") {
 		t.Fatalf("err %v", err)
 	}
 	for _, argv := range argvs(f) {
