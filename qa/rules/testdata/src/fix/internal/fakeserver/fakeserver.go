@@ -1,6 +1,5 @@
-// Package fakehs is a stub of internal/teamchat/matrix/fakehs: a fake server a test stops and
-// restarts.
-package fakehs
+// Package fakeserver stands for a fake server a test stops and restarts.
+package fakeserver
 
 // Server is a fake homeserver.
 type Server struct{}

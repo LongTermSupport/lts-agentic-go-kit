@@ -23,7 +23,7 @@ thread: the leader can read Z while the others are still exiting, and the files 
 holds (a flock, a socket, a pipe end) are let go only when the last of them drops the file
 table. A test that waits for Z and then reads anything that depends on the release races those
 threads: TestClaudeStatusLine read the status line once the killed link showed Z and found
-link.lock still held (issue #182). An experiment with a child holding a flock and running 8 or
+link.lock still held. An experiment with a child holding a flock and running 8 or
 32 busy threads found the lock still held at the first Z reading in 65 and 155 of 300 rounds.
 
 Not flagged: a function that reads no stat path, and one that also reads the thread count. Not

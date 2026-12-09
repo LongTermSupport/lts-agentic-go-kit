@@ -24,8 +24,7 @@ const (
 )
 
 // secretSources are the places a Go program comes to hold a secret's value. Every method named
-// Reveal that returns a string is one too: it is how a secret type (matrix.Token, seat.Secret)
-// hands its value out.
+// Reveal that returns a string is one too: it is how a secret type hands its value out.
 var secretSources = []secretSource{
 	{pkg: uiPkg, recv: "Lines", name: "Secret", reason: "what a person typed at a hidden prompt"},
 }
@@ -57,11 +56,11 @@ term.SecretScreen.
 
 A terminal keeps what was written to its normal screen in its scrollback, and tmux in a pane's
 history, for as long as the window lives: a password shown "once" stays there after the program
-has moved on, for anyone who scrolls up, shares the screen or logs the terminal (issue 255:
-ccy-teams' new Element password, still there after going back to the list).
+has moved on, for anyone who scrolls up, shares the screen or logs the terminal (a generated
+password shown by a picker, still there after going back to the list).
 
-A secret is the value of a source: a function in the rule's table (agent-bus's HumanPassword,
-the hotspot's Wi-Fi password, a hidden prompt's answer, the token readers), a method named
+A secret is the value of a source: a function in the rule's table (a hidden prompt's answer, a
+generated password, a token reader), a method named
 Reveal returning a string, or a field the table names. It is followed through assignments, +,
 conversions, fmt.Sprint*, fmt.Errorf, errors.New and the strings functions that keep their
 argument, String, Bytes and Error of a value holding it, a buffer written with it, a field it is
@@ -81,7 +80,7 @@ it on the secret screen: term.SecretScreen.Open); a struct holding a secret prin
 %v; a secret handed to a function value, an interface method, or a function of another package
 that only stores it.
 
-How to fix: show the secret with term.SecretScreen (flow.Kit.ShowSecret in ccy-teams), and
+How to fix: show the secret with term.SecretScreen (a wrapper that opens one), and
 leave the screen (Close) once the person is done with it: the terminal's alternate screen keeps
 no scrollback, and tmux keeps it out of the pane's history. On a stream that is not a terminal
 SecretScreen writes the secret plainly, as the payload its reader asked for.`,

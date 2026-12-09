@@ -21,8 +21,7 @@ hooks and no meta-data, and every process of it, a child run as another program 
 writes "program not built with -cover" on stderr as it starts (internal/coverage/cfile's
 emitMetaData), whether or not GOCOVERDIR is set. qa-changed runs go-qa in diff mode, whose
 -coverpkg is the changed packages only, so a test that requires such a child's stderr to be
-empty passes in every full run and fails in a diff run of an unrelated change (issue #155: the
-member kit's hook tests, then the wiring end-to-end tests).
+empty passes in every full run and fails in a diff run of an unrelated change.
 
 Not caught: a stderr held in a variable of another name and compared, len(stderr) == 0, a
 bytes.Equal or a strings.Contains on it, and a package that runs the binary of another

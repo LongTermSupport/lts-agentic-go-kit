@@ -6,7 +6,7 @@ import (
 	"syscall"
 )
 
-// Lock is the defect of the seat-record lock: a lock file opened O_RDWR|O_CREATE, so a dangling
+// Lock is the defect of a lock file: a lock file opened O_RDWR|O_CREATE, so a dangling
 // link at its name gets its target created.
 func Lock(root *os.Root) (*os.File, error) {
 	return root.OpenFile(".lock", os.O_RDWR|os.O_CREATE, 0o600) // want `os\.Root\.OpenFile creates without O_EXCL`

@@ -7,8 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 
-// A temporary that is renamed or linked into place is created exclusively (fedora-desktop#417
-// review): fsx.WriteAtomic wrote `<path>.tmp.<pid>` with os.WriteFile, which follows a link
+// A temporary that is renamed or linked into place is created exclusively: an atomic writer wrote `<path>.tmp.<pid>` with os.WriteFile, which follows a link
 // planted at that predictable name, so anyone who can write the directory (a container sharing
 // it) could make the write land elsewhere. The fixtures are the defect, the other create calls
 // (os.Create, OpenFile without O_EXCL, an os.Root's WriteFile and Create, flags held in a

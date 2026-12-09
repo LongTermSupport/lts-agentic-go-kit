@@ -48,8 +48,7 @@ it, is excused by a row of livenessAllowances with its reason.
 Not caught: the claim in other words ("up" or "running" for a member), a word inside a longer
 text, one assembled at run time, and a wrong source inside an owner.
 
-How to fix: take the word from the owner that read it (agentbus.LiveListening, the member's
-LIVE line), or name the state for what its source says (parked, not parked).`,
+How to fix: take the word from the owner that read it (a live listening reader), or name the state for what its source says (parked, not parked).`,
 	Run:        perPass(runLivenessWord),
 	ResultType: noResultType,
 }

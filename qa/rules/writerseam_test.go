@@ -7,8 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 
-// A function handed on as a file writer replaces the file whole (fedora-desktop#554):
-// qa-private-names wired its Env.WriteFile to os.WriteFile, and the term list in the git common
+// A function handed on as a file writer replaces the file whole: a checker wired its Env.WriteFile to os.WriteFile, and the term list in the git common
 // directory, which every work tree's pre-commit rewrites, was torn by two runs truncating and
 // writing at once. The fixtures are the defect (a named writer wired into a struct field), the
 // other in-place creates (os.Create, OpenFile with O_TRUNC, an os.Root's WriteFile), a writer

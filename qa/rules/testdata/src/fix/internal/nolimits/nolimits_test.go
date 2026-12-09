@@ -1,6 +1,6 @@
-// Package noreports is a package that declares no reports join: the rule has nothing to judge, so
-// the same call is not flagged.
-package noreports
+// Package nolimits declares no limits that share a value: the rule has nothing to judge, so a
+// call naming a due is not flagged.
+package nolimits
 
 import (
 	"testing"

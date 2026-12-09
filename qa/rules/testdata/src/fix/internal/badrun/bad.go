@@ -63,12 +63,12 @@ func methodExpression(ctx context.Context, s *sudo.Sudo) (string, error) {
 	return (*sudo.Sudo).Capture(s, ctx, "lxc-ls") // want `sudo seam method used as a value`
 }
 
-// Unowned programs are free, and so is the agent-bus path.
+// Unowned programs are free, and so is a program named by path.
 func clean(ctx context.Context, s *sudo.Sudo) error {
 	if _, err := s.Capture(ctx, "ls", "-l"); err != nil {
 		return err
 	}
-	if _, err := s.AsRoot(ctx, "/usr/local/bin/agent-bus", "list"); err != nil {
+	if _, err := s.AsRoot(ctx, "/usr/local/bin/helper", "list"); err != nil {
 		return err
 	}
 	return s.Run(ctx, "env", "A=1", "id")

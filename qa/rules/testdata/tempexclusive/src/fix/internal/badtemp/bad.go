@@ -11,7 +11,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// WriteAtomic is the defect of fsx.WriteAtomic (fedora-desktop#417 review): a temporary named
+// WriteAtomic is the defect of an atomic writer: a temporary named
 // from the target and the pid, written by os.WriteFile, which follows a link planted there.
 func WriteAtomic(path string, data []byte) error {
 	tmp := fmt.Sprintf("%s.tmp.%d", path, os.Getpid())

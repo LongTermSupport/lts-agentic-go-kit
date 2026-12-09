@@ -3,35 +3,35 @@ package badrestart
 import (
 	"testing"
 
-	"fix/internal/fakehs"
+	"fix/internal/fakeserver"
 )
 
-// The originating shape (fedora-desktop#149): the hook restarts the fake server on the code's
+// The originating shape: the hook restarts the fake server on the code's
 // goroutine while the test's goroutine posts to it.
 func TestTheHookRestarts(t *testing.T) {
-	srv := &fakehs.Server{}
+	srv := &fakeserver.Server{}
 	e := Engine{}
 	writes := 0
 	e.Hook = func() error {
 		if writes++; writes == 2 {
-			return srv.Restart() // want `fakehs.Server.Restart in a function literal`
+			return srv.Restart() // want `fakeserver.Server.Restart in a function literal`
 		}
 		return nil
 	}
 }
 
 func TestAStopInAGoroutineAndAGoStatement(t *testing.T) {
-	srv := &fakehs.Server{}
+	srv := &fakeserver.Server{}
 	done := make(chan error, 1)
-	go func() { done <- srv.Stop() }() // want `fakehs.Server.Stop in a function literal`
-	go srv.Restart()                   // want `fakehs.Server.Restart in a go statement`
+	go func() { done <- srv.Stop() }() // want `fakeserver.Server.Stop in a function literal`
+	go srv.Restart()                   // want `fakeserver.Server.Restart in a go statement`
 	<-done
 }
 
 func TestANestedLiteralInACleanupIsJudged(t *testing.T) {
-	srv := &fakehs.Server{}
+	srv := &fakeserver.Server{}
 	t.Cleanup(func() {
-		hook := func() error { return srv.Stop() } // want `fakehs.Server.Stop in a function literal`
+		hook := func() error { return srv.Stop() } // want `fakeserver.Server.Stop in a function literal`
 		if err := hook(); err != nil {
 			t.Error(err)
 		}
@@ -40,7 +40,7 @@ func TestANestedLiteralInACleanupIsJudged(t *testing.T) {
 
 // The fixed form: the hook tells the test, and the test restarts on its own goroutine.
 func TestTheTestRestarts(t *testing.T) {
-	srv := &fakehs.Server{}
+	srv := &fakeserver.Server{}
 	writing := make(chan struct{})
 	e := Engine{Hook: func() error {
 		close(writing)
@@ -61,7 +61,7 @@ func TestTheTestRestarts(t *testing.T) {
 // server, or after its last use; Start, Close and a Restart of a type that is not a fake are not
 // judged.
 func TestTheCleanShapes(t *testing.T) {
-	srv := &fakehs.Server{}
+	srv := &fakeserver.Server{}
 	defer func() {
 		if err := srv.Stop(); err != nil {
 			t.Error(err)

@@ -7,7 +7,7 @@ import "strings"
 const restartLines = "Restart=always\n" +
 	"RestartSec=5s\n"
 
-// serverHead is teamchat-server@.service's head as it was (issue 247): a constant built from
+// serverHead is a server unit's head as it was: a constant built from
 // constants, with no [Install], so the unit is static and no reboot starts an instance.
 const serverHead = "[Unit]\n" + // want `kept running by Restart=always with no \[Install\] section`
 	"Description=v2 team homeserver %i\n" +
@@ -20,7 +20,7 @@ func serverUnit(sandbox []string) string {
 	return serverHead + strings.Join(sandbox, "\n") + "\n"
 }
 
-// terminatorUnit is teamchat-tls@.service as it was: a concatenation with non-constant parts.
+// terminatorUnit is a terminator unit as it was: a concatenation with non-constant parts.
 func terminatorUnit(sandbox []string) string {
 	return "[Unit]\n" + // want `kept running by Restart=always with no \[Install\] section`
 		"Description=v2 team TLS terminator %i\n" +

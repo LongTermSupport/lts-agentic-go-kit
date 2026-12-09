@@ -1,6 +1,6 @@
-// Package badbind offers actions through fzf keys alone: the ccy-teams picker's Ctrl-A, Ctrl-X
-// and Ctrl-O, which added a session to a team, removed it and changed its role with nothing on
-// screen to choose.
+// Package badbind offers actions through fzf keys alone: a picker's Ctrl-A, Ctrl-X and
+// Ctrl-O, which added an item, removed it and changed its role with nothing on screen to
+// choose.
 package badbind
 
 // pickerArgs is the originating instance: the keys fzf hands back so the caller acts on them.
@@ -15,10 +15,10 @@ func pickerArgs() []string {
 func bindArgs() []string {
 	return []string{
 		"--bind=ctrl-a:become(x)",                         // want `fzf --bind ctrl-a:become: a key bound to an action`
-		"--bind=ctrl-x:execute(ccy-teams rm {})",          // want `fzf --bind ctrl-x:execute: a key bound to an action`
+		"--bind=ctrl-x:execute(picker rm {})",             // want `fzf --bind ctrl-x:execute: a key bound to an action`
 		"--print-query", "--bind=ctrl-s:put(sync)+accept", // want `fzf --bind ctrl-s:put\+accept: a key bound to an action`
 		"--multi", "--bind=ctrl-a:select-all+accept", // want `fzf --bind ctrl-a:select-all\+accept: a key bound to an action`
-		"--bind", "ctrl-o:become(ccy-teams role {})", // want `fzf --bind ctrl-o:become: a key bound to an action`
+		"--bind", "ctrl-o:become(picker role {})", // want `fzf --bind ctrl-o:become: a key bound to an action`
 		"--bind=ctrl-j:down,ctrl-r:reload(ls)", // want `fzf --bind ctrl-r:reload: a key bound to an action`
 		"--bind=tab:toggle+execute(x)",         // want `fzf --bind tab:execute: a key bound to an action`
 		"--expect", "ctrl-a",                   // want `fzf --expect outside the ui Action builder`

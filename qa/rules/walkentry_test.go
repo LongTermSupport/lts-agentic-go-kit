@@ -7,8 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 
-// A directory listing's entry is used as a directory only once its type is asked
-// (fedora-desktop#404): seats abandon took every entry of control/ for a session folder, and a
+// A directory listing's entry is used as a directory only once its type is asked: a command took every entry of control/ for a session folder, and a
 // regular file there refused every run. The fixtures are the defect (a path built in another
 // package from the parsed name), the other spellings (one Join, a ReadDir of the entry, a local
 // relaying the entry's path, Readdir's FileInfo through an fs.FS, a + chain, a listing a function

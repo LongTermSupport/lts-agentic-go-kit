@@ -79,9 +79,11 @@ func TestLoadLayoutReadsEveryKey(t *testing.T) {
 
 func TestLoadLayoutRefusesWhatItDoesNotKnow(t *testing.T) {
 	for name, data := range map[string]string{
-		"an unknown key": `{"shellAlias": ["launch"]}`,
-		"not JSON":       `shellAliases = ["launch"]`,
-		"trailing text":  `{} {}`,
+		"an unknown key":  `{"shellAlias": ["launch"]}`,
+		"not JSON":        `shellAliases = ["launch"]`,
+		"trailing text":   `{} {}`,
+		"a stray brace":   `{} }`,
+		"a stray bracket": `{} ]`,
 	} {
 		if _, err := loadLayout([]byte(data)); err == nil || !strings.Contains(err.Error(), "layout.json") {
 			t.Errorf("%s: got %v", name, err)

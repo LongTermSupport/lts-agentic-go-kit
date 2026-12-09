@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/LongTermSupport/go-qa-ci/driver"
@@ -38,7 +39,7 @@ func loadLayout(data []byte) (rules.Layout, error) {
 	if err := dec.Decode(&layout); err != nil {
 		return rules.Layout{}, fmt.Errorf("layout.json: %w", err)
 	}
-	if dec.More() {
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return rules.Layout{}, errors.New("layout.json: text after the layout")
 	}
 	return rules.Layout{ShellAliases: layout.ShellAliases, AliasAdvice: layout.AliasAdvice}, nil

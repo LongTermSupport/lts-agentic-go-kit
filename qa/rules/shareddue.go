@@ -3,20 +3,11 @@ package rules
 import (
 	"go/ast"
 	"go/constant"
-	"go/token"
 	"go/types"
 	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
-)
-
-const (
-	// sharedDueLimit is the constant that bounds the reports join; the rule applies to a package
-	// that declares it, and to the value it has there.
-	sharedDueLimit = "reportsJoinLimit"
-	// sharedDueSettle is the test helper that waits for every side room's join to have ended.
-	sharedDueSettle = "sideRoomsSettled"
 )
 
 // SharedDue forbids a test naming a due that two of its package's limits share, by which the
@@ -35,35 +26,22 @@ is answered by whichever is armed: a test that means the second can be told the 
 advance the clock between the first's stop and the second's arming, and then wait for a timer
 armed at the new time, which never fires. The clock refuses only a due two waiters share at the
 moment it is asked (clock.ErrAmbiguousDue), so timers armed one after the other are not seen.
-The originating forms: teamsync's reports join, bounded by the long-poll's 30 s
-(TestARestoreUnderALongPoll hung in CI), and tlsterm's handshake and first-request bounds, both
-10 s (TestT10ASilentClientIsClosedAtRequestLimit failed under a loaded -race -shuffle run).
-
-In teamsync, sideRoomsSettled(t, tm, reports, meta) called earlier in the test excuses the side
-rooms' join due: it waits for each room's try to end, so the due is the long-poll's alone.
+The originating forms: a join bounded by the same 30 s as a long-poll (a restore test hung in
+CI), and a handshake and a first-request bound, both 10 s (a test failed under a loaded
+-race -shuffle run).
 
 Not caught: a due that is not a constant (a variable, a call); a limit that is a variable, or a
 constant of another type; a timer armed with a literal duration the package does not name; a call
 in a non-test file (a harness helper); a fake whose advance is spelled otherwise.
 
 How to fix: name the timer by the function that arms it, clock.(*Fake).AwaitDueFrom(ctx, d, fn),
-which waits for a waiter due d armed in fn; in teamsync, call sideRoomsSettled first.`,
+which waits for a waiter due d armed in fn.`,
 	Run:        perPass(runSharedDue),
 	ResultType: noResultType,
 }
 
 func runSharedDue(pass *analysis.Pass) {
 	limits := sharedLimits(pass)
-	// The reports join's bound shares its due with the long-poll's hold whether or not the hold
-	// is a constant of the package, so its value is always a shared due.
-	var join *types.Const
-	if c, isConst := pass.Pkg.Scope().Lookup(sharedDueLimit).(*types.Const); isConst {
-		join = c
-		key := constant.ToInt(c.Val()).ExactString()
-		if _, shared := limits[key]; !shared {
-			limits[key] = []string{sharedDueLimit, "the long-poll's hold"}
-		}
-	}
 	if len(limits) == 0 {
 		return
 	}
@@ -73,7 +51,7 @@ func runSharedDue(pass *analysis.Pass) {
 		}
 		for _, decl := range f.Decls {
 			if fd, isFunc := decl.(*ast.FuncDecl); isFunc && fd.Body != nil {
-				judgeSharedDue(pass, fd, limits, join)
+				judgeSharedDue(pass, fd, limits)
 			}
 		}
 	}
@@ -111,46 +89,25 @@ func sharedLimits(pass *analysis.Pass) map[string][]string {
 	return byValue
 }
 
-// judgeSharedDue reports each call in fd that names a shared due; the reports join's due is
-// excused from fd's first call of the settle helper on.
-func judgeSharedDue(pass *analysis.Pass, fd *ast.FuncDecl, limits map[string][]string, join *types.Const) {
-	settled := token.NoPos
-	type ask struct {
-		call  *ast.CallExpr
-		value string
-	}
-	var asks []ask
+// judgeSharedDue reports each call in fd that names a shared due.
+func judgeSharedDue(pass *analysis.Pass, fd *ast.FuncDecl, limits map[string][]string) {
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
 		call, isCall := n.(*ast.CallExpr)
 		if !isCall {
 			return true
 		}
-		if isPkgFunc(calledFunc(pass, call), pass.Pkg.Path(), sharedDueSettle) && (settled == token.NoPos || call.Pos() < settled) {
-			settled = call.Pos()
+		value, ok := namedDue(pass, call)
+		if !ok {
+			return true
 		}
-		if value, ok := namedDue(pass, call); ok {
-			if _, shared := limits[value]; shared {
-				asks = append(asks, ask{call, value})
-			}
+		names, shared := limits[value]
+		if !shared {
+			return true
 		}
+		slices.Sort(names)
+		pass.Reportf(call.Pos(), "names a due the package's limits %s share (project_shared_due): AwaitDue or Armed can be answered by another limit's timer; name the timer by the function that arms it (AwaitDueFrom)", strings.Join(names, ", "))
 		return true
 	})
-	for _, a := range asks {
-		isJoin := join != nil && constant.ToInt(join.Val()).ExactString() == a.value
-		if isJoin && settled != token.NoPos && settled < a.call.Pos() {
-			continue
-		}
-		names := limits[a.value]
-		slices.Sort(names)
-		pass.Reportf(a.call.Pos(), "names a due the package's limits %s share (project_shared_due): AwaitDue or Armed can be answered by another limit's timer; name the timer by the function that arms it (AwaitDueFrom)%s", strings.Join(names, ", "), settleHint(isJoin))
-	}
-}
-
-func settleHint(isJoin bool) string {
-	if isJoin {
-		return ", or call " + sharedDueSettle + " first"
-	}
-	return ""
 }
 
 // namedDue is the constant due of a fake clock's AwaitDue or Armed call, as an exact integer.

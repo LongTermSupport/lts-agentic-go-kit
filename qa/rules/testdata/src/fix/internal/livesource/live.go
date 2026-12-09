@@ -1,10 +1,10 @@
-// Package agentbus owns the bus's liveness words: it reads them from the member's status.
-package agentbus
+// Package livesource owns the liveness words: it reads them from the member's status.
+package livesource
 
 // Listening is a member whose status lease runs past now.
 const Listening = "listening"
 
-// notParked is the registry's park word, which agent-bus list prints.
+// notParked is the park word a listing prints.
 const notParked = "active"
 
 // Parked is whether a park word is parked.

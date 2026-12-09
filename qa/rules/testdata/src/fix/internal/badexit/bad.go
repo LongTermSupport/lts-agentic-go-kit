@@ -7,7 +7,7 @@ import (
 	"fix/internal/term"
 )
 
-// CommandError is a wrapper that exited non-zero, as agentbus.CommandError is.
+// CommandError is a wrapper that exited non-zero, as a runner's error is.
 type CommandError struct {
 	Tool string
 	Code int
@@ -20,7 +20,7 @@ type ExitError struct{ Code int }
 
 func (e ExitError) Error() string { return "exited" }
 
-// listFailed is ccy-teams choose-seat's original: agent-bus seat choose's 78 became ccy's
+// listFailed is a command's original: a child's exit status 78 became its own
 // exit, which the owner's prompt called "Unknown error code".
 func listFailed(err error) term.ExitCode {
 	if cmd, ok := errors.AsType[*CommandError](err); ok {

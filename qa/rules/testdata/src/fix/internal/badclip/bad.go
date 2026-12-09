@@ -3,7 +3,7 @@ package badclip
 
 import "fix/internal/execx"
 
-// copyOnce is ccy-teams' original copy: GNOME read the selection at once and went on serving
+// copyOnce is a copy that went wrong: GNOME read the selection at once and went on serving
 // it, so the password stayed pasteable while the person was told it was gone.
 func copyOnce() execx.Cmd {
 	return execx.Cmd{Name: "wl-copy", Args: []string{"--paste-once"}} // want `self-erasing clipboard: wl-copy --paste-once` `self-erasing clipboard: "paste-once"`

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Reaped is production code, judged the same: the ccy launcher's build lock had this shape.
+// Reaped is production code, judged the same: a launcher's build lock had this shape.
 func Reaped(pid int) bool {
 	data, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
 	if err != nil {

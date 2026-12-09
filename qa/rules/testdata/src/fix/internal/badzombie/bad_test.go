@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// The originating helper (teamchat wiring, issue #182): the leader's Z taken as the process's
+// The originating helper : the leader's Z taken as the process's
 // end, while the link's other threads still held link.lock.
 func gone(pid int) bool {
 	stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")

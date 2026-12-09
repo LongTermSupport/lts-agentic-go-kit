@@ -20,8 +20,8 @@ any other uid or gid is another user's.
 
 Giving a file away needs CAP_CHOWN. Every agent container runs as root, so a test that makes
 "a file another user owns" passes there and fails for CI's unprivileged user with "operation
-not permitted"; the first CI run of the Go tests found six packages that way (a seat bundle,
-the member home, the transcript scan, the state writer, the guest root and the LXC host).
+not permitted"; the first CI run of the Go tests found six packages that way (a bundle, a
+home, a scan, a state writer and a guest root).
 
 Not flagged, because each states what it needs or cannot fail: a call inside an if that tests
 the user is root (os.Geteuid() == 0); a call in a function that skips when the user is not root

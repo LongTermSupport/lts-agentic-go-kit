@@ -16,8 +16,7 @@ const termPkg = "term"
 const codeField = "Code"
 
 // passThroughFn is term's named pass-through of a child's own code, and passThroughPkgs the
-// commands whose spec makes the child's code their own, so may call it (owner's standing rule
-// of 2 Dec, "We should always fix a stricter than purpose problem"; issue #471 question 2):
+// commands whose spec makes the child's code their own, so may call it:
 // git-prompt-git is git to the shell prompt (Plan 00266 review 4, P1 and P2), and vmtest's
 // member-ssh and verify exit with the remote command's and the verifier's status (Plan 00192
 // SPEC-vmtest.md E58, E60).
@@ -30,7 +29,7 @@ var ChildExit = &analysis.Analyzer{
 	Name: "project_child_exit",
 	Doc: `project_child_exit flags a conversion to term.ExitCode (through an alias too) whose operand
 reads the Code field of an error type (a struct whose value or pointer implements error:
-execx.ExitError, agentbus.CommandError, declare.Error), directly, inside an expression, or
+execx.ExitError, declare.Error), directly, inside an expression, or
 through a local variable assigned or declared (var c = ...) from such a read in the same
 function. The internal/term
 package itself, which owns the translation, is not judged, and nor are test files.

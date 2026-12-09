@@ -65,14 +65,13 @@ cannot read given to checkedRun or checkedRunIn.
 Inside internal/gitx a login is flagged wherever it is spelled outside command: an assignment of
 GIT_SSH_COMMAND, GIT_SSH or GIT_SSH_VARIANT, or a -c pair of core.sshCommand or a credential.*
 key. command runs ssh only through the gate for the host's trusted remotes and names the host's
-credential helpers only for those remotes; any of these would outrank the gate (owner, issue
-#471 question 3: the prompt fetch set GIT_SSH_COMMAND after command, so its ssh keys reached any
-remote the checkout named).
+credential helpers only for those remotes; any of these would outrank the gate (a prompt fetch that set GIT_SSH_COMMAND after command
+sent its ssh keys to any remote the checkout named).
 
 Inside internal/gitx a repository option (-C, --git-dir, --work-tree, ...) or variable (GIT_DIR=,
 ...) is flagged wherever it is spelled, except as a rev-parse query: an argument after a constant
 rev-parse in a git call, or the exact option word as a constant of gitx's type revParseOperand,
-whose values may be made a string only as such an argument (owner, issue #471 1a: in rev-parse
+whose values may be made a string only as such an argument (in rev-parse
 --git-dir the word asks where the repository is; before the verb it chooses one).
 
 Test files are not judged: they build the command they expect a fake to see.
@@ -206,7 +205,7 @@ func judgeGitPins(pass *analysis.Pass, decl ast.Decl) {
 // revParseOperandType is the gitxPkg string type of a word asked of rev-parse. A repository
 // option spelled exactly (--git-dir, no value) is a query there, never git's own option, so a
 // constant of this type is not judged a repository choice; the type's value reaches git only as
-// an operand after rev-parse (owner, issue #471 1a).
+// an operand after rev-parse.
 const revParseOperandType = "revParseOperand"
 
 const revParseFix = " (project_git_unhardened): a rev-parse query such as --git-dir is git's own repository option anywhere but after rev-parse; give it to git only as an argument after a constant rev-parse"

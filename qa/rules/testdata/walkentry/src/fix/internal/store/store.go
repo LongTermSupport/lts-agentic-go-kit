@@ -1,8 +1,8 @@
-// Package store stands in for the seat store's path helpers: a session's name parsed from a
+// Package store stands in for a store's path helpers: a session's name parsed from a
 // folder name, and the file inside that folder.
 package store
 
-// Store is a seat store rooted at a directory.
+// Store is a store rooted at a directory.
 type Store struct{ root string }
 
 // Session is a parsed session folder name.

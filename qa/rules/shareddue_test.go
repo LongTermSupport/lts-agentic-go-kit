@@ -6,13 +6,9 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 
-// A teamsync test that names the long-poll's due to the fake clock (AwaitDue, Armed) before it
-// has settled the reports room is flagged, however the 30 s is spelt and in a closure too; a
-// test that calls sideRoomsSettled, a different due, an Advance alone and a package that does not
-// declare reportsJoinLimit are not.
+// A package that declares no limits sharing a value has no shared due to name.
 func TestSharedDue(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), SharedDue,
-		"fix/internal/teamchat/member/teamsync", "fix/internal/teamchat/member/noreports")
+	analysistest.Run(t, analysistest.TestData(), SharedDue, "fix/internal/nolimits")
 }
 
 // Any package's limits that share a value are a shared due: a test naming that due by AwaitDue or

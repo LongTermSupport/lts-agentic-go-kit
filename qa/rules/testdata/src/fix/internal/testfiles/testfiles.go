@@ -1,4 +1,4 @@
-// Package testfiles stands for src-go's internal/teamchat/testfiles in the rule fixtures.
+// Package testfiles stands for a test-support package that hands out the test binary.
 package testfiles
 
 import "testing"

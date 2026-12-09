@@ -11,7 +11,7 @@ import (
 	"fix/internal/store"
 )
 
-// known is the defect of fedora-desktop#404: every entry of control/ is taken for a session
+// known is the defect: every entry of control/ is taken for a session
 // folder, so a regular file beside them is read as one.
 func known(st store.Store, control string) (bool, error) {
 	entries, err := os.ReadDir(control)
