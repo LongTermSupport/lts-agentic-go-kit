@@ -167,11 +167,15 @@ fits, so the loop does not run then); `ui.go:151` (an error whose exit code is 0
 
 Open, not analysed: `heading.go:155` (two boundaries), `:174` (the new guard `len(head) > lead`),
 `:267`, `:273`, `:291` and `:297` (card and text wrapping at the edges of tiny widths);
-`pathinput.go:579` (`Asker.Width > 0`: no output tells a window size of 0 from none);
-`picker.go:381` (the binding limit of 100,000 bytes, which needs a header of that size); the ten
+`pathinput.go:579` (`Asker.Width > 0`: no output tells a window size of 0 from none); the ten
 timeouts in `lines.go` (a hang is a detected failure, but not a failing assertion); and the 56
 sites gremlins' own coverage run did not reach (mostly constant expressions and the checks of
 `checkList`, which tests do reach).
+
+Fixed, red first: `picker.go:381`, the binding limit of 100,000 bytes.
+`TestTheHeaderBindingMayBeExactlyTheLimitAndNoLonger` builds a row header whose binding is exactly
+the limit, which must be accepted, and one letter more, which must be refused with its size; it
+fails against the hand-applied `>=`.
 
 ## Threshold
 
