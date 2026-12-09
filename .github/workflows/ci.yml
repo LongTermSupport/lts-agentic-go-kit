@@ -50,6 +50,35 @@ jobs:
       tool-dir: qa
       cache-dependency-path: qa/go.sum
 
+  # Every fuzz target of both modules for a few seconds each: its seed corpus and the crashes
+  # committed under testdata/fuzz always run in go-qa; this finds new ones. A crash fails the
+  # job, and its input is in the log to be committed as a regression seed.
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: qa/go.sum
+      - env:
+          FUZZTIME: 10s
+        run: |
+          set -euo pipefail
+          for module in . qa; do
+            for pkg in $(cd "$module" && go list ./...); do
+              for target in $(cd "$module" && go test -list '^Fuzz' "$pkg" | awk '/^Fuzz/'); do
+                echo "fuzz $pkg $target"
+                (cd "$module" && go test -run='^$' -fuzz="^${target}\$" -fuzztime="$FUZZTIME" "$pkg")
+              done
+            done
+          done
+
   # The scope gate (actions-qa scope, the standard of actionsqaci.scopedRun): the go-qa and
   # cross-build workflows scope themselves, so this answer decides the actions-qa-ci job, which a
   # change to documentation alone skips (a skipped job counts as passed for the required check).

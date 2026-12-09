@@ -172,6 +172,17 @@ func TestTestsFailsAPassingRunThatLeavesAGoroutine(t *testing.T) {
 	}
 }
 
+func TestTestsLeavesTheGoroutinesOfTheFuzzEngineAlone(t *testing.T) {
+	r := &runner{leave: true, release: make(chan struct{}), stopped: make(chan struct{})}
+	var out strings.Builder
+	code := tests{m: r, out: &out, settle: once, fuzzing: func() bool { return true }}.Run()
+	close(r.release)
+	<-r.stopped
+	if code != 0 || out.Len() != 0 {
+		t.Fatalf("code %d, out %q", code, out.String())
+	}
+}
+
 func TestTestsKeepsTheCodeOfAFailedRun(t *testing.T) {
 	r := &runner{code: 3, leave: true, release: make(chan struct{}), stopped: make(chan struct{})}
 	var out strings.Builder

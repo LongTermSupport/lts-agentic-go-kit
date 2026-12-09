@@ -26,6 +26,20 @@ func TestAFileBoundInsideATemporaryFileSystemIsAFinding(t *testing.T) {
 	}
 }
 
+// Paths spelled with doubled or trailing slashes name the same places: a file bound under a
+// temporary filesystem is a finding however either path is written.
+func TestPathsWithDoubledSlashesAreTheSamePlaces(t *testing.T) {
+	const unit = "TemporaryFileSystem=//run//x//\nBindPaths=/f:/run///x/y//z\n"
+	got := Check(unit, kinds(map[string]SourceKind{"/f": File}))
+	if len(got) != 1 || got[0].Tmpfs != "/run/x" || got[0].Bind.Dest != "/run/x/y/z" {
+		t.Fatalf("findings %+v", got)
+	}
+	root := Check("TemporaryFileSystem=//\nBindPaths=/f:/x//y\n", kinds(map[string]SourceKind{"/f": File}))
+	if len(root) != 1 {
+		t.Fatalf("a file bound under a temporary root: %+v", root)
+	}
+}
+
 // A source nobody can say is a directory is a finding too: the rule fails closed.
 func TestASourceOfUnknownKindIsAFinding(t *testing.T) {
 	got := Check("TemporaryFileSystem=/a:ro\nBindPaths=/src:/a/b\n", kinds(nil))
