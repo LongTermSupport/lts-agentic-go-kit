@@ -1,6 +1,7 @@
 package pathinput
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"slices"
@@ -216,5 +217,22 @@ func TestComponentStart(t *testing.T) {
 		if got := componentStart(ui.Clusters(c.line), c.cursor); got != c.want {
 			t.Errorf("%q at %d: %d, want %d", c.line, c.cursor, got, c.want)
 		}
+	}
+}
+
+// A height with no width is no window size: Bubble Tea would take the height as the program's
+// own, so Asker hands the program a size only when it has a width to give, and the line draws
+// the same with or without the height.
+func TestAHeightWithoutAWidthChangesNothingOnTheScreen(t *testing.T) {
+	drawn := func(height int) string {
+		var out bytes.Buffer
+		a := &Asker{In: strings.NewReader("/va\twww\r"), Out: &out, Height: height}
+		if path, err := a.Ask(context.Background(), spec(sample())); err != nil || path != "/var/www" {
+			t.Fatalf("height %d: ask %q %v", height, path, err)
+		}
+		return out.String()
+	}
+	if with, without := drawn(1), drawn(0); with != without {
+		t.Fatalf("a height of 1 drew %q, no height drew %q", with, without)
 	}
 }

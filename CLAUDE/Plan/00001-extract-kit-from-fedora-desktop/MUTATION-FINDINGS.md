@@ -191,7 +191,12 @@ and on the mark) and `TestFillBreaksAtASpaceWhereTheCutFalls` holds the guard `l
 equivalent: `head` can equal the bare mark only in a window of one cell, and `wrapText` and `render`
 both raise the width to 2.
 
-Open, not analysed: `pathinput.go:579` (`Asker.Width > 0`: no output tells a window size of 0 from none); the ten
+Fixed, red first: `pathinput.go:579`, `Asker.Width > 0`. A height with no width is not a window
+size: the width-0 mutant (`>=`) hands Bubble Tea that height as its own, which changes what is
+drawn. `TestAHeightWithoutAWidthChangesNothingOnTheScreen` compares the output of an `Asker` with a
+height of 1 against one with none, and fails against the mutant.
+
+Open, not analysed: the ten
 timeouts in `lines.go` (a hang is a detected failure, but not a failing assertion); and the 56
 sites gremlins' own coverage run did not reach (mostly constant expressions and the checks of
 `checkList`, which tests do reach).
