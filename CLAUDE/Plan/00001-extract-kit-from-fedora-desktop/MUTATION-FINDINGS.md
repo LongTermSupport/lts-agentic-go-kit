@@ -90,10 +90,12 @@ Equivalent mutants, shown so by hand-applying each and running the tests (they s
 the same error) and `len(e.value) > len(best)` in `rewriteURL` (an empty prefix leaves `best`
 empty, which returns the URL unchanged either way).
 
-Still unverified: `repo.go:148` (`entries++`, the bound of 500,000 entries in a git directory,
-which a test cannot reach without creating that many files) and `repo.go:216` (the fallback when a
-path cannot be resolved), both timed out in the last run. A run on a quiet machine, or a longer
-`--timeout-coefficient`, is how to settle them.
+Fixed, red first: `repo.go:148` (`entries++`, the bound of 500,000 entries in a git directory) and
+`repo.go:216` (the fallback when a `GIT_CEILING_DIRECTORIES` entry cannot be resolved). The walk now
+takes its bound as a parameter (`linkFreeGitDirUpTo`; `linkFreeGitDir` passes the constant), so
+`TestLinkFreeGitDirRefusesTheEntryPastTheBound` holds the bound at 4 entries instead of writing half
+a million files, and `TestCeilingDirsResolveLinksAndKeepWhatTheyCannotResolve` holds the fallback.
+Both fail against the hand-applied mutant (`entries--`; `err != nil`, which returned an empty path).
 
 ## The not-covered mutants of `gitx`
 
