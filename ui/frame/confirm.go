@@ -46,6 +46,8 @@ type Confirm struct {
 	list  List
 	guard bool
 	armed bool
+	// tick is Bubble Tea's timer, a field so a test can read the delay it is given.
+	tick func(time.Duration, func(time.Time) tea.Msg) tea.Cmd
 }
 
 // NewConfirm is the confirmation spec, whose answer answer turns into the command that goes on.
@@ -66,7 +68,7 @@ func NewConfirm(spec ConfirmSpec, answer func(bool) tea.Cmd) (Confirm, error) {
 	if err != nil {
 		return Confirm{}, fmt.Errorf("the confirmation: %w", err)
 	}
-	return Confirm{list: list, guard: spec.Destructive, armed: !spec.Destructive}, nil
+	return Confirm{list: list, guard: spec.Destructive, armed: !spec.Destructive, tick: tea.Tick}, nil
 }
 
 // Init arms a destructive confirmation after armDelay; any other starts armed.
@@ -74,7 +76,7 @@ func (c Confirm) Init() tea.Cmd {
 	if !c.guard {
 		return nil
 	}
-	return tea.Tick(armDelay, func(time.Time) tea.Msg { return armMsg{} })
+	return c.tick(armDelay, func(time.Time) tea.Msg { return armMsg{} })
 }
 
 // Update drops keys until armed, and gives the list everything else.

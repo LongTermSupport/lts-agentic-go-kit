@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -94,6 +95,29 @@ func TestADestructiveConfirmationIgnoresKeysTypedAheadUntilArmed(t *testing.T) {
 		t.Fatalf("answers %v, want a yes once armed", got.got)
 	}
 	_ = s
+}
+
+// The arming tick is asked for a real wait: a delay near zero would arm the confirmation before
+// the keys typed ahead had been dropped. The bound is a literal, since one taken from armDelay
+// would shrink with it.
+func TestTheArmingTickIsAskedForARealWait(t *testing.T) {
+	spec := dropSpec()
+	spec.Destructive = true
+	c, err := NewConfirm(spec, (&replies{}).answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var asked time.Duration
+	c.tick = func(d time.Duration, _ func(time.Time) tea.Msg) tea.Cmd {
+		asked = d
+		return func() tea.Msg { return nil }
+	}
+	if c.Init() == nil {
+		t.Fatal("a destructive confirmation arms itself after a moment")
+	}
+	if asked < 100*time.Millisecond {
+		t.Fatalf("the arming tick was asked to wait %v", asked)
+	}
 }
 
 func TestAConfirmationThatIsNotDestructiveStartsNothing(t *testing.T) {

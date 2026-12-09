@@ -203,9 +203,27 @@ waits for a line that never comes. The test binary's own timeout fails the run, 
 A failing assertion would need a deadline in every test of `Lines`, which the binary's timeout
 already supplies.
 
-Open, not analysed: the 56
-sites gremlins' own coverage run did not reach (mostly constant expressions and the checks of
-`checkList`, which tests do reach).
+Gremlins' coverage run did not reach 59 distinct `ui` sites across its two runs (arithmetic in
+constants, the `checkList` checks, the `list.go` cursor and filter conditions, `picker.go`,
+`ui.go`). Each was hand-applied on a scratch clone and run against `go test ./ui/...`: 55 are killed
+by the existing tests (the code they sit in is reached by tests, only gremlins' own coverage run
+missed it), and one, `heading.go:313:27`, names a line that has since moved (the same `RowChrome + 2`
+is `:315:27`, killed). The other three:
+
+- `ui/frame/confirm.go:15`, `armDelay`: `300 * time.Millisecond` as `300 / time.Millisecond` is
+  zero, which arms a destructive confirmation at once and lets keys typed ahead through. Fixed, red
+  first: `Confirm` now takes its timer through a field (`tick`, `tea.Tick` by default), and
+  `TestTheArmingTickIsAskedForARealWait` requires that the delay it is asked for is at least
+  100 ms; it fails against the mutant. The project's analyzers refuse a wall clock in a test, so
+  the delay is read at the seam, not timed.
+- `ui.go:80`, `code > 0` as `code >= 0`: equivalent. `exitCode` returns a code only from an
+  `execx.ExitError`, which is built only from a failed exit, so a code of 0 never reaches the case.
+- `ui/frame/list.go:155`, the row number in `menuScreen`'s error: equivalent. The inner list always
+  has the back row, matching tags, no menus and no actions, so `checkList` cannot refuse it and the
+  error is a guard that cannot fire. A menu with no crumb fails in `NewScreen`, one line later.
+
+Open, not analysed: the sites gremlins' own coverage run did not reach outside `ui` (`gitx`, `execx`,
+`term`, `sudo`, `reexec` and `clock`).
 
 Fixed, red first: `picker.go:381`, the binding limit of 100,000 bytes.
 `TestTheHeaderBindingMayBeExactlyTheLimitAndNoLonger` builds a row header whose binding is exactly
