@@ -132,9 +132,11 @@ the end of a block. `end--` to `end++`, `>` to `<` and `>` to `<=` were already 
 `TestReplaceBlockEdges`; `blank(lines[end-1])` to `blank(lines[end+1])` lived and is now red against
 `TestReplaceBlockReadsTheLastLineOfTheBlockNotTheOneAfter`. The boundary `>` to `>=` and `end-1` to
 `end+1` in the condition are equivalent: the key line at `start` is never blank, so the loop stops
-there whatever the bound says. Still lived and not yet analysed: `clock/fake.go:247:66` and `:88`
-(the `seq` tie-break, which holds only if waiters are always kept in the order they were armed; not
-checked).
+there whatever the bound says. Settled: `clock/fake.go:247:66` and `:88`, the `seq` tie-break.
+Waiters are only appended and deleted in place, so the list is always in arming order and a later
+waiter never has a smaller `seq` than the one already held; `==` to `!=` and `<` to `<=` change
+nothing. The one mutant that matters, `<` to `>`, fires equal-due timers in reverse and is red
+against `TestTimersDueTogetherFireInTheOrderTheyWereArmed`.
 
 Open: `reexec.go:435`, the error from `sigkill`, has no seam to make it fail. The two `reexec`
 timeouts (`:78`, `:249`) are mutants that make a helper never report ready, which a hang detects;
@@ -170,8 +172,14 @@ and `:170` (`w.width-w.n`: `fill` runs with cells already on the line only when 
 fits, so the loop does not run then); `ui.go:151` (an error whose exit code is 0 does not occur);
 `drain.go:61` (`*BackError` also satisfies `errors.Is(err, ErrBack)`).
 
-Open, not analysed: `heading.go:155` (two boundaries), `:174` (the new guard `len(head) > lead`),
-`:267`, `:273`, `:291` and `:297` (card and text wrapping at the edges of tiny widths);
+Settled, `wrapText` and `wrapCard` (`heading.go:267`, `:273`, `:291`, `:297`), by hand-applying
+each mutant: `TestWrapTextEdges` and `TestWrapCardEdges` are red against `i > 0` to `i >= 0` (the
+first line would lose its indent), `Width(l) <= width` to `<` in `wrapCard`, `width-1` to `width+1`,
+`own+cardIndent` to `own-cardIndent` (which panics on a negative repeat) and `min` to `max` in the
+hang. `Width(l) <= width` to `<` in `wrapText` is equivalent: a line that exactly fills the width
+wraps to itself.
+
+Open, not analysed: `heading.go:155` (two boundaries) and `:174` (the new guard `len(head) > lead`);
 `pathinput.go:579` (`Asker.Width > 0`: no output tells a window size of 0 from none); the ten
 timeouts in `lines.go` (a hang is a detected failure, but not a failing assertion); and the 56
 sites gremlins' own coverage run did not reach (mostly constant expressions and the checks of
