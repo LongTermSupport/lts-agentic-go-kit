@@ -196,8 +196,14 @@ size: the width-0 mutant (`>=`) hands Bubble Tea that height as its own, which c
 drawn. `TestAHeightWithoutAWidthChangesNothingOnTheScreen` compares the output of an `Asker` with a
 height of 1 against one with none, and fails against the mutant.
 
-Open, not analysed: the ten
-timeouts in `lines.go` (a hang is a detected failure, but not a failing assertion); and the 56
+Settled, hand-applied: the ten timeouts in `lines.go` (`:213`, `:216`, `:220` twice, `:224`,
+`:245`, `:272`, `:285`, `:339`, `:346`). Each mutant, run with `go test -timeout 30s ./ui/`, ends in
+`panic: test timed out`: it breaks the reader goroutine's request and reply protocol, so a question
+waits for a line that never comes. The test binary's own timeout fails the run, so none survives.
+A failing assertion would need a deadline in every test of `Lines`, which the binary's timeout
+already supplies.
+
+Open, not analysed: the 56
 sites gremlins' own coverage run did not reach (mostly constant expressions and the checks of
 `checkList`, which tests do reach).
 
