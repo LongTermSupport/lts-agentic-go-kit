@@ -62,13 +62,18 @@ record, which is the owner's decision.
 
 ### CI Gates `main`
 
-`main` is protected: it moves only by fast-forward to a commit CI passed, signed, never by force.
+`main` is protected: it moves only to a signed merge commit that CI passed, never by force. History
+is kept as it happened: a merge commit (`--no-ff`) is the only way work lands on `main`. Never
+rebase, squash or cherry-pick onto it, and never keep history linear for its own sake.
 
 1. Commit (signed) and push the work to `ci/<topic>`.
-2. Wait for CI on that branch (`gh run watch --interval 60`; never poll GitHub more often than
+2. From the current `main`, make the merge on its own branch so CI tests the merge commit itself:
+   `git merge --no-ff -S ci/<topic>`, pushed to `ci/<topic>-merge`.
+3. Wait for CI on that branch (`gh run watch --interval 60`; never poll GitHub more often than
    once a minute).
-3. When it is green, `git push origin <sha>:main`.
-4. Delete `ci/<topic>`.
+4. When it is green, `git push origin <merge-sha>:main`: `main` moves to the merge commit CI
+   tested, which descends from `main`, so nothing is forced.
+5. Delete both `ci/` branches.
 
 Every commit is signed. Never amend, reset, stash or force-push.
 

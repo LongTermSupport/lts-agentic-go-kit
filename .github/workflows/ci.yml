@@ -1,7 +1,7 @@
 name: CI
 
-# The gate main moves on: main is protected and moves only by fast-forward to a commit whose
-# checks below all passed (CLAUDE.md, "CI Gates main"). Every job is go-qa-ci's reusable workflow,
+# The gate main moves on: main is protected and moves only to a signed merge commit, made on a
+# ci/ branch, whose checks below all passed (CLAUDE.md, "CI Gates main"). Every job is go-qa-ci's reusable workflow,
 # pinned to one go-qa-ci commit, the same one in every `uses:`, in public-safety.yml and in the tool
 # directive of qa/go.mod (go-qa-ci docs/consumer-starter.md). A called job reports its checks as
 # `<caller job> / <inner job>`; .github/actions-qa-ci.yml lists the names main requires.
