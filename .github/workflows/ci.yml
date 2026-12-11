@@ -180,8 +180,12 @@ jobs:
 
   # A release tag publishes a GitHub release, in this workflow so that the tagged commit's own
   # go-qa and cross-build verdicts, on both architectures, are what it needs. The commit must be on
-  # main. The assets are the source archive and its checksum; the tag itself is signed, which is
-  # the authenticity of the release until a release key is provisioned.
+  # main. The assets are the source archive, its checksum and the checksum's SSH signature
+  # (namespace "file"), made with the release key, the repository secret RELEASE_SIGNING_KEY, and
+  # checked against the committed release-signers file before anything is published, so a release
+  # is never made unsigned or signed by a key other than the published one. A consumer checks it:
+  #
+  #     ssh-keygen -Y verify -f release-signers -I release -n file -s sha256sums.txt.sig < sha256sums.txt
   release:
     name: release
     needs: [go-qa, cross-build]
@@ -195,10 +199,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Publish the release
+      - name: Build the assets
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
         run: |
@@ -210,5 +212,33 @@ jobs:
           git archive --format=tar.gz --prefix="$name/" --output="dist/$name.tar.gz" "$SHA"
           (cd dist && sha256sum "$name.tar.gz" > sha256sums.txt)
           git tag -l --format='%(contents)' "$TAG" > notes.txt
-          gh release create "$TAG" "dist/$name.tar.gz" dist/sha256sums.txt \
-            --repo "$REPO" --verify-tag --title "$TAG" --notes-file notes.txt
+      # Without the secret the run stops here and publishes nothing. The signature is checked
+      # against the committed release-signers file, not a key derived from the secret, so a secret
+      # that is not the published key fails the run. The key is written to a private directory that
+      # is removed when the step ends and is never echoed.
+      - name: Sign the checksums
+        env:
+          RELEASE_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_KEY" ]; then
+            echo "::error::the release key is not set: the repository needs its RELEASE_SIGNING_KEY secret"
+            exit 1
+          fi
+          keydir="$RUNNER_TEMP/release-key"
+          mkdir -m 700 "$keydir"
+          trap 'rm -rf "$keydir"' EXIT
+          umask 077
+          printf '%s\n' "$RELEASE_KEY" > "$keydir/key"
+          ssh-keygen -Y sign -f "$keydir/key" -n file dist/sha256sums.txt
+          ssh-keygen -Y verify -f release-signers -I release -n file \
+            -s dist/sha256sums.txt.sig < dist/sha256sums.txt
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "dist/lts-agentic-go-kit-$TAG.tar.gz" dist/sha256sums.txt \
+            dist/sha256sums.txt.sig --repo "$REPO" --verify-tag --title "$TAG" --notes-file notes.txt
