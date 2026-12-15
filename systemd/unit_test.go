@@ -126,6 +126,38 @@ func TestStartUserUnitStartsTheUnitInTheUsersManager(t *testing.T) {
 	}
 }
 
+func TestStartUserUnitRefusesWhatSystemctlWouldReadAsSomethingElse(t *testing.T) {
+	for _, c := range []struct{ name, user, unit string }{
+		{"no user is the caller's own manager", "", "sync.service"},
+		{"a user that is an option", "-x", "sync.service"},
+		{"a user that addresses a machine", "a@b", "sync.service"},
+		{"a user that is a path", "a/b", "sync.service"},
+		{"a user with a colon", "a:b", "sync.service"},
+		{"no unit", "alice", ""},
+		{"a unit that is an option", "alice", "--now"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := &execx.Fake{}
+			err := (&Systemd{Runner: f}).StartUserUnit(context.Background(), c.user, c.unit)
+			if err == nil {
+				t.Fatal("started it")
+			}
+			if calls := f.Calls(); len(calls) != 0 {
+				t.Fatalf("ran %v", calls)
+			}
+		})
+	}
+}
+
+func TestStartUserUnitNamesTheCommandWhenSystemctlCannotRun(t *testing.T) {
+	f := &execx.Fake{}
+	f.OnError([]string{"systemctl"}, &execx.NotInstalledError{Name: "systemctl"})
+	err := (&Systemd{Runner: f}).StartUserUnit(context.Background(), "alice", "sync.service")
+	if !execx.IsNotInstalled(err) || !strings.Contains(err.Error(), "systemctl --user -M alice@ start sync.service") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestDefaultTargetFailureNamesTheVerb(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"systemctl", "get-default"}, execx.Result{ExitCode: 1})
