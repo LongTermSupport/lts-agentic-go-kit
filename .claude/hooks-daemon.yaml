@@ -1368,12 +1368,6 @@ branches:
   cleanup_after_merge:
     mode: act
 
-# Scratch is deleted by hand only: the owner confirms each deletion, so the automatic
-# branch-hygiene run must not delete expired scratch on its own.
-scratch:
-  sweep:
-    auto_apply: false
-
 # Plan workflow and plan QA, full strict: a fresh tree, so the commit gate blocks
 # from the first plan.
 plan_workflow:
