@@ -79,6 +79,14 @@ func (s *Systemd) UserUnitEnvironment(ctx context.Context, unit string) (string,
 	return strings.TrimSpace(string(res.Stdout)), nil
 }
 
+// StartUserUnit starts a unit in another user's manager ("systemctl --user -M <user>@ start"),
+// which root may do for any user. A failure is returned naming the command.
+func (s *Systemd) StartUserUnit(ctx context.Context, user, unit string) error {
+	machine := user + "@"
+	_, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"--user", "-M", machine, "start", unit}})
+	return named("systemctl --user -M "+machine+" start "+unit, err)
+}
+
 // SetUserScopeMemory sets a user scope's MemoryHigh and MemoryMax, in bytes, until the user
 // manager stops ("systemctl --user set-property --runtime").
 func (s *Systemd) SetUserScopeMemory(ctx context.Context, scope string, high, maxBytes int64) error {

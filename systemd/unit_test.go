@@ -108,6 +108,24 @@ func TestSetUserScopeMemoryIsOneRuntimeSetProperty(t *testing.T) {
 	}
 }
 
+func TestStartUserUnitStartsTheUnitInTheUsersManager(t *testing.T) {
+	f := &execx.Fake{}
+	argv := []string{"systemctl", "--user", "-M", "alice@", "start", "sync.service"}
+	f.On(argv, execx.Result{})
+	s := &Systemd{Runner: f}
+	if err := s.StartUserUnit(context.Background(), "alice", "sync.service"); err != nil {
+		t.Fatal(err)
+	}
+	if calls := f.Calls(); len(calls) != 1 {
+		t.Fatalf("ran %v", calls)
+	}
+	f.On(argv, execx.Result{ExitCode: 1})
+	if err := s.StartUserUnit(context.Background(), "alice", "sync.service"); err == nil ||
+		!strings.Contains(err.Error(), "systemctl --user -M alice@ start sync.service") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestDefaultTargetFailureNamesTheVerb(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"systemctl", "get-default"}, execx.Result{ExitCode: 1})
