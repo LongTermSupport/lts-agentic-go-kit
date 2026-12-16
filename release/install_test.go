@@ -398,15 +398,15 @@ func TestStatusReadsTheStateAndRefusesWhatIsNotOne(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 	for name, text := range map[string]string{
-		"corrupt":       "{not json",
-		"unknown field": `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"x","installed_at_ms":1,"history":["v0.1.0"],"extra":1}`,
-		"trailing data": `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"x","installed_at_ms":1,"history":["v0.1.0"]} {}`,
-		"trailing brace": `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"` + strings.Repeat("a", 64) + `","installed_at_ms":1,"history":["v0.1.0"]}}`,
+		"corrupt":          "{not json",
+		"unknown field":    `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"x","installed_at_ms":1,"history":["v0.1.0"],"extra":1}`,
+		"trailing data":    `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"x","installed_at_ms":1,"history":["v0.1.0"]} {}`,
+		"trailing brace":   `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"` + strings.Repeat("a", 64) + `","installed_at_ms":1,"history":["v0.1.0"]}}`,
 		"trailing bracket": `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"` + strings.Repeat("a", 64) + `","installed_at_ms":1,"history":["v0.1.0"]}]`,
-		"no checksum":   `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"","installed_at_ms":1,"history":["v0.1.0"]}`,
-		"no time":       `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"` + strings.Repeat("a", 64) + `","installed_at_ms":0,"history":["v0.1.0"]}`,
-		"no version":    `{"repo":"o/r","range":"^0.1","version":"","asset_sha256":"x","installed_at_ms":1,"history":[]}`,
-		"not a release": `{"repo":"o/r","range":"^0.1","version":"main","asset_sha256":"x","installed_at_ms":1,"history":["main"]}`,
+		"no checksum":      `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"","installed_at_ms":1,"history":["v0.1.0"]}`,
+		"no time":          `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"` + strings.Repeat("a", 64) + `","installed_at_ms":0,"history":["v0.1.0"]}`,
+		"no version":       `{"repo":"o/r","range":"^0.1","version":"","asset_sha256":"x","installed_at_ms":1,"history":[]}`,
+		"not a release":    `{"repo":"o/r","range":"^0.1","version":"main","asset_sha256":"x","installed_at_ms":1,"history":["main"]}`,
 	} {
 		p := filepath.Join(dir, strings.ReplaceAll(name, " ", "-")+".json")
 		if err := os.WriteFile(p, []byte(text), 0o600); err != nil {

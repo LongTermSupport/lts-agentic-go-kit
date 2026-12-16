@@ -149,7 +149,7 @@ func TestGitHubRefusesWhatItCannotTrust(t *testing.T) {
 		}
 	}
 	fake := githubServer(t, nil, 0)
-	for _, repo := range []string{"", "o", "a/..", "./r", "o/.","o/r/x", "../etc", "o/r?x=1", "o/ r", "/r"} {
+	for _, repo := range []string{"", "o", "a/..", "./r", "o/.", "o/r/x", "../etc", "o/r?x=1", "o/ r", "/r"} {
 		if _, err := (&GitHub{APIBase: fake.srv.URL}).List(ctx, repo); !errors.Is(err, ErrBadRepo) {
 			t.Errorf("repo %q: err %v", repo, err)
 		}
