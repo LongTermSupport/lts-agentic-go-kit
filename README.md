@@ -15,8 +15,11 @@ resolve through the module proxy.
 Until `v1` a change to an exported identifier is a minor version. The packages, at the module
 root: `clock`, `duration`, `execx`, `fsx`, `ghlogin`, `gitx`, `hostvars`, `reexec`, `shellword`,
 `stdinread`, `sudo`, `systemd`, `term`, `testkit/...`, `ttyecho` and `ui` (with `ui/frame`, the
-shared title band, body and footer of a full-screen tool, `ui/pathinput` and `ui/esckey`). The
-plan that brought the code over is
+shared title band, body and footer of a full-screen tool, `ui/pathinput` and `ui/esckey`).
+`qakit/...` is the plumbing a repository's own QA commands share: `proc` (the one process seam,
+which ends a command's whole tree on a timeout), `emit`, `rootargs`, `rootpath`, `cmdmain` and
+`cmdmaintest` (a command's `main`, its flags and its tests), `qatrees` (the table of trees no gate
+opens) and `discovery` (which files git would publish, per language). The plan that brought the code over is
 [CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md](CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md).
 
 No history is carried over: the code arrived as one commit that names the fedora-desktop commit
