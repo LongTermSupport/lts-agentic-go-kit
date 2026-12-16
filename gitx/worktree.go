@@ -12,6 +12,8 @@ import (
 // branches a ref already holds, and taking a worktree away. Each reads git's answer strictly: a
 // listing it cannot read is an error, never a worktree taken for a clean, unlocked one. The removal
 // is never forced: a worktree with changes, or one locked, is refused with an error naming why.
+// The worktree verbs run after the checkout's own config has been checked, as every verb that can
+// start a program does.
 
 // Worktree is one entry of git worktree list.
 type Worktree struct {
@@ -51,7 +53,7 @@ const recordEnd = "\x00\x00"
 // Worktrees is every worktree of the repository holding dir, the main one first, as git worktree
 // list --porcelain reports them.
 func (g *Git) Worktrees(ctx context.Context, dir string) ([]Worktree, error) {
-	res, err := g.run(ctx, dir, "worktree", "list", "--porcelain", "-z")
+	res, err := g.checkedRun(ctx, dir, "worktree", "list", "--porcelain", "-z")
 	if err != nil {
 		return nil, err
 	}
@@ -173,6 +175,6 @@ func (g *Git) RemoveWorktree(ctx context.Context, dir, path string) error {
 	if dirty {
 		return fmt.Errorf("%w: %s", ErrWorktreeDirty, named)
 	}
-	_, err = g.run(ctx, dir, "worktree", "remove", named)
+	_, err = g.checkedRun(ctx, dir, "worktree", "remove", named)
 	return err
 }

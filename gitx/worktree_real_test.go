@@ -39,7 +39,7 @@ func TestRealWorktreesListsTheMainAndTheLinkedOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []Worktree{{Path: linkFree(t,s.checkout), Branch: "main"}, {Path: linkFree(t,s.linked), Branch: "topic"}}
+	want := []Worktree{{Path: linkFree(t, s.checkout), Branch: "main"}, {Path: linkFree(t, s.linked), Branch: "topic"}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %+v\nwant %+v", got, want)
 	}
@@ -49,7 +49,7 @@ func TestRealWorktreesListsTheMainAndTheLinkedOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want[1] = Worktree{Path: linkFree(t,s.linked), Detached: true, Locked: true, LockReason: "keep me"}
+	want[1] = Worktree{Path: linkFree(t, s.linked), Detached: true, Locked: true, LockReason: "keep me"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %+v\nwant %+v", got, want)
 	}

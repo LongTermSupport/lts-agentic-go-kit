@@ -32,7 +32,7 @@ var (
 )
 
 func TestWorktreesParsesEveryKindOfEntry(t *testing.T) {
-	f := &execx.Fake{}
+	f := probed()
 	f.On([]string{"git", "worktree", "list"}, worktreeListing(mainTree, topicTree, loneTree, bareTree, prunedTree))
 	got, err := gitx.New(f).Worktrees(context.Background(), dir)
 	if err != nil {
@@ -48,13 +48,13 @@ func TestWorktreesParsesEveryKindOfEntry(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %+v\nwant %+v", got, want)
 	}
-	if args := f.Calls()[0].Args; !slices.Equal(args, []string{"worktree", "list", "--porcelain", "-z"}) {
+	if args := last(f).Args; !slices.Equal(args, []string{"worktree", "list", "--porcelain", "-z"}) {
 		t.Fatalf("ran %v", args)
 	}
 }
 
 func TestWorktreesLockedWithNoReasonIsStillLocked(t *testing.T) {
-	f := &execx.Fake{}
+	f := probed()
 	f.On([]string{"git", "worktree", "list"}, worktreeListing([]string{"worktree /srv/w", "HEAD " + strings.Repeat("a", 40), "branch refs/heads/x", "locked"}))
 	got, err := gitx.New(f).Worktrees(context.Background(), dir)
 	if err != nil || len(got) != 1 || !got[0].Locked || got[0].LockReason != "" {
@@ -74,7 +74,7 @@ func TestWorktreesRefusesWhatItCannotRead(t *testing.T) {
 		"text git never ends with its NULs": {Stdout: []byte("worktree /srv/w")},
 		"no worktree at all":                {},
 	} {
-		f := &execx.Fake{}
+		f := probed()
 		f.On([]string{"git", "worktree", "list"}, listing)
 		if got, err := gitx.New(f).Worktrees(context.Background(), dir); err == nil {
 			t.Errorf("%s: got %+v, want an error", name, got)
@@ -83,7 +83,7 @@ func TestWorktreesRefusesWhatItCannotRead(t *testing.T) {
 }
 
 func TestWorktreesReportsGitsWords(t *testing.T) {
-	f := &execx.Fake{}
+	f := probed()
 	f.On([]string{"git", "worktree"}, gitFail("fatal: not a git repository"))
 	if _, err := gitx.New(f).Worktrees(context.Background(), dir); err == nil || !strings.Contains(err.Error(), "not a git repository") {
 		t.Fatalf("err %v", err)
