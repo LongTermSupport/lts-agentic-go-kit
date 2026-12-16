@@ -2,7 +2,8 @@
 // gates, the checked tools) goes through a Runner, so a test can substitute a fake and see the
 // argv. A timeout or an interrupt ends the command's whole tree, nested process groups and
 // sessions included. A QA module nested under a repository's own module imports this seam
-// rather than the repository's internal command runner.
+// rather than the repository's internal command runner. It is Linux-only: it finds a command's
+// descendants in /proc and lowers a background job's I/O priority with Linux's system calls.
 package proc
 
 import (

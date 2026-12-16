@@ -3,6 +3,7 @@ package proc
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -80,7 +81,7 @@ func waitGone(pids map[int]bool) {
 
 // running is whether pid is a process that has not ended. A zombie waits only to be reaped by its
 // parent, but "Z" is the state of the thread-group leader, which its other threads outlive while
-// they still hold its files, so only a zombie with no thread left has ended (project_zombie_exit).
+// they still hold its files, so only a zombie with no thread left has ended.
 func running(pid int) bool {
 	data, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/status")
 	if err != nil {
@@ -115,7 +116,7 @@ func descendants(root int) ([]int, error) {
 		if !info.Mode().IsRegular() {
 			continue
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			if !errors.Is(err, os.ErrNotExist) {
 				errs = append(errs, err)

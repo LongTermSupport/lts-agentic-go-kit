@@ -23,9 +23,10 @@ import (
 )
 
 // execOwners are the only packages that may start a process: every external command goes
-// through the runner of one of them so a fake sees it. The kit's is execx; the nested qa module
-// (a separate module, which cannot import the kit's packages) has its own seam, qa/internal/proc.
-var execOwners = []string{execxPkg, "qa/internal/proc"}
+// through the runner of one of them so a fake sees it. The kit's is execx; a repository's nested
+// qa module (a separate module, which cannot import its parent's internal packages) has its own
+// seam, qa/internal/proc, and the kit publishes that seam as qakit/proc for those modules to import.
+var execOwners = []string{execxPkg, "qa/internal/proc", "qakit/proc"}
 
 // execOwnerNames is the owners as a message says them.
 var execOwnerNames = strings.Join(execOwners, " or ")

@@ -148,7 +148,7 @@ func TestIsNotInstalledTellsAMissingProgramFromOneThatCannotStart(t *testing.T) 
 // gone is whether the process has ended as a whole: it has no /proc entry, or it is a zombie
 // that only waits to be reaped and whose every other thread is gone. The leader's Z in stat
 // alone is not that: a killed program's other threads can still be exiting, holding its files
-// (issue #182; the main module's internal/procend says the same).
+// (the kit's testkit/procend says the same).
 func gone(pid int) bool {
 	data, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
@@ -238,8 +238,8 @@ func TestOSKillsTheWholeProcessGroupOnTimeout(t *testing.T) {
 	t.Fatalf("the child %d outlived the timeout", pid)
 }
 
-// Issue 610: a command that itself starts a command in a group of its own (qa-lock starts go-qa
-// through this runner, so go-qa gets a new group) is not reached by a kill of the first group,
+// A command that itself starts a command in a group of its own (a lock wrapper that starts a gate
+// through this runner, so the gate gets a new group) is not reached by a kill of the first group,
 // and SIGKILL gives the command no chance to pass the kill on. The timeout ends the whole tree,
 // nested groups and sessions included, and Run returns only once they are gone.
 func TestOSTimeoutEndsACommandStartedInAGroupOrSessionOfItsOwn(t *testing.T) {

@@ -91,8 +91,8 @@ func parseArgs(args []string) (options, error) {
 		case arg == "-h" || arg == "--help":
 			opts.help = true
 		case arg == "--root":
-			if i+1 >= len(args) {
-				return opts, fmt.Errorf("%s needs a value", arg)
+			if i+1 >= len(args) || args[i+1] == "" || args[i+1][0] == '-' {
+				return opts, fmt.Errorf("%s needs a directory", arg)
 			}
 			i++
 			opts.root = args[i]
@@ -134,8 +134,15 @@ func ofKind(lang language) func(Finder, string) (bool, error) {
 }
 
 // FileUnder keeps the regular files under a directory (a prefix of the path, so it ends in a
-// slash; "" is the whole tree) that pass the test on their base name.
+// slash; "" is the whole tree) that pass the test on their base name. A directory without its
+// trailing slash would also match a sibling that starts with the same letters, so the list it
+// serves fails instead of widening.
 func FileUnder(dir string, name func(base string) bool) func(Finder, string) (bool, error) {
+	if dir != "" && !strings.HasSuffix(dir, "/") {
+		return func(Finder, string) (bool, error) {
+			return false, fmt.Errorf("FileUnder(%q): the directory needs a trailing slash", dir)
+		}
+	}
 	return func(f Finder, rel string) (bool, error) {
 		if !strings.HasPrefix(rel, dir) || !name(path.Base(rel)) {
 			return false, nil

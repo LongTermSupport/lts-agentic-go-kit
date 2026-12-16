@@ -1,6 +1,7 @@
 // Package cmdmain is what the QA commands' main packages share: refusing to run with a closed
 // stdout, and writing the machine report where qa-all and other users can read it. A command's
-// main stays thin; this is the part every one of them needs and none should copy.
+// main stays thin; this is the part every one of them needs and none should copy. It is
+// Linux-only: the closed-stdout test reads Linux's device number for /dev/null.
 package cmdmain
 
 import (

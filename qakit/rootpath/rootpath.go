@@ -51,7 +51,8 @@ func RootVia(eval Eval, cwd, root, scripts string) (string, error) {
 
 // Under turns a file a gate was named into a slash path under the root (which Root resolved);
 // one outside it is an error. An absolute path is resolved through symlinks the way the root
-// was, so a checkout reached by a link still holds it.
+// was, so a checkout reached by a link still holds it. A relative path is judged by its spelling
+// alone: one that passes through a symlink inside the tree is not followed.
 func Under(eval Eval, root, p string) (string, error) {
 	rel := p
 	if filepath.IsAbs(p) {

@@ -2,7 +2,10 @@
 // vendored and generated trees, and the fixtures of other linters. A gate that chooses its own
 // files reads the table through this package instead of carrying a second list, which would
 // drift from it. The table is a tab-separated file of `<list><TAB><dir>` rows, where the list is
-// shell or python; the repository says where it lives.
+// shell or python; the repository says where it lives. Those two lists are the vocabulary, and
+// each must have a row: the gates this serves read shell and Python, and a list with no row would
+// open trees that are not the repository's. A repository with no Python trees names one that
+// does not exist.
 package qatrees
 
 import (

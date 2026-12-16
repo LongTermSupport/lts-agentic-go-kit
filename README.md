@@ -19,7 +19,8 @@ shared title band, body and footer of a full-screen tool, `ui/pathinput` and `ui
 `qakit/...` is the plumbing a repository's own QA commands share: `proc` (the one process seam,
 which ends a command's whole tree on a timeout), `emit`, `rootargs`, `rootpath`, `cmdmain` and
 `cmdmaintest` (a command's `main`, its flags and its tests), `qatrees` (the table of trees no gate
-opens) and `discovery` (which files git would publish, per language). The plan that brought the code over is
+opens) and `discovery` (which files git would publish, per language). They are Linux-only, as
+`proc` and `cmdmain` say in their package docs. The plan that brought the code over is
 [CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md](CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md).
 
 No history is carried over: the code arrived as one commit that names the fedora-desktop commit

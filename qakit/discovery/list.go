@@ -137,7 +137,7 @@ func (f Finder) isOfKind(rel string, lang language) (bool, error) {
 
 // firstLine is the file's first line ("" for an empty file); the line need not end in a newline.
 func firstLine(full string) (string, error) {
-	file, err := os.Open(full)
+	file, err := os.Open(filepath.Clean(full))
 	if err != nil {
 		return "", err
 	}
