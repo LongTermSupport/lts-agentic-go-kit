@@ -79,7 +79,7 @@ func verifySums(ctx context.Context, runner execx.Runner, signers []byte, identi
 	case err == nil:
 		return nil
 	case execx.ExitedNonZero(err):
-		return fmt.Errorf("%w: %v", ErrBadSignature, err)
+		return fmt.Errorf("%w: %w", ErrBadSignature, err)
 	}
 	return fmt.Errorf("cannot run %s to verify the signature: %w", keygenProgram, err)
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
@@ -37,7 +38,7 @@ type State struct {
 
 // Status reads the state file at path. A file that is not there is ErrNotInstalled.
 func Status(path string) (State, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(filepath.Clean(path))
 	if fsx.Absent(err) {
 		return State{}, fmt.Errorf("%w: no state file at %s", ErrNotInstalled, path)
 	}
@@ -55,13 +56,13 @@ func Status(path string) (State, error) {
 	dec.DisallowUnknownFields()
 	var st State
 	if err := dec.Decode(&st); err != nil {
-		return State{}, fmt.Errorf("%w: %s: %v", ErrBadState, path, err)
+		return State{}, fmt.Errorf("%w: %s: %w", ErrBadState, path, err)
 	}
 	if dec.More() {
 		return State{}, fmt.Errorf("%w: %s has data after the record", ErrBadState, path)
 	}
 	if err := st.check(); err != nil {
-		return State{}, fmt.Errorf("%w: %s: %v", ErrBadState, path, err)
+		return State{}, fmt.Errorf("%w: %s: %w", ErrBadState, path, err)
 	}
 	return st, nil
 }

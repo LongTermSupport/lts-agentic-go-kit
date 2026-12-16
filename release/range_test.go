@@ -108,10 +108,10 @@ func TestContainsAgreesWithTheBounds(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for maj := uint64(0); maj < 3; maj++ {
-			for min := uint64(0); min < 4; min++ {
-				for pat := uint64(0); pat < 7; pat++ {
-					v := Version{maj, min, pat}
+		for major := uint64(0); major < 3; major++ {
+			for minor := uint64(0); minor < 4; minor++ {
+				for patch := uint64(0); patch < 7; patch++ {
+					v := Version{major, minor, patch}
 					want := Compare(v, r.lo) >= 0 && Compare(v, r.hi) < 0
 					if got := r.Contains(v); got != want {
 						t.Errorf("%s contains %v: %v, want %v", s, v, got, want)

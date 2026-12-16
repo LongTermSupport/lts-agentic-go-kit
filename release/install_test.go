@@ -28,7 +28,7 @@ func newKey(t *testing.T) key {
 	t.Helper()
 	priv := filepath.Join(t.TempDir(), "key")
 	run(t, execx.Cmd{Name: "ssh-keygen", Args: []string{"-q", "-t", "ed25519", "-N", "", "-C", "", "-f", priv}})
-	pub, err := os.ReadFile(priv + ".pub")
+	pub, err := os.ReadFile(filepath.Clean(priv + ".pub"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func (k key) sign(t *testing.T, namespace string, data []byte) []byte {
 		t.Fatal(err)
 	}
 	run(t, execx.Cmd{Name: "ssh-keygen", Args: []string{"-Y", "sign", "-f", k.priv, "-n", namespace, file}})
-	sig, err := os.ReadFile(file + ".sig")
+	sig, err := os.ReadFile(filepath.Clean(file + ".sig"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,13 +11,7 @@ import (
 	"testing"
 )
 
-func rel(tag string, assets ...string) Release {
-	r := Release{Tag: tag}
-	for _, a := range assets {
-		r.Assets = append(r.Assets, Asset{Name: a, URL: "https://dl.test/" + tag + "/" + a})
-	}
-	return r
-}
+func rel(tag string) Release { return Release{Tag: tag} }
 
 func mustRange(t *testing.T, s string) Range {
 	t.Helper()
