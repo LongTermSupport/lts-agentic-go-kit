@@ -93,6 +93,39 @@ func TestRealRemoveWorktreeRemovesACleanOne(t *testing.T) {
 	}
 }
 
+// git's own cleanliness check does not count ignored files, so they go with the directory; the
+// doc of RemoveWorktree says so, and this holds it.
+func TestRealRemoveWorktreeTakesIgnoredFilesWithIt(t *testing.T) {
+	s := newWorktreeScene(t)
+	exclude := filepath.Join(s.checkout, ".git", "info", "exclude")
+	if err := os.WriteFile(exclude, []byte("*.log\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.linked, "build.log"), []byte("output\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.g.RemoveWorktree(context.Background(), s.checkout, s.linked); err != nil {
+		t.Fatalf("an ignored file made the worktree refused: %v", err)
+	}
+	if _, err := os.Stat(s.linked); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the worktree is still there: %v", err)
+	}
+}
+
+// A worktree whose directory is gone cannot be looked at, so git's own words come back, not
+// ErrWorktreeUnknown: it is listed, and prune is the verb for it.
+func TestRealRemoveWorktreeOfAMissingDirectoryIsRefused(t *testing.T) {
+	s := newWorktreeScene(t)
+	gone := linkFree(t, s.linked)
+	if err := os.RemoveAll(gone); err != nil {
+		t.Fatal(err)
+	}
+	err := s.g.RemoveWorktree(context.Background(), s.checkout, gone)
+	if err == nil || errors.Is(err, ErrWorktreeUnknown) {
+		t.Fatalf("err %v", err)
+	}
+}
+
 func TestRealRemoveWorktreeRefusesDirtyLockedAndMain(t *testing.T) {
 	s := newWorktreeScene(t)
 	ctx := context.Background()

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -51,7 +52,8 @@ const branchPrefix = "refs/heads/"
 const recordEnd = "\x00\x00"
 
 // Worktrees is every worktree of the repository holding dir, the main one first, as git worktree
-// list --porcelain reports them.
+// list --porcelain reports them. It needs git 2.36 or newer, the first whose worktree list takes
+// -z; an older git refuses the flag with its own usage error.
 func (g *Git) Worktrees(ctx context.Context, dir string) ([]Worktree, error) {
 	res, err := g.checkedRun(ctx, dir, "worktree", "list", "--porcelain", "-z")
 	if err != nil {
@@ -141,7 +143,10 @@ func (g *Git) BranchesMergedInto(ctx context.Context, dir, ref string) ([]string
 // it) away from the repository holding dir. It never forces: the main worktree, a locked one and
 // one with any change, untracked files included, are refused with ErrWorktreeMain,
 // ErrWorktreeLocked and ErrWorktreeDirty, and git's own refusal (a submodule, say) is returned with
-// its words. The branch the worktree had checked out is left to the caller.
+// its words. Ignored files do not count as changes, as in git's own check, so they are deleted with
+// the directory (build output, a local env file). A worktree whose directory is already gone
+// cannot be looked at: git's error comes back, and git worktree prune is the verb for it. The
+// branch the worktree had checked out is left to the caller.
 func (g *Git) RemoveWorktree(ctx context.Context, dir, path string) error {
 	if !filepath.IsAbs(path) {
 		return fmt.Errorf("%w: %q is not an absolute path", ErrWorktreeUnknown, path)
@@ -154,12 +159,7 @@ func (g *Git) RemoveWorktree(ctx context.Context, dir, path string) error {
 	if err != nil {
 		return err
 	}
-	at := -1
-	for i, w := range all {
-		if w.Path == named {
-			at = i
-		}
-	}
+	at := slices.IndexFunc(all, func(w Worktree) bool { return w.Path == named })
 	switch {
 	case at < 0:
 		return fmt.Errorf("%w: git lists no worktree at %s", ErrWorktreeUnknown, named)
