@@ -368,6 +368,29 @@ func TestRollbackRefusesWhatIsOutsideTheRangeUnlistedOrUnsigned(t *testing.T) {
 	}
 }
 
+// The release list is not signed, so an older release made the newest listed must not slide in
+// as an ordinary install: going down is Rollback's explicit route.
+func TestInstallRefusesToGoDownAndChangesNothing(t *testing.T) {
+	w := newWorld(t, "v0.1.2", "v0.1.3")
+	if _, err := w.install(); err != nil {
+		t.Fatal(err)
+	}
+	stateBefore, err := os.ReadFile(w.state())
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.fake.Releases[repoName1] = w.fake.Releases[repoName1][:1]
+	if _, err := w.install(); !errors.Is(err, ErrDowngrade) || !strings.Contains(err.Error(), "v0.1.3") {
+		t.Fatalf("err %v", err)
+	}
+	if after, err := os.ReadFile(w.state()); err != nil || !bytes.Equal(after, stateBefore) || w.installed() != string(binaryOf("v0.1.3")) {
+		t.Fatalf("something changed: %s, %v, %q", after, err, w.installed())
+	}
+	if _, err := w.in.Rollback(context.Background(), w.spec, "v0.1.2", w.dest(), w.state()); err != nil {
+		t.Fatalf("rollback is the way down: %v", err)
+	}
+}
+
 func TestStatusReadsTheStateAndRefusesWhatIsNotOne(t *testing.T) {
 	dir := t.TempDir()
 	missing := filepath.Join(dir, "none.json")
@@ -378,6 +401,10 @@ func TestStatusReadsTheStateAndRefusesWhatIsNotOne(t *testing.T) {
 		"corrupt":       "{not json",
 		"unknown field": `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"x","installed_at_ms":1,"history":["v0.1.0"],"extra":1}`,
 		"trailing data": `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"x","installed_at_ms":1,"history":["v0.1.0"]} {}`,
+		"trailing brace": `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"` + strings.Repeat("a", 64) + `","installed_at_ms":1,"history":["v0.1.0"]}}`,
+		"trailing bracket": `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"` + strings.Repeat("a", 64) + `","installed_at_ms":1,"history":["v0.1.0"]}]`,
+		"no checksum":   `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"","installed_at_ms":1,"history":["v0.1.0"]}`,
+		"no time":       `{"repo":"o/r","range":"^0.1","version":"v0.1.0","asset_sha256":"` + strings.Repeat("a", 64) + `","installed_at_ms":0,"history":["v0.1.0"]}`,
 		"no version":    `{"repo":"o/r","range":"^0.1","version":"","asset_sha256":"x","installed_at_ms":1,"history":[]}`,
 		"not a release": `{"repo":"o/r","range":"^0.1","version":"main","asset_sha256":"x","installed_at_ms":1,"history":["main"]}`,
 	} {

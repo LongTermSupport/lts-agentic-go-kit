@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/fsx"
 )
@@ -21,6 +22,8 @@ var ErrBadState = errors.New("the state file is not one this package wrote")
 
 // ErrStateMismatch is a state file that records another repository.
 var ErrStateMismatch = errors.New("the state file records another repository")
+
+var sha256Hex = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // stateLimit is the most of a state file that is read.
 const stateLimit = 1 << 20
@@ -58,7 +61,7 @@ func Status(path string) (State, error) {
 	if err := dec.Decode(&st); err != nil {
 		return State{}, fmt.Errorf("%w: %s: %w", ErrBadState, path, err)
 	}
-	if dec.More() {
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return State{}, fmt.Errorf("%w: %s has data after the record", ErrBadState, path)
 	}
 	if err := st.check(); err != nil {
@@ -77,6 +80,12 @@ func (s State) check() error {
 	}
 	if _, err := ParseTag(s.Version); err != nil {
 		return err
+	}
+	if !sha256Hex.MatchString(s.AssetSHA256) {
+		return errors.New("the asset checksum is not 64 hex digits")
+	}
+	if s.InstalledAtMS <= 0 {
+		return errors.New("no install time")
 	}
 	if len(s.History) == 0 || s.History[len(s.History)-1] != s.Version {
 		return errors.New("the history does not end at the version")

@@ -135,7 +135,7 @@ func TestGitHubListsEveryPageAndSkipsDraftsAndPrereleases(t *testing.T) {
 	if len(got) != perPage+1 || got[len(got)-1].Tag != "v1.1.0" || got[0].Assets[0].Name != "sha256sums.txt" {
 		t.Fatalf("got %d releases, last %v", len(got), got[len(got)-1])
 	}
-	if len(fake.seen) != 2 || !strings.Contains(fake.seen[0], "auth=Bearer tok") || !strings.Contains(fake.seen[1], "page=2") {
+	if len(fake.seen) != 2 || !strings.HasSuffix(fake.seen[0], "auth=") || !strings.Contains(fake.seen[1], "page=2") {
 		t.Fatalf("requests %v", fake.seen)
 	}
 }
@@ -149,7 +149,7 @@ func TestGitHubRefusesWhatItCannotTrust(t *testing.T) {
 		}
 	}
 	fake := githubServer(t, nil, 0)
-	for _, repo := range []string{"", "o", "o/r/x", "../etc", "o/r?x=1", "o/ r", "/r"} {
+	for _, repo := range []string{"", "o", "a/..", "./r", "o/.","o/r/x", "../etc", "o/r?x=1", "o/ r", "/r"} {
 		if _, err := (&GitHub{APIBase: fake.srv.URL}).List(ctx, repo); !errors.Is(err, ErrBadRepo) {
 			t.Errorf("repo %q: err %v", repo, err)
 		}
@@ -177,6 +177,19 @@ func TestGitHubReadsABodyThatIsNotAListAsAnError(t *testing.T) {
 	}
 }
 
+func TestTheTokenGoesOverHTTPSToTheAPIHostAlone(t *testing.T) {
+	var auth string
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = r.Header.Get("Authorization")
+		writeText(t, w, "[]")
+	}))
+	t.Cleanup(srv.Close)
+	g := &GitHub{Client: srv.Client(), APIBase: srv.URL, Token: "tok"}
+	if _, err := g.List(context.Background(), "o/r"); err != nil || auth != "Bearer tok" {
+		t.Fatalf("auth %q, %v", auth, err)
+	}
+}
+
 func TestFetchBoundsTheBodyAndKeepsTheTokenToTheAPIHost(t *testing.T) {
 	fake := githubServer(t, nil, 0)
 	g := &GitHub{APIBase: fake.srv.URL, Token: "tok"}
@@ -197,8 +210,8 @@ func TestFetchBoundsTheBodyAndKeepsTheTokenToTheAPIHost(t *testing.T) {
 	if _, err := g.Fetch(context.Background(), other.URL+"/f", 10); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(fake.seen[0], "auth=Bearer tok") {
-		t.Fatalf("requests %v", fake.seen)
+	if !strings.HasSuffix(fake.seen[0], "auth=") {
+		t.Fatalf("the token went over plain http: %v", fake.seen)
 	}
 	for _, bad := range []string{"file:///etc/passwd", "ftp://x/y", "/relative", ""} {
 		if _, err := g.Fetch(context.Background(), bad, 10); err == nil {

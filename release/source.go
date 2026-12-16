@@ -117,8 +117,14 @@ const listBodyLimit = 16 << 20
 // repoName is an owner/name that cannot reach another API path.
 var repoName = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
 
+// repoValid is whether repo is an owner/name that cannot reach another API path: no segment
+// starts with a dot.
+func repoValid(repo string) bool {
+	return repoName.MatchString(repo) && !strings.HasPrefix(repo, ".") && !strings.Contains(repo, "/.")
+}
+
 // GitHub is a Source over the GitHub releases API of public repositories. Drafts and
-// pre-releases are not listed. Token, when set, is sent to the API host alone.
+// pre-releases are not listed. Token, when set, is sent to the API host alone, and only over https.
 type GitHub struct {
 	// Client is the HTTP client; nil is http.DefaultClient.
 	Client *http.Client
@@ -145,7 +151,7 @@ func (g *GitHub) base() string {
 
 // List is every release of repo, page by page. A page that is full and then the cap is an error.
 func (g *GitHub) List(ctx context.Context, repo string) ([]Release, error) {
-	if !repoName.MatchString(repo) || strings.Trim(repo, "./") == "" || strings.HasPrefix(repo, ".") || strings.Contains(repo, "/.") {
+	if !repoValid(repo) {
 		return nil, fmt.Errorf("%w: %q", ErrBadRepo, repo)
 	}
 	most := g.MaxPages
@@ -201,7 +207,7 @@ func (g *GitHub) get(ctx context.Context, rawURL string, limit int64) ([]byte, e
 	if err != nil {
 		return nil, err
 	}
-	if base, err := url.Parse(g.base()); err == nil && g.Token != "" && u.Host == base.Host {
+	if base, err := url.Parse(g.base()); err == nil && g.Token != "" && u.Scheme == "https" && u.Host == base.Host {
 		req.Header.Set("Authorization", "Bearer "+g.Token)
 	}
 	resp, err := g.client().Do(req)

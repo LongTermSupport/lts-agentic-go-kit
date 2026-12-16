@@ -17,7 +17,13 @@ import (
 // ErrOutOfRange is a rollback to a version the range does not allow.
 var ErrOutOfRange = errors.New("the version is outside the pinned range")
 
-// assetLimit is the most of one asset that is downloaded.
+// ErrDowngrade is an install whose newest release in the range is older than the one recorded.
+// The release list is not signed, so a deleted or re-tagged release could otherwise walk a
+// consumer down unseen; going down is Rollback, named.
+var ErrDowngrade = errors.New("the newest release in the range is older than the installed one")
+
+// assetLimit is the most of one asset that is downloaded. The asset is held in memory, so this
+// package suits command-line tools, not large archives.
 const assetLimit = 512 << 20
 
 // Spec is what a caller pins: which repository, which versions, which asset, and which keys.
@@ -53,7 +59,7 @@ type Installer struct {
 // check refuses a Spec that could install something unverified.
 func (s Spec) check() error {
 	switch {
-	case !repoName.MatchString(s.Repo):
+	case !repoValid(s.Repo):
 		return fmt.Errorf("%w: %q", ErrBadRepo, s.Repo)
 	case s.Range.text == "":
 		return fmt.Errorf("%w: the spec has no range", ErrBadRange)
@@ -70,8 +76,11 @@ func (s Spec) check() error {
 }
 
 // Install puts the newest release inside the range at dest, after the signed checksums vouch for
-// it, and records it in the state file at statePath. Any refusal leaves dest and the state as
-// they were.
+// it, and records it in the state file at statePath. Any refusal before dest is written leaves
+// dest and the state as they were; a state that cannot then be written is an error naming the
+// file already installed. A release older than the recorded one is ErrDowngrade. The signature
+// covers the checksums file, which binds a tag to its bytes only when the asset name carries the
+// version.
 func (in Installer) Install(ctx context.Context, spec Spec, dest, statePath string) (Installed, error) {
 	if err := spec.check(); err != nil {
 		return Installed{}, err
@@ -84,9 +93,18 @@ func (in Installer) Install(ctx context.Context, spec Spec, dest, statePath stri
 	if err != nil {
 		return Installed{}, err
 	}
-	chosen, _, err := Pick(releases, spec.Range)
+	chosen, picked, err := Pick(releases, spec.Range)
 	if err != nil {
 		return Installed{}, err
+	}
+	if prior.Version != "" {
+		have, err := ParseTag(prior.Version)
+		if err != nil {
+			return Installed{}, err
+		}
+		if Compare(picked, have) < 0 {
+			return Installed{}, fmt.Errorf("%w: %s is listed, %s is installed; Rollback goes down", ErrDowngrade, chosen.Tag, prior.Version)
+		}
 	}
 	return in.put(ctx, spec, chosen, prior, dest, statePath)
 }
