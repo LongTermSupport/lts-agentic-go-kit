@@ -1,0 +1,45 @@
+# Plan 00003: publish qa plumbing kit
+
+**Status**: In Progress
+**Created**: 2026-12-16
+**Owner**: dev
+**Priority**: Medium
+
+## Overview
+
+Two repositories each carry a frozen copy of the plumbing their QA commands share: the process
+seam, the writers and flag grammar, the root resolver, the command `main` helpers, the table of
+trees no gate opens, and the discovery of which files git would publish. This plan publishes one
+copy in this module under `qakit/`, so both repositories can delete theirs and import it.
+
+Where the two copies differ, the newer one wins, package by package; the choice is recorded in
+`subagent-reports/copy-chosen.md`. A list that belongs to one repository (its own tracked lists)
+is not published: the caller adds it through `discovery.Env.Extra`.
+
+## Goals
+
+- Public packages `qakit/{proc,emit,rootargs,rootpath,cmdmain,cmdmaintest,qatrees,discovery}`
+  with their tests, CI and Public safety green.
+- Reviewed by go-qa-ci's reviewer, then released as the next minor version.
+
+## Non-Goals
+
+- Packages that name one repository's own trees (the no-kill gate, the lxc-attach gate): they
+  stay with their repository, or follow later once their inputs are parameters.
+- Deleting the frozen copies: each repository does that after the tag.
+
+## Tasks
+
+### Phase 1: publish
+
+- [x] ✅ **Task 1.1**: compare the copies and port the newer one (see the report)
+- [ ] ⬜ **Task 1.2**: gate green, review, merge to main
+- [ ] ⬜ **Task 1.3**: tag the release and name it on the tracking issue
+
+## Success Criteria
+
+- [ ] the tag resolves through the module proxy and a consumer builds against it
+
+## Delivery & Milestones
+
+- first commit on `ci/qa-plumbing`: the eight packages

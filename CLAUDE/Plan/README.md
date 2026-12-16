@@ -11,6 +11,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Active Plans
 
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
+- [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
 
 ## Completed Plans
 
@@ -18,6 +19,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 2
-- **Active**: 1
+- **Total**: 3
+- **Active**: 2
 - **Completed**: 1
