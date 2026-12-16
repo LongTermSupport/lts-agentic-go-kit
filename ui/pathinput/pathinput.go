@@ -569,6 +569,15 @@ func (a *Asker) model(ctx context.Context, s Spec) Model {
 	return m
 }
 
+// windowSize is the size to give the program, when there is one: a height with no width is no
+// size, because Bubble Tea would take the height as the program's own.
+func (a *Asker) windowSize() (width, height int, ok bool) {
+	if a.Width > 0 {
+		return a.Width, a.Height, true
+	}
+	return 0, 0, false
+}
+
 // Ask runs the line until a path is given (ui.ErrCancelled for Esc, Ctrl+C or an interrupt).
 // A heading that names no place is ui.ErrNoHeading, and nothing is drawn.
 func (a *Asker) Ask(ctx context.Context, s Spec) (string, error) {
@@ -576,8 +585,8 @@ func (a *Asker) Ask(ctx context.Context, s Spec) (string, error) {
 		return "", err
 	}
 	opts := []tea.ProgramOption{tea.WithContext(ctx), tea.WithInput(a.In), tea.WithOutput(a.Out)}
-	if a.Width > 0 {
-		opts = append(opts, tea.WithWindowSize(a.Width, a.Height))
+	if w, h, ok := a.windowSize(); ok {
+		opts = append(opts, tea.WithWindowSize(w, h))
 	}
 	p := tea.NewProgram(a.model(ctx, s), opts...)
 	final, err := p.Run()
