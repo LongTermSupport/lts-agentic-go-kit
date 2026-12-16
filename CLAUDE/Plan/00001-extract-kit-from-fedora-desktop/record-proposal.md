@@ -6,25 +6,30 @@ record change, signed, for the owner.
 ## Evidence
 
 gosec (latest, run standalone with `-tests -include=G204,G302,G304,G306` over `execx`, `fsx`,
-`gitx`, `hostvars` and `testkit`) finds, on `main` plus this branch:
+`gitx`, `hostvars` and `testkit`) finds, on `main`:
 
-| Finding                        | Where                                                                    | Record entry covering it             |
-| ------------------------------ | ------------------------------------------------------------------------ | ------------------------------------ |
-| G204                           | `execx/start.go:43`, `session.go:41`, `foreground.go:49`, `execx.go:181` | `execx/*.go`                         |
-| nothing                        | `fsx/*_test.go`, `gitx/*_test.go`, `hostvars/hostvars_test.go`           | the G302, G304 and G306 test entries |
-| nothing (fixed on this branch) | `testkit/fifotest/fifotest.go:27,47`                                     | `testkit/fifotest/*.go` G304         |
+| Finding | Where                                                                    | Record entry covering it             |
+| ------- | ------------------------------------------------------------------------ | ------------------------------------ |
+| G204    | `execx/start.go:43`, `session.go:41`, `foreground.go:49`, `execx.go:181` | `execx/*.go`                         |
+| G304    | `testkit/fifotest/fifotest.go:27`, `:47`                                 | `testkit/fifotest/*.go` G304         |
+| nothing | `fsx/*_test.go`, `gitx/*_test.go`, `hostvars/hostvars_test.go`           | the G302, G304 and G306 test entries |
 
-The `fifotest` helper now opens the pipe through an `os.Root` of its directory, which gosec does
-not flag. The standalone gosec version may differ from the one go-qa pins: the gate in a clean clone
-is the proof once the entries are gone.
+The standalone gosec version may differ from the one go-qa pins, so the six test-file entries are
+stale by that measure only: the gate in a clean clone, run with them removed, is the proof.
+
+The two findings that remain are inherent, and the entries stay. `execx` starts processes from an
+argument vector, which is its purpose. `fifotest` opens a named pipe on purpose; opening it through an
+`os.Root`, the form gosec does not flag, is refused by the project's own `project_root_read_blocks`
+analyzer, because an open of a FIFO without `O_NONBLOCK` can wait for ever. Both rules are right, and
+the helper's job is the case between them.
 
 ## The change to commit, in one commit
 
-Remove these seven entries from `qa/record.toml`: G302 `hostvars/hostvars_test.go`, G304
-`hostvars/hostvars_test.go`, G304 `fsx/*_test.go`, G304 `gitx/*_test.go`, G304
-`testkit/fifotest/*.go`, G306 `gitx/*_test.go`, G306 `hostvars/hostvars_test.go`.
+Remove these six entries from `qa/record.toml`: G302 `hostvars/hostvars_test.go`, G304
+`hostvars/hostvars_test.go`, G304 `fsx/*_test.go`, G304 `gitx/*_test.go`, G306 `gitx/*_test.go`,
+G306 `hostvars/hostvars_test.go`.
 
-Keep G204 `execx/*.go`: starting a process from an argument vector is the package's purpose.
+Keep G204 `execx/*.go` and G304 `testkit/fifotest/*.go`.
 
 Add, once the owner has said yes (their word, quoted in the commit):
 
@@ -40,16 +45,15 @@ review_by = <14 days on for a Sonnet entry, 30 for an Opus entry>
 covers = "findings"
 ```
 
-`[ratchet]`: the record then holds two entries (`execx`, `qakit/proc`), down from eight. Set
-`high_water = 2` with the owner's reason, if the ratchet may be lowered; if it may only rise, leave
-it at 8 and the budget below is the only tightening.
+`[ratchet]`: the record then holds three entries (`execx`, `fifotest`, `qakit/proc`), down from
+eight. Set `high_water = 3` with the owner's reason, if the ratchet may be lowered; if it may only
+rise, leave it at 8 and the budgets below are the only tightening.
 
-Budgets in `qa/go-qa.toml` (also owner-held), to follow the shrink: `max_total = 2`,
-`max_per_rule = 2`, `max_policy` and both trust `max_count` to what remains (the `execx` entry is
-policy and Sonnet-authored; the new entry's tier follows the committing model).
+Budgets in `qa/go-qa.toml` (also owner-held), to follow the shrink: `max_total = 3`, `max_per_rule`
+at 2 (G204 twice), `max_policy` and both trust `max_count` to what remains; the tier of the new entry
+follows the committing model, and the carried-over ones are Sonnet-authored.
 
 ## Order
 
-Removing the entries before this branch lands makes the gate fail on `fifotest`. Land this branch
-first, then commit the record change. If the G204 entry waits for the owner, the seven removals
-need no one else's word beyond the coordinator's review.
+The six removals touch no code. If the G204 entry waits for the owner, the removals can go first, as
+a tightening the coordinator reviews alone.
