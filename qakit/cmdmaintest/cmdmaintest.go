@@ -65,7 +65,7 @@ func Child(t *testing.T, redirect string, run func() int) proc.Result {
 		t.Fatal(err)
 	}
 	res, err := proc.OS{}.Run(context.Background(), proc.Cmd{
-		Argv: []string{"bash", "-c", `exec "$0" -test.run='^` + t.Name() + `$' ` + redirect, self},
+		Argv: []string{"bash", "-c", `exec "$0" -test.run="^$1\$" ` + redirect, self, t.Name()},
 		Env:  []string{childEnv + "=" + t.Name()},
 	})
 	if err != nil {
@@ -91,7 +91,7 @@ func RefusesClosedStdout(t *testing.T, run func() int, wantCode int) {
 
 // WritesReportWithMode requires that write puts the report down with exactly this permission
 // under a umask that hides nothing, so a swap between the world-readable and the private writer
-// fails.
+// fails. The umask is the process's, so a test that calls this must not run in parallel.
 func WritesReportWithMode(t *testing.T, write func(path string, data []byte) error, want os.FileMode) {
 	t.Helper()
 	old := syscall.Umask(0)

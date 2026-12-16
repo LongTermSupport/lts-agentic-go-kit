@@ -63,8 +63,9 @@ func WriteReport(path string, data []byte) error {
 
 // ReplaceFile replaces the file at path whole with data at exactly mode (the umask does not
 // narrow it): a sibling made by os.CreateTemp (a random name, created exclusively) is written,
-// then renamed over path, so a reader sees the old file or the new one, never a part of either,
-// and two writers at once leave one whole file.
+// then synced and renamed over path, so a reader sees the old file or the new one, never a part
+// of either, and two writers at once leave one whole file. The rename is not itself synced to the
+// directory, so after a crash the old file may still be the one found.
 func ReplaceFile(path string, data []byte, mode os.FileMode) error {
 	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
@@ -76,6 +77,9 @@ func ReplaceFile(path string, data []byte, mode os.FileMode) error {
 	}
 	if err := f.Chmod(mode); err != nil {
 		return errors.Join(fmt.Errorf("chmod %s: %w", tmp, err), f.Close(), os.Remove(tmp))
+	}
+	if err := f.Sync(); err != nil {
+		return errors.Join(fmt.Errorf("sync %s: %w", tmp, err), f.Close(), os.Remove(tmp))
 	}
 	if err := f.Close(); err != nil {
 		return errors.Join(fmt.Errorf("close %s: %w", tmp, err), os.Remove(tmp))
