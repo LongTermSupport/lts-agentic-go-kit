@@ -4,6 +4,7 @@ package fifotest
 
 import (
 	"os"
+	"path/filepath"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -19,12 +20,17 @@ func Plant(tb testing.TB, path string) func() bool {
 	if err := syscall.Mkfifo(path, 0o600); err != nil {
 		tb.Fatalf("mkfifo %s: %v", path, err)
 	}
+	dir, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		tb.Fatalf("opening the directory of %s: %v", path, err)
+	}
+	name := filepath.Base(path)
 	var hit atomic.Bool
 	release := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
 		for {
-			w, err := os.OpenFile(path, os.O_WRONLY, 0)
+			w, err := dir.OpenFile(name, os.O_WRONLY, 0)
 			if err != nil {
 				done <- err
 				return
@@ -44,7 +50,7 @@ func Plant(tb testing.TB, path string) func() bool {
 	}()
 	tb.Cleanup(func() {
 		close(release)
-		r, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+		r, err := dir.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 		if err != nil {
 			tb.Errorf("releasing the writer of %s: %v", path, err)
 			return
@@ -54,6 +60,9 @@ func Plant(tb testing.TB, path string) func() bool {
 		}
 		if err := r.Close(); err != nil {
 			tb.Errorf("closing %s: %v", path, err)
+		}
+		if err := dir.Close(); err != nil {
+			tb.Errorf("closing the directory of %s: %v", path, err)
 		}
 	})
 	return hit.Load
