@@ -91,6 +91,23 @@ func TestDirty(t *testing.T) {
 	}
 }
 
+// A repository nested in the work tree is listed by git as a directory with a trailing slash;
+// the next add would stage it as a gitlink, so CommitAll refuses before staging.
+func TestCommitAllRefusesANestedRepository(t *testing.T) {
+	f := probed()
+	f.On([]string{"git", "ls-files", "--stage"}, execx.Result{})
+	f.On([]string{"git", "ls-files", "--others"}, execx.Result{Stdout: []byte("notes.txt\x00vendor/\x00")})
+	err := gitx.New(f).CommitAll(context.Background(), dir, "snapshot")
+	if !errors.Is(err, gitx.ErrRepositoryProgram) || !strings.Contains(err.Error(), "the repository vendor,") {
+		t.Fatalf("err %v", err)
+	}
+	for _, argv := range argvs(f) {
+		if argv[0] == "add" || argv[0] == "commit" {
+			t.Fatalf("ran %v", argv)
+		}
+	}
+}
+
 func TestDirtyReportsGitsWords(t *testing.T) {
 	f := probed()
 	f.On([]string{"git", "status"}, gitFail("fatal: not a git repository"))
@@ -108,6 +125,7 @@ func TestCommitAllStagesEverythingThenCommitsUnsigned(t *testing.T) {
 	want := [][]string{
 		configList[1:],
 		{"ls-files", "--stage", "-z"},
+		{"ls-files", "--others", "--exclude-standard", "-z"},
 		{"add", "--all"},
 		configList[1:],
 		{"commit", "--quiet", "--message", "snapshot"},
@@ -124,7 +142,7 @@ func TestCommitAllStopsWhenTheAddFails(t *testing.T) {
 	if err := gitx.New(f).CommitAll(context.Background(), dir, "snapshot"); err == nil {
 		t.Fatal("want an error")
 	}
-	if len(f.Calls()) != 3 {
+	if len(f.Calls()) != 4 {
 		t.Fatalf("ran on after the failed add: %v", argvs(f))
 	}
 }

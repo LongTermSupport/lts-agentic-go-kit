@@ -58,7 +58,8 @@ func (g *Git) SetLocalConfig(ctx context.Context, dir, key, value string) error 
 	return err
 }
 
-// Dirty reports whether dir's work tree has any change, untracked files included.
+// Dirty reports whether dir's work tree has any change, untracked files included. It stages
+// nothing, so a nested repository is only a change here; CommitAll is what refuses it.
 func (g *Git) Dirty(ctx context.Context, dir string) (bool, error) {
 	r, err := exactly(dir)
 	if err != nil {
@@ -73,7 +74,8 @@ func (g *Git) Dirty(ctx context.Context, dir string) (bool, error) {
 
 // CommitAll stages every change in dir and commits it with message. The commit is never signed:
 // a folder with no forge has no use for a signature, and a signing key that asks for a
-// passphrase would stop the commit.
+// passphrase would stop the commit. A submodule in the index, and a repository nested in the work
+// tree that git would stage as one, are each ErrRepositoryProgram before anything is staged.
 func (g *Git) CommitAll(ctx context.Context, dir, message string) error {
 	r, err := exactly(dir)
 	if err != nil {
@@ -86,6 +88,9 @@ func (g *Git) CommitAll(ctx context.Context, dir, message string) error {
 	if err := g.noGitlinks(ctx, r); err != nil {
 		return err
 	}
+	if err := g.noNestedRepositories(ctx, r); err != nil {
+		return err
+	}
 	if _, err := g.runCmd(ctx, command(r, t, "add", "--all")); err != nil {
 		return err
 	}
@@ -95,6 +100,26 @@ func (g *Git) CommitAll(ctx context.Context, dir, message string) error {
 
 // gitlinkMode is a submodule's mode in the index.
 const gitlinkMode = "160000 "
+
+// noNestedRepositories refuses a work tree that holds a repository of its own below the root that
+// the index does not hold yet. git lists such a directory in the untracked files with a trailing
+// slash (and the files of a plain folder one by one), and add --all would stage it as a gitlink:
+// that records another repository's commit id in this one, leaves an index noGitlinks then
+// refuses for good, and lets a later add by the user start the nested repository's programs.
+// What .gitignore leaves out is not listed, so it is not refused.
+func (g *Git) noNestedRepositories(ctx context.Context, r repo) error {
+	res, err := g.runIn(ctx, r, "ls-files", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return err
+	}
+	for entry := range strings.SplitSeq(string(res.Stdout), "\x00") {
+		if strings.HasSuffix(entry, "/") {
+			return fmt.Errorf("%w: %s holds the repository %s, and staging it would record it as a submodule; add it to .gitignore or commit there yourself",
+				ErrRepositoryProgram, r.dir, strings.TrimSuffix(entry, "/"))
+		}
+	}
+	return nil
+}
 
 // noGitlinks refuses a repository whose index holds a gitlink (a submodule). add refreshes each
 // gitlink by starting a child git in that submodule, which reads the submodule's own config (no
