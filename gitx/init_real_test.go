@@ -36,6 +36,33 @@ func TestRealInitRepoMakesARepositoryInAFolderWithNoGit(t *testing.T) {
 	}
 }
 
+// makeGitDir tolerates an existing directory and nothing else that is there: a link or a file
+// that appeared between the walk and the Mkdir is an error, never followed.
+func TestMakeGitDirMakesOrAcceptsADirectoryAndRefusesAnythingElse(t *testing.T) {
+	top := t.TempDir()
+	path := filepath.Join(top, ".git")
+	for i := range 2 {
+		if err := makeGitDir(path); err != nil {
+			t.Fatalf("round %d: %v", i, err)
+		}
+	}
+	for name, plant := range map[string]func(p string) error{
+		"link": func(p string) error { return os.Symlink(top, p) },
+		"file": func(p string) error { return os.WriteFile(p, nil, 0o600) },
+	} {
+		planted := filepath.Join(t.TempDir(), ".git")
+		if err := plant(planted); err != nil {
+			t.Fatal(err)
+		}
+		if err := makeGitDir(planted); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+	}
+	if err := makeGitDir(filepath.Join(top, "none", ".git")); err == nil {
+		t.Error("a missing parent: want an error")
+	}
+}
+
 // Making the git directory first must not open a way round the pin: a .git that is already a
 // link or a gitfile is refused, and what it names is left untouched.
 func TestRealInitRepoRefusesAGitThatIsALinkOrAGitfile(t *testing.T) {
