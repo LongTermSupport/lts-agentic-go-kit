@@ -81,12 +81,36 @@ func TestDirty(t *testing.T) {
 	}{{"", false}, {"?? notes.txt\n", true}} {
 		f := probed()
 		f.On([]string{"git", "status"}, execx.Result{Stdout: []byte(c.out)})
+		f.On([]string{"git", "ls-files"}, execx.Result{})
 		got, err := gitx.New(f).Dirty(context.Background(), dir)
 		if err != nil || got != c.want {
 			t.Fatalf("%q: got %v, %v", c.out, got, err)
 		}
-		if want := []string{"status", "--porcelain", "--untracked-files=all", "--ignore-submodules=dirty"}; !slices.Equal(last(f).Args, want) {
-			t.Fatalf("got %v", last(f).Args)
+		if want := []string{"status", "--porcelain", "--untracked-files=all", "--ignore-submodules=dirty"}; !slices.Equal(f.Calls()[len(f.Calls())-2].Args, want) {
+			t.Fatalf("got %v", argvs(f))
+		}
+	}
+}
+
+// A repository nested in the work tree is listed by git as a directory with a trailing slash; a
+// status that finds only it would call the folder dirty, and the next add would stage it.
+func TestDirtyAndCommitAllRefuseANestedRepository(t *testing.T) {
+	for name, run := range map[string]func(g *gitx.Git) error{
+		"Dirty":     func(g *gitx.Git) error { _, err := g.Dirty(context.Background(), dir); return err },
+		"CommitAll": func(g *gitx.Git) error { return g.CommitAll(context.Background(), dir, "snapshot") },
+	} {
+		f := probed()
+		f.On([]string{"git", "status"}, execx.Result{Stdout: []byte("?? vendor/\n")})
+		f.On([]string{"git", "ls-files", "--stage"}, execx.Result{})
+		f.On([]string{"git", "ls-files", "--others"}, execx.Result{Stdout: []byte("notes.txt\x00vendor/\x00")})
+		err := run(gitx.New(f))
+		if !errors.Is(err, gitx.ErrRepositoryProgram) || !strings.Contains(err.Error(), "the repository vendor,") {
+			t.Fatalf("%s: err %v", name, err)
+		}
+		for _, argv := range argvs(f) {
+			if argv[0] == "add" || argv[0] == "commit" {
+				t.Fatalf("%s ran %v", name, argv)
+			}
 		}
 	}
 }
@@ -108,6 +132,7 @@ func TestCommitAllStagesEverythingThenCommitsUnsigned(t *testing.T) {
 	want := [][]string{
 		configList[1:],
 		{"ls-files", "--stage", "-z"},
+		{"ls-files", "--others", "--exclude-standard", "-z"},
 		{"add", "--all"},
 		configList[1:],
 		{"commit", "--quiet", "--message", "snapshot"},
@@ -124,7 +149,7 @@ func TestCommitAllStopsWhenTheAddFails(t *testing.T) {
 	if err := gitx.New(f).CommitAll(context.Background(), dir, "snapshot"); err == nil {
 		t.Fatal("want an error")
 	}
-	if len(f.Calls()) != 3 {
+	if len(f.Calls()) != 4 {
 		t.Fatalf("ran on after the failed add: %v", argvs(f))
 	}
 }

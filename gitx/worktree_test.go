@@ -158,6 +158,7 @@ func removeFake(status string, worktrees ...[]string) *execx.Fake {
 	f := probed()
 	f.On([]string{"git", "worktree", "list"}, worktreeListing(worktrees...))
 	f.On([]string{"git", "status"}, execx.Result{Stdout: []byte(status)})
+	f.On([]string{"git", "ls-files"}, execx.Result{})
 	f.On([]string{"git", "worktree", "remove"}, execx.Result{})
 	return f
 }
@@ -240,6 +241,7 @@ func TestRemoveWorktreeReportsGitsRefusal(t *testing.T) {
 	f := probed()
 	f.On([]string{"git", "worktree", "list"}, worktreeListing(mainTree, topicTree))
 	f.On([]string{"git", "status"}, execx.Result{})
+	f.On([]string{"git", "ls-files"}, execx.Result{})
 	f.On([]string{"git", "worktree", "remove"}, gitFail("fatal: working trees containing submodules cannot be moved or removed"))
 	err := gitx.New(f).RemoveWorktree(context.Background(), dir, "/srv/wt-topic")
 	if err == nil || !strings.Contains(err.Error(), "submodules") {

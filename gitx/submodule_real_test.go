@@ -126,9 +126,10 @@ func TestRealGitRunsNoSubmoduleProgram(t *testing.T) {
 	}
 }
 
-// A repository nested in the work tree but not yet in the index is taken in as a gitlink by
-// add, which starts nothing in it; the next CommitAll is then refused.
-func TestRealCommitAllTakesInANestedRepositoryRunningNothing(t *testing.T) {
+// A repository nested in the work tree but not yet in the index is refused before add, which
+// would stage it as a gitlink (and leave an index every later CommitAll refuses): nothing is
+// staged, nothing runs in it, and the refusal is the same on the next call.
+func TestRealCommitAllRefusesANestedRepositoryRunningNothing(t *testing.T) {
 	g, checkout, ran := nestedScene(t)
 	ctx := context.Background()
 	for _, kv := range [][2]string{{"user.name", "t"}, {"user.email", "t@example.com"}} {
@@ -136,13 +137,15 @@ func TestRealCommitAllTakesInANestedRepositoryRunningNothing(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := g.CommitAll(ctx, checkout, "second"); err != nil {
-		t.Fatal(err)
+	for _, message := range []string{"second", "third"} {
+		if err := g.CommitAll(ctx, checkout, message); !errors.Is(err, ErrRepositoryProgram) {
+			t.Fatalf("CommitAll %s: %v", message, err)
+		}
+		if got := ranPrograms(t, ran); got != "" {
+			t.Fatalf("CommitAll ran %q", got)
+		}
 	}
-	if got := ranPrograms(t, ran); got != "" {
-		t.Fatalf("CommitAll ran %q", got)
-	}
-	if err := g.CommitAll(ctx, checkout, "third"); !errors.Is(err, ErrRepositoryProgram) {
-		t.Fatalf("second CommitAll: %v", err)
+	if staged := string(gitOut(t, checkout, "ls-files", "--stage")); strings.Contains(staged, "160000 ") {
+		t.Fatalf("a gitlink was staged: %q", staged)
 	}
 }
