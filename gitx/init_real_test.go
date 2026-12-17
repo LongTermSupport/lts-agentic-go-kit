@@ -40,8 +40,10 @@ func TestRealInitRepoMakesARepositoryInAFolderWithNoGit(t *testing.T) {
 // link or a gitfile is refused, and what it names is left untouched.
 func TestRealInitRepoRefusesAGitThatIsALinkOrAGitfile(t *testing.T) {
 	for name, plant := range map[string]func(dir, elsewhere string) error{
-		"link":    func(dir, elsewhere string) error { return os.Symlink(elsewhere, filepath.Join(dir, ".git")) },
-		"gitfile": func(dir, elsewhere string) error { return os.WriteFile(filepath.Join(dir, ".git"), []byte("gitdir: "+elsewhere+"\n"), 0o600) },
+		"link": func(dir, elsewhere string) error { return os.Symlink(elsewhere, filepath.Join(dir, ".git")) },
+		"gitfile": func(dir, elsewhere string) error {
+			return os.WriteFile(filepath.Join(dir, ".git"), []byte("gitdir: "+elsewhere+"\n"), 0o600)
+		},
 	} {
 		dir, elsewhere := t.TempDir(), t.TempDir()
 		if err := plant(dir, elsewhere); err != nil {
