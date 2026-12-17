@@ -2,15 +2,24 @@ package gitx
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
-// InitRepo makes dir a new repository whose first branch is branch.
+// InitRepo makes dir a new repository whose first branch is branch. The git directory is made
+// here, before git runs: git is pinned to it with a trailing "/." (see pinned), a path it cannot
+// create. Mkdir refuses an existing entry, so a .git that is already there is the one exactly
+// walked, never replaced.
 func (g *Git) InitRepo(ctx context.Context, dir, branch string) error {
 	r, err := exactly(dir)
 	if err != nil {
 		return err
+	}
+	if err := os.Mkdir(filepath.Join(r.dir, gitEntry), 0o750); err != nil && !errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("making the git directory of %s: %w", r.dir, err)
 	}
 	_, err = g.runIn(ctx, r, "init", "--quiet", "--initial-branch", branch)
 	return err
