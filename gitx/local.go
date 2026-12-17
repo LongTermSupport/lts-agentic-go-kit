@@ -58,8 +58,8 @@ func (g *Git) SetLocalConfig(ctx context.Context, dir, key, value string) error 
 	return err
 }
 
-// Dirty reports whether dir's work tree has any change, untracked files included. A repository
-// nested in the work tree that the index does not hold is ErrRepositoryProgram, as for CommitAll.
+// Dirty reports whether dir's work tree has any change, untracked files included. It stages
+// nothing, so a nested repository is only a change here; CommitAll is what refuses it.
 func (g *Git) Dirty(ctx context.Context, dir string) (bool, error) {
 	r, err := exactly(dir)
 	if err != nil {
@@ -67,9 +67,6 @@ func (g *Git) Dirty(ctx context.Context, dir string) (bool, error) {
 	}
 	res, err := g.checkedRunIn(ctx, r, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=dirty")
 	if err != nil {
-		return false, err
-	}
-	if err := g.noNestedRepositories(ctx, r); err != nil {
 		return false, err
 	}
 	return strings.TrimSpace(string(res.Stdout)) != "", nil

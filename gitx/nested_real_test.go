@@ -71,10 +71,37 @@ func TestRealCommitAllRefusesANestedRepositoryAndStagesNothing(t *testing.T) {
 	}
 }
 
-func TestRealDirtyRefusesANestedRepository(t *testing.T) {
+// Dirty stages nothing, so a nested repository is a reason for it to say "dirty" and not to fail.
+func TestRealDirtyCallsAFolderWithANestedRepositoryDirty(t *testing.T) {
 	dir := folderWithNested(t, "inner")
-	if _, err := New(execx.OS{}).Dirty(context.Background(), dir); !errors.Is(err, ErrRepositoryProgram) {
-		t.Fatalf("err %v", err)
+	if dirty, err := New(execx.OS{}).Dirty(context.Background(), dir); err != nil || !dirty {
+		t.Fatalf("dirty %v, err %v", dirty, err)
+	}
+}
+
+// A nested repository with no commit is not staged by git (add fails); one whose .git is a
+// gitfile is. CommitAll refuses both before add runs.
+func TestRealCommitAllRefusesANestedRepositoryWithNoCommitOrWithAGitfile(t *testing.T) {
+	for name, plant := range map[string]func(dir string){
+		"no commit": func(dir string) {
+			inner := filepath.Join(dir, "bare")
+			if err := os.MkdirAll(inner, 0o750); err != nil {
+				t.Fatal(err)
+			}
+			plainGit(t, inner, "init", "--quiet", "--initial-branch", "main")
+		},
+		"gitfile": func(dir string) {
+			plainGit(t, dir, "init", "--quiet", "--initial-branch", "main", "--separate-git-dir", filepath.Join(t.TempDir(), "elsewhere.git"), filepath.Join(dir, "linked"))
+		},
+	} {
+		dir := t.TempDir()
+		if err := New(execx.OS{}).InitRepo(context.Background(), dir, "main"); err != nil {
+			t.Fatal(err)
+		}
+		plant(dir)
+		if err := New(execx.OS{}).CommitAll(context.Background(), dir, "snapshot"); !errors.Is(err, ErrRepositoryProgram) {
+			t.Errorf("%s: err %v", name, err)
+		}
 	}
 }
 
