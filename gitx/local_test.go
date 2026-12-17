@@ -3,6 +3,8 @@ package gitx_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -23,20 +25,41 @@ func argvs(f *execx.Fake) [][]string {
 func TestInitRepoNamesTheBranchAndRunsInTheDirectory(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"git", "init"}, execx.Result{})
-	if err := gitx.New(f).InitRepo(context.Background(), dir, "main"); err != nil {
+	folder, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := gitx.New(f).InitRepo(context.Background(), folder, "main"); err != nil {
 		t.Fatal(err)
 	}
 	c := f.Calls()[0]
-	if !slices.Equal(c.Args, []string{"init", "--quiet", "--initial-branch", "main"}) || c.Dir != dir {
+	if !slices.Equal(c.Args, []string{"init", "--quiet", "--initial-branch", "main"}) || c.Dir != folder {
 		t.Fatalf("got %v in %q", c.Args, c.Dir)
+	}
+	if info, err := os.Stat(filepath.Join(folder, ".git")); err != nil || !info.IsDir() {
+		t.Fatalf("the git directory must exist before git runs: %v", err)
 	}
 }
 
 func TestInitRepoReportsGitsWords(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"git", "init"}, gitFail("fatal: cannot mkdir"))
-	if err := gitx.New(f).InitRepo(context.Background(), dir, "main"); err == nil {
+	if err := gitx.New(f).InitRepo(context.Background(), t.TempDir(), "main"); err == nil {
 		t.Fatal("want an error")
+	}
+}
+
+func TestInitRepoWithAFolderThatCannotHoldAGitDirectoryIsAnErrorBeforeGitRuns(t *testing.T) {
+	f := &execx.Fake{}
+	file := filepath.Join(t.TempDir(), "plain")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := gitx.New(f).InitRepo(context.Background(), filepath.Join(file, "sub"), "main"); err == nil {
+		t.Fatal("want an error")
+	}
+	if len(f.Calls()) != 0 {
+		t.Fatalf("git ran: %v", f.Calls())
 	}
 }
 

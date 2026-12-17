@@ -2,18 +2,50 @@ package gitx
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
-// InitRepo makes dir a new repository whose first branch is branch.
+// InitRepo makes dir a new repository whose first branch is branch. The git directory is made
+// here, before git runs: git is pinned to it with a trailing "/." (see pinned), a path it cannot
+// create. exactly refuses a .git that is a link or a gitfile; makeGitDir only makes the directory,
+// and accepts one that is already there. That narrows no window: the gap between the walk and git
+// stays the residual pinned names.
 func (g *Git) InitRepo(ctx context.Context, dir, branch string) error {
 	r, err := exactly(dir)
 	if err != nil {
 		return err
 	}
+	if err := makeGitDir(filepath.Join(r.dir, gitEntry)); err != nil {
+		return err
+	}
 	_, err = g.runIn(ctx, r, "init", "--quiet", "--initial-branch", branch)
 	return err
+}
+
+// makeGitDir makes the directory at path, or accepts one that is already there. Anything else at
+// path (a link, a file) is an error, so what appeared after exactly walked is never followed. The
+// mode is 0750, under the umask: group-write or world-readable would be flagged by gosec (G301),
+// and git's own 0755 for the top directory is not needed by any reader this module knows of.
+func makeGitDir(path string) error {
+	err := os.Mkdir(path, 0o750)
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, os.ErrExist) {
+		return err
+	}
+	info, statErr := os.Lstat(path)
+	if statErr != nil {
+		return statErr
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("%w: %s is not a directory", ErrRepositoryRedirect, path)
+	}
+	return nil
 }
 
 // SetLocalConfig sets key in dir's own repository config, so nothing global is needed or changed.
