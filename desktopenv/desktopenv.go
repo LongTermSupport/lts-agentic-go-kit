@@ -35,6 +35,7 @@ import (
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/shellword"
 )
 
 // unitOwn are the variables systemd sets for the one transient unit that read the environment.
@@ -68,7 +69,7 @@ func Read(ctx context.Context, r execx.Runner) ([]string, error) {
 		for _, p := range agentPrefixes {
 			if strings.HasPrefix(name, p) {
 				return nil, fmt.Errorf("%w: it holds %s, imported into it from an agent's shell; "+
-					"remove it with: systemctl --user unset-environment %s", ErrRefused, name, name)
+					"remove it with: systemctl --user unset-environment %s", ErrRefused, name, shellword.Quote(name))
 			}
 		}
 		if slices.Contains(unitOwn, name) {
