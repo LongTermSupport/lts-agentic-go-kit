@@ -2,6 +2,7 @@ package desktopenv
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -19,7 +20,7 @@ var sessionEnv = []string{
 	"WAYLAND_DISPLAY=wayland-0", "DISPLAY=:0", "QT_IM_MODULE=ibus", "QT_IM_MODULES=wayland;ibus", "XMODIFIERS=@im=ibus",
 	"XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=gnome", "DESKTOP_SESSION=gnome", "GDMSESSION=gnome",
 	"A_VALUE=has\nnewline and = sign",
-	"INVOCATION_ID=abc", "SYSTEMD_EXEC_PID=42", "MANAGERPID=7", "MEMORY_PRESSURE_WATCH=/sys/x", "MEMORY_PRESSURE_WRITE=AAA",
+	"INVOCATION_ID=abc", "SYSTEMD_EXEC_PID=42", "MANAGERPID=7", "JOURNAL_STREAM=8:1", "MEMORY_PRESSURE_WATCH=/sys/x", "MEMORY_PRESSURE_WRITE=AAA",
 }
 
 func answer(env []string) execx.Result {
@@ -48,7 +49,7 @@ func TestD1ReadIsTheUserManagersEnvironment(t *testing.T) {
 		}
 	}
 	for _, kv := range got {
-		for _, unitOwn := range []string{"INVOCATION_ID=", "SYSTEMD_EXEC_PID=", "MANAGERPID=", "MEMORY_PRESSURE_"} {
+		for _, unitOwn := range []string{"INVOCATION_ID=", "SYSTEMD_EXEC_PID=", "MANAGERPID=", "JOURNAL_STREAM=", "MEMORY_PRESSURE_"} {
 			if strings.HasPrefix(kv, unitOwn) {
 				t.Errorf("the probe unit's own %q was kept", kv)
 			}
@@ -103,12 +104,47 @@ func TestD3ARefusedEnvironmentNamesWhy(t *testing.T) {
 	}
 }
 
-// A refusal names variables and never their values.
+// A refusal names variables and never their values, and says how to remove an agent's variable.
 func TestAnAgentVariablesValueIsNeverInTheRefusal(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"systemd-run"}, answer(append(slices.Clone(sessionEnv), "CLAUDE_CODE_TOKEN=the-value")))
 	_, err := Read(context.Background(), f)
 	if err == nil || !strings.Contains(err.Error(), "CLAUDE_CODE_TOKEN") || strings.Contains(err.Error(), "the-value") {
 		t.Fatalf("got %v, want a refusal naming CLAUDE_CODE_TOKEN and not its value", err)
+	}
+	if want := "systemctl --user unset-environment CLAUDE_CODE_TOKEN"; !strings.Contains(err.Error(), want) {
+		t.Fatalf("got %v, want the remedy %q", err, want)
+	}
+}
+
+// An entry that is not NAME=value is refused by its place in the answer, never by its text, which
+// may be a secret; an empty answer and an empty name are refused too, each with its own cause.
+func TestAMalformedAnswerIsRefusedWithoutEchoingIt(t *testing.T) {
+	for name, c := range map[string]struct {
+		res  execx.Result
+		want string
+	}{
+		"no equals sign": {answer(append(slices.Clone(sessionEnv), "tokenvalue123")), "not NAME=value"},
+		"empty name":     {answer(append(slices.Clone(sessionEnv), "=tokenvalue123")), "not NAME=value"},
+		"empty answer":   {execx.Result{}, "is empty"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := &execx.Fake{}
+			f.On([]string{"systemd-run"}, c.res)
+			_, err := Read(context.Background(), f)
+			if !errors.Is(err, ErrRefused) || !strings.Contains(err.Error(), c.want) || strings.Contains(err.Error(), "tokenvalue123") {
+				t.Fatalf("got %v, want a refusal saying %q and not echoing the entry", err, c.want)
+			}
+		})
+	}
+}
+
+// A probe that cannot run judged nothing: it is the runner's error, not a refusal.
+func TestAProbeThatCannotRunIsNotARefusal(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"systemd-run"}, execx.Result{ExitCode: 1, Stderr: []byte("Failed to connect to bus")})
+	_, err := Read(context.Background(), f)
+	if err == nil || errors.Is(err, ErrRefused) {
+		t.Fatalf("got %v, want an error that is not ErrRefused", err)
 	}
 }

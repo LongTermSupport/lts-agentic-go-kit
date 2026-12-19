@@ -15,10 +15,16 @@
 //	   MEMORY_PRESSURE_*).
 //	D2 It holds nothing of the caller's environment: the caller hands it to a command with
 //	   execx.Cmd.CleanEnv set.
-//	D3 It is refused, naming why, when the probe fails, when an entry is not NAME=value, when
-//	   the manager holds no graphical session (DBUS_SESSION_BUS_ADDRESS, XDG_RUNTIME_DIR, and
-//	   WAYLAND_DISPLAY or DISPLAY), or when it holds an agent's variable (CLAUDE_CODE_*,
-//	   BASH_FUNC_*), which someone imported into it; a refusal names variables, never values.
+//	D3 It is refused (errors.Is ErrRefused), naming why, when the answer is empty, when an entry
+//	   is not NAME=value, when the manager holds no graphical session (DBUS_SESSION_BUS_ADDRESS,
+//	   XDG_RUNTIME_DIR, and WAYLAND_DISPLAY or DISPLAY), or when it holds an agent's variable
+//	   (CLAUDE_CODE_*) or an exported shell function (BASH_FUNC_*), which someone imported into
+//	   it; a refusal names variables, never values. A probe that cannot run is not a refusal,
+//	   nothing was judged: Read returns the runner's own error.
+//
+// Read needs the caller to reach the user manager itself (systemd-run --user wants the caller's
+// XDG_RUNTIME_DIR and session bus), so it fails from cron or any stripped environment. The slice
+// it returns holds every value of the manager, secrets included: callers must not log it.
 package desktopenv
 
 import (
@@ -34,7 +40,8 @@ import (
 // unitOwn are the variables systemd sets for the one transient unit that read the environment.
 var unitOwn = []string{"INVOCATION_ID", "SYSTEMD_EXEC_PID", "MANAGERPID", "JOURNAL_STREAM", "MEMORY_PRESSURE_WATCH", "MEMORY_PRESSURE_WRITE"}
 
-// agentPrefixes are the names of an agent's session that must never reach a desktop application.
+// agentPrefixes are the names that must never reach a desktop application: an agent's session
+// variables, and exported shell functions (BASH_FUNC_), a hazard in any manager environment.
 var agentPrefixes = []string{"CLAUDE_CODE_", "BASH_FUNC_"}
 
 // ErrRefused is an environment Read will not hand an application.
@@ -48,6 +55,9 @@ func Read(ctx context.Context, r execx.Runner) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the user manager's environment (systemd-run --user -- printenv): %w", err)
 	}
+	if len(res.Stdout) == 0 {
+		return nil, fmt.Errorf("%w: its answer is empty", ErrRefused)
+	}
 	var env []string
 	names := map[string]bool{}
 	for i, kv := range strings.Split(strings.TrimSuffix(string(res.Stdout), "\x00"), "\x00") {
@@ -57,8 +67,8 @@ func Read(ctx context.Context, r execx.Runner) ([]string, error) {
 		}
 		for _, p := range agentPrefixes {
 			if strings.HasPrefix(name, p) {
-				return nil, fmt.Errorf("%w: it holds %s, an agent's variable imported into it from an agent's shell; "+
-					"a new desktop login starts the manager clean", ErrRefused, name)
+				return nil, fmt.Errorf("%w: it holds %s, imported into it from an agent's shell; "+
+					"remove it with: systemctl --user unset-environment %s", ErrRefused, name, name)
 			}
 		}
 		if slices.Contains(unitOwn, name) {
