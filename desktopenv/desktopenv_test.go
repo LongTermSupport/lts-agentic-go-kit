@@ -122,7 +122,7 @@ func TestTheRemedyQuotesTheVariableName(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"systemd-run"}, answer(append(slices.Clone(sessionEnv), "BASH_FUNC_x;y=() { :; }")))
 	_, err := Read(context.Background(), f)
-	if want := "unset-environment 'BASH_FUNC_x;y'";err == nil || !strings.Contains(err.Error(), want) {
+	if want := "unset-environment 'BASH_FUNC_x;y'"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("got %v, want the remedy %q", err, want)
 	}
 }
