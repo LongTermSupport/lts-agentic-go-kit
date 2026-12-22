@@ -17,7 +17,7 @@ On the machine that holds the go-kit checkout, in that checkout's directory
 ## (b) The command
 
 ```bash
-git fetch origin && git switch ci/record-review && git apply CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/qa-record-change.patch && git add qa/record.toml qa/go-qa.toml && git commit -S -m "Review the eight record exceptions: remove seven, renew execx G204 for 14 days" -m "Decided by the repository owner on 2026-12-22."
+git fetch origin && git switch ci/record-review && git apply CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/qa-record-change.patch && git add qa/record.toml qa/go-qa.toml && git commit -S -m "Review the eight record exceptions: remove seven, renew execx G204 for 14 days" -m "Decided by the repository owner on 2026-12-22." && git push origin ci/record-review
 ```
 
 Then tell the coordinator the commit is on `ci/record-review`; the agents run the gate on it and
