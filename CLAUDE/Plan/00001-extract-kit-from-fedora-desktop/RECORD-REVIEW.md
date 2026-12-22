@@ -73,6 +73,50 @@ call the code no longer makes and can be removed once a gate run confirms it.
   (`hostvars/hostvars_test.go:161`), a method on an `*os.Root`.
 - Recommendation: remove, after a gate run without it.
 
+## The two that stay true: can the code be fixed instead of the entry renewed?
+
+The owner's rule is to fix a finding rather than add or renew an exception. Nothing below was
+tried by running the gate; it is read from the code. Nothing is edited.
+
+### `gosec::G304`, `testkit/fifotest/*.go`: fixable, small, not breaking
+
+- The two flagged calls are `os.OpenFile(path, ...)` at `fifotest.go:27` (the writer goroutine)
+  and `:47` (the release in the cleanup). `syscall.Mkfifo` at `:19` is not a G304 shape.
+- Fix: keep `Plant(tb, path)` as it is, so no exported signature changes. Open
+  `os.OpenRoot(filepath.Dir(path))` once at the top, close it in the cleanup, and open the pipe
+  with `root.OpenFile(filepath.Base(path), ...)` at both sites. About ten changed lines in one
+  file; `fifotest_test.go` already uses `os.OpenRoot` the same way. The pipe is opened through a
+  root fixed at the planting directory, which is the hazard G304 names.
+- No caller of `Plant` exists in this repository (the other repositories that import it are
+  not visible from here), so the signature staying put is what keeps them working.
+- Unknown, to be settled by the first gate run: whether gosec's G304 also flags `os.OpenRoot`
+  with a variable directory. The `fsx` tests (entry 4) open the same way, so one gate run without
+  entries 4 and 6 answers both. If it does flag it, entry 6 is not fixable this way and the
+  honest next step is to say so, not to renew in silence.
+- Recommendation: fix, do not renew.
+
+### `gosec::G204`, `execx/*.go`: not fixable without changing what the package is
+
+- The four flagged calls are `exec.Command` and `exec.CommandContext` on `c.Name` and `c.Args...`
+  (`execx/execx.go:181`, `execx/foreground.go:49`, `execx/session.go:41`, `execx/start.go:43`).
+  `Cmd{Name, Args}` is the package's public input; about 890 lines in this repository's other
+  packages refer to `execx`, and the consumer repositories pass their own programs through it.
+- A fixed argument list does not fit: the program and arguments are the caller's, by design.
+- An allow-listed command table does not fit either: the set of programs is open (git, systemd,
+  docker, shells a consumer names), and a table would turn the package into one that runs a
+  fixed set, which is a different package and a breaking change for every consumer.
+- Validating `Name` (no NUL, not empty, resolved path) does not clear the rule: G204 flags a
+  non-constant argument whatever is checked before it, so validation shortens nothing.
+- Moving the spawn to `os.StartProcess` or `syscall.ForkExec` would, if the rule does not list
+  them, make the finding disappear without removing the hazard, and drop what `exec.Cmd` gives
+  (waiting, pipes, context cancel, process groups) that the package re-implements today. That is
+  evading the rule, not fixing the class, so it is not offered as a fix.
+- What already limits the hazard: an argument vector only, never a shell; `Cmd.check`,
+  `checkSecrets` and `refuseFeed` run before every start (`execx/execx.go:85`, `start.go:40`,
+  `foreground.go:46`).
+- Recommendation: renew, and say why it is the one that cannot be fixed: the exception is the
+  package's purpose, scoped to its four files, and it goes only if the package does.
+
 ## Follow-on if the six go
 
 `qa/record.toml` carries `[ratchet] high_water = 8` and `qa/go-qa.toml` carries the per-rule,
