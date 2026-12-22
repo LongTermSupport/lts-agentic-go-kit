@@ -17,8 +17,8 @@ import (
 const pollInterval = time.Millisecond
 
 // Plant makes a named pipe at path and returns a probe that says whether anything opened it
-// for reading during the test. A goroutine waits in the open of the write end and closes it as
-// soon as a reader arrives, then waits for the next, so code that opens the pipe, however many
+// for reading during the test. A goroutine opens the write end as soon as a reader has the pipe
+// open and closes it again, then waits for the next, so code that opens the pipe, however many
 // times, reads end of file at once: a regression fails the test's assertions instead of blocking
 // for ever. The cleanup releases the goroutine.
 func Plant(tb testing.TB, path string) func() bool {
@@ -34,43 +34,13 @@ func Plant(tb testing.TB, path string) func() bool {
 	var hit atomic.Bool
 	release := make(chan struct{})
 	done := make(chan error, 1)
-	go func() {
-		for {
-			w, err := root.OpenFile(name, os.O_WRONLY|syscall.O_NONBLOCK, 0)
-			if errors.Is(err, syscall.ENXIO) {
-				select {
-				case <-release:
-					done <- nil
-					return
-				case <-time.After(pollInterval):
-					continue
-				}
-			}
-			if err != nil {
-				done <- err
-				return
-			}
-			select {
-			case <-release:
-				done <- w.Close()
-				return
-			default:
-				hit.Store(true)
-			}
-			if err := w.Close(); err != nil {
-				done <- err
-				return
-			}
-		}
-	}()
+	go func() { done <- serve(root, name, release, &hit) }()
 	tb.Cleanup(func() {
 		close(release)
 		r, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 		if err != nil {
 			tb.Errorf("releasing the writer of %s: %v", path, err)
-			if err := root.Close(); err != nil {
-				tb.Errorf("closing the directory of %s: %v", path, err)
-			}
+			closeRoot(tb, root, path)
 			return
 		}
 		if err := <-done; err != nil {
@@ -79,9 +49,42 @@ func Plant(tb testing.TB, path string) func() bool {
 		if err := r.Close(); err != nil {
 			tb.Errorf("closing %s: %v", path, err)
 		}
-		if err := root.Close(); err != nil {
-			tb.Errorf("closing the directory of %s: %v", path, err)
-		}
+		closeRoot(tb, root, path)
 	})
 	return hit.Load
+}
+
+// serve opens and closes the write end of the pipe each time a reader has it open, noting the
+// visit in hit, until release is closed.
+func serve(root *os.Root, name string, release <-chan struct{}, hit *atomic.Bool) error {
+	for {
+		w, err := root.OpenFile(name, os.O_WRONLY|syscall.O_NONBLOCK, 0)
+		if errors.Is(err, syscall.ENXIO) {
+			select {
+			case <-release:
+				return nil
+			case <-time.After(pollInterval):
+				continue
+			}
+		}
+		if err != nil {
+			return err
+		}
+		select {
+		case <-release:
+			return w.Close()
+		default:
+			hit.Store(true)
+		}
+		if err := w.Close(); err != nil {
+			return err
+		}
+	}
+}
+
+func closeRoot(tb testing.TB, root *os.Root, path string) {
+	tb.Helper()
+	if err := root.Close(); err != nil {
+		tb.Errorf("closing the directory of %s: %v", path, err)
+	}
 }
