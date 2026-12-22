@@ -20,7 +20,9 @@ const pollInterval = time.Millisecond
 // for reading during the test. A goroutine opens the write end as soon as a reader has the pipe
 // open and closes it again, then waits for the next, so code that opens the pipe, however many
 // times, reads end of file at once: a regression fails the test's assertions instead of blocking
-// for ever. The cleanup releases the goroutine.
+// for ever. The cleanup releases the goroutine. The goroutine looks every millisecond, so code
+// that opens the pipe without blocking and closes it again inside that interval can go unseen;
+// an open that blocks is always seen.
 func Plant(tb testing.TB, path string) func() bool {
 	tb.Helper()
 	if err := syscall.Mkfifo(path, 0o600); err != nil {
