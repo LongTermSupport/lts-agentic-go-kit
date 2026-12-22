@@ -3,12 +3,18 @@
 package fifotest
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"time"
 )
+
+// pollInterval is how often the writer retries while no reader has the pipe open: a write-end
+// open that does not wait (O_NONBLOCK) fails with ENXIO until one has.
+const pollInterval = time.Millisecond
 
 // Plant makes a named pipe at path and returns a probe that says whether anything opened it
 // for reading during the test. A goroutine waits in the open of the write end and closes it as
@@ -30,7 +36,16 @@ func Plant(tb testing.TB, path string) func() bool {
 	done := make(chan error, 1)
 	go func() {
 		for {
-			w, err := root.OpenFile(name, os.O_WRONLY, 0)
+			w, err := root.OpenFile(name, os.O_WRONLY|syscall.O_NONBLOCK, 0)
+			if errors.Is(err, syscall.ENXIO) {
+				select {
+				case <-release:
+					done <- nil
+					return
+				case <-time.After(pollInterval):
+					continue
+				}
+			}
 			if err != nil {
 				done <- err
 				return
