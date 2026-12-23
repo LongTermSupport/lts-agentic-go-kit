@@ -232,8 +232,10 @@ handlers:
       enabled: true  # the owner-signed record and the licence are read-only for agents
       priority: 18
       options:
-        paths:              # The owner signs the record's ratchet; the licence is the owner's
-          - "qa/record.toml"
+        # LIFT FOR ONE CHANGE (the owner's order Q183): qa/record.toml is off this list only so the
+        # review of the eight record exceptions can land as an ordinary signed merge. The restore
+        # branch (ci/guard-restore) puts the line back the moment that merge is on main.
+        paths:              # The licence is the owner's
           - "LICENSE"
 
     ask_user_question_blocker: # Blocks AskUserQuestion so Claude works autonomously (for unattended workflows)
