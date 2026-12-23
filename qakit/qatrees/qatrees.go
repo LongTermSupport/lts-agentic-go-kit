@@ -143,11 +143,14 @@ func isPython(fsys fs.FS, rel string) (bool, error) {
 }
 
 // envOptionArgs are the env options that take the next word as their argument.
-var envOptionArgs = []string{"-u", "--unset", "-C", "--chdir", "-P"}
+var envOptionArgs = []string{"-u", "--unset", "-C", "--chdir", "-P", "-a", "--argv0"}
 
 // shebangProgram is the program a shebang's words run: the first word, or, behind env, the first
 // word that is not an env option, an option's argument or a NAME=value assignment (so
-// "env -S python3 -u" and "env -u HOME python3" both run python3). "" is none.
+// "env -S python3 -u" and "env -u HOME python3" both run python3). "" is none. A group of short
+// options that ends in one taking an argument ("-iu HOME") is not followed, and neither is
+// "--split-string=...", whose program is inside the one word; "-Spython3" is, as the one attached
+// form whose program is the rest of the word.
 func shebangProgram(fields []string) string {
 	if len(fields) == 0 {
 		return ""
@@ -160,6 +163,8 @@ func shebangProgram(fields []string) string {
 		switch {
 		case slices.Contains(envOptionArgs, word):
 			i++
+		case strings.HasPrefix(word, "-S") && len(word) > len("-S"):
+			return word[len("-S"):]
 		case strings.HasPrefix(word, "-"), strings.Contains(word, "="):
 		default:
 			return word
