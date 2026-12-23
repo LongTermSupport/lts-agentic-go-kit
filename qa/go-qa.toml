@@ -24,15 +24,14 @@ mutants = false
 
 # The project record (go-qa-ci docs/record.md): every exception to a defence, decided by the
 # owner. A role, not a person, signs: whoever owns this repository signs as repository-owner.
-# The per-rule and policy budgets and the low- and medium-tier counts cover the gosec exceptions
-# carried over from the code's previous home (the policy cap may not exceed the per-rule cap, and a
-# lower tier may not be looser than the one above it, so the medium count rises with the low one);
-# they are lowered as issue 6 removes the exceptions.
+# The per-rule and policy budgets and the low- and medium-tier counts cover the one gosec exception
+# left of those carried over from the code's previous home (the policy cap may not exceed the
+# per-rule cap, and a lower tier may not be looser than the one above it).
 [record]
 deciders = ["repository-owner"]
-max_total = 10
-max_per_rule = 5
-max_policy = 5
+max_total = 1
+max_per_rule = 1
+max_policy = 1
 history_base = "origin/main"
 
 # A model the record does not map is rejected, so the models that may write an entry are listed.
@@ -42,10 +41,10 @@ claude-opus = "medium"
 claude-sonnet = "low"
 
 [record.trust.low]
-max_count = 8
+max_count = 1
 
 [record.trust.medium]
-max_count = 8
+max_count = 1
 
 # The floor every package of this module meets: untested code landing fails the gate. Raise it as
 # coverage rises; never lower it to let a change in.
