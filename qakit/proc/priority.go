@@ -5,6 +5,8 @@ import (
 	"os"
 	"runtime"
 	"syscall"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
 // FullPriorityEnv set to 1 keeps a QA run at the priority it was started with (a machine with
@@ -49,12 +51,21 @@ func OSPriority() Priority {
 	return Priority{
 		Current:    currentPriority,
 		Lower:      lowerPriority,
-		Exec:       syscall.Exec,
+		Exec:       execSelf,
 		Executable: os.Executable,
 		Args:       os.Args,
 		Environ:    os.Environ(),
 		Getenv:     os.Getenv,
 	}
+}
+
+// execSelf replaces this process with the program at path, through execx, in exactly the
+// environment given.
+func execSelf(path string, argv, environ []string) error {
+	if len(argv) == 0 {
+		return fmt.Errorf("cannot re-execute %s: no argv", path)
+	}
+	return execx.OS{}.Exec(execx.Cmd{Name: path, Args: argv[1:], Env: environ, CleanEnv: true})
 }
 
 // Ensure makes the run low priority, unless QA_FULL_PRIORITY=1 or it already is. When it
