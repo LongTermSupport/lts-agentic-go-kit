@@ -67,6 +67,13 @@ type Cmd struct {
 	// CleanEnv makes Env and Secrets the child's whole environment: nothing of the parent's is inherited,
 	// an empty Env is an empty environment, and Unset beside it is refused.
 	CleanEnv bool
+	// KillTree runs the child in a process group of its own and, when the context ends, kills
+	// the child and everything it started, in whatever group or session each is (Interrupt is
+	// not used). When the child ends on its own but a process it started still holds its output
+	// past the grace period, that group is killed, the output written so far is kept and
+	// Result.Leftover is set instead of an error. It is refused beside NewSession, which has
+	// its own way of ending its children.
+	KillTree bool
 }
 
 // Line is the argv as one space-joined string, for logs and test matching.
@@ -92,16 +99,19 @@ func (c Cmd) check() error {
 	if c.Credential != nil && c.UserNamespace {
 		return fmt.Errorf("%w: %s has a credential and a user namespace", ErrBadCmd, c.Name)
 	}
+	if c.KillTree && c.NewSession {
+		return fmt.Errorf("%w: %s has KillTree and NewSession", ErrBadCmd, c.Name)
+	}
 	return nil
 }
 
 // sysProcAttr is the child's start attributes: a session of its own, the credential, the
 // namespaces, or nil.
 func (c Cmd) sysProcAttr(setsid bool) *syscall.SysProcAttr {
-	if !setsid && c.Credential == nil && !c.UserNamespace {
+	if !setsid && !c.KillTree && c.Credential == nil && !c.UserNamespace {
 		return nil
 	}
-	attr := &syscall.SysProcAttr{Setsid: setsid, Credential: c.Credential}
+	attr := &syscall.SysProcAttr{Setsid: setsid, Setpgid: c.KillTree, Credential: c.Credential}
 	if c.UserNamespace {
 		attr.Cloneflags = syscall.CLONE_NEWUSER | syscall.CLONE_NEWNS
 		attr.UidMappings = []syscall.SysProcIDMap{{ContainerID: 0, HostID: os.Getuid(), Size: 1}}
@@ -115,6 +125,10 @@ type Result struct {
 	Stdout   []byte
 	Stderr   []byte
 	ExitCode int
+	// Leftover is that a KillTree command ended on its own but a process it started kept its
+	// output open past the grace period; that group has been killed. A caller treats it as a
+	// failure of the command.
+	Leftover bool
 }
 
 // ExitError is a command that ran and exited non-zero, or was ended by a signal (Signal set,
@@ -185,6 +199,9 @@ func (o OS) Run(ctx context.Context, c Cmd) (Result, error) {
 		interrupt = c.Interrupt
 	}
 	cmd.Cancel = func() error { return cmd.Process.Signal(interrupt) }
+	if c.KillTree {
+		cmd.Cancel = func() error { return reapTree(cmd.Process.Pid) }
+	}
 	cmd.WaitDelay = DefaultGrace
 	if o.Grace > 0 {
 		cmd.WaitDelay = o.Grace
@@ -211,6 +228,13 @@ func (o OS) Run(ctx context.Context, c Cmd) (Result, error) {
 			e.Signal = status.Signal()
 		}
 		return res, e
+	case c.KillTree && errors.Is(err, exec.ErrWaitDelay) && ctx.Err() == nil:
+		// The command ended; a child of its group still holds the pipe. Keep what was written.
+		res.Leftover = true
+		if killErr := signalPid(-cmd.Process.Pid, syscall.SIGKILL); killErr != nil {
+			return res, fmt.Errorf("run %s: cannot end its leftover child: %w", c.Name, killErr)
+		}
+		return res, nil
 	case errors.Is(err, exec.ErrWaitDelay):
 		// The command ended but a child still held its pipe: what it wrote is complete, so
 		// the Result is returned with the error.
