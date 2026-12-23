@@ -41,11 +41,12 @@ and ccy's exported `Excluded`.
     fedora-desktop's copy keeps it unexported and has no outside caller. No change of meaning.
   - **Behaviour change:** the published shebang reader looks past `env`'s options, option
     arguments and `NAME=value` words. The consumers' copies take the word after `env` as the
-    program, so `#!/usr/bin/env -S python3 -I` was judged not Python and now is. Checked on both
-    default branches: ccy has no such first line; fedora-desktop has 91 first lines of the form
-    `env -S ...`, 90 of them `env -S bash -c '...'` (program `bash`, judged as before) and one
-    `env -S python3 -I` in a plan folder's Python script, which changes from the shell list to
-    the Python list. Confirm that file is meant to be on the Python list when adopting there.
+    program, so a file whose first line is `#!/usr/bin/env -S python3 -I` and whose name does not
+    end in `.py` was judged not Python and now is (a `.py` name is Python before the shebang is
+    read, in both versions). Checked on both default branches: ccy has no such first line;
+    fedora-desktop has 91 first lines of the form `env -S ...`, 90 of them `env -S bash -c '...'`
+    (program `bash`, judged as before) and one `env -S python3 -I` in a file named `.py`, which is
+    Python either way. So no file in either consumer changes list.
   - Tests: the consumers' `qatrees` tests differ from the published ones in the loader calls
     above; ccy's `onereader_test.go` has no published counterpart and moves with the call sites.
 
@@ -70,7 +71,7 @@ Every importer replaces `<module>/qa/internal/<p>` with
 2. lts-agentic-ccy first: three small packages, two importing files each (`emit`, `rootargs`),
    `rootpath` three, and the `qatrees` change at 6 files; one branch, `qatrees` last in it.
 3. fedora-desktop second: the same four, in the order `rootargs`, `emit`, `rootpath` (identical
-   code, many files, mechanical), then `qatrees`, with the one Python-list check above.
+   code, many files, mechanical), then `qatrees`.
 4. `proc`, `cmdmain`, `cmdmaintest` and `discovery` follow once Task 1.2b has landed; their
    copies differ from the published ones in more than names (the process runner's tree kill, the
    repository lists that became `Env.Extra`) and are not part of this list.
