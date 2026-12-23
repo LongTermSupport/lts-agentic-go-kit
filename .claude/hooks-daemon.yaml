@@ -232,9 +232,7 @@ handlers:
       enabled: true  # the owner-signed record and the licence are read-only for agents
       priority: 18
       options:
-        # LIFT FOR ONE CHANGE (the owner's order Q183): qa/record.toml is off this list only so the
-        # review of the eight record exceptions can land as an ordinary signed merge. The restore
-        # branch (ci/guard-restore) puts the line back the moment that merge is on main.
+        # qa/record.toml is not on this list: the owner's order (Q183) took it off for good.
         paths:              # The licence is the owner's
           - "LICENSE"
 

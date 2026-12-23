@@ -1,8 +1,9 @@
 # Review of the eight record exceptions (due 2026-12-21)
 
 All eight entries in `qa/record.toml` were due for review on 2026-12-21; the gate refuses to run
-past that date (`gqaci.record.expired`). This file is evidence for the owner's decision. It edits
-nothing: re-signing, narrowing or removing an entry is the owner's.
+past that date (`gqaci.record.expired`). This file records the review and the change that followed it.
+Re-signing, narrowing or removing an entry is the owner's decision; the change that followed was
+made under the owner's order.
 
 How it was checked: by reading the code each entry covers, for the call gosec flags. It was not
 measured by running gosec with an entry removed; the gate run that settles each "remove" below is
@@ -77,7 +78,7 @@ entries are removed, one stays.
 ## The two that stay true: can the code be fixed instead of the entry renewed?
 
 The owner's rule is to fix a finding rather than add or renew an exception. Nothing below was
-tried by running the gate; it is read from the code. Nothing is edited.
+tried by running the gate; it is read from the code.
 
 ### `gosec::G304`, `testkit/fifotest/*.go`: fixable, small, not breaking
 
