@@ -69,10 +69,16 @@ type Cmd struct {
 	CleanEnv bool
 	// KillTree runs the child in a process group of its own and, when the context ends, kills
 	// the child and everything it started, in whatever group or session each is (Interrupt is
-	// not used). When the child ends on its own but a process it started still holds its output
-	// past the grace period, that group is killed, the output written so far is kept and
-	// Result.Leftover is set instead of an error. It is refused beside NewSession, which has
-	// its own way of ending its children.
+	// not used). The tree is found from the parent links in /proc, so it is Linux only, and a
+	// process whose parent already ended is not found; the processes found are stopped (SIGSTOP)
+	// before they are killed, and Run can take up to two seconds beyond the context's end for
+	// them to be gone.
+	// When the child ends on its own, with any exit status, but a process it started is still in
+	// its group, that group is killed and Result.Leftover is set; for a child that exited zero
+	// and left a process holding its output past the grace period, the output written so far is
+	// kept and there is no error. It is refused beside NewSession, which has its own way of
+	// ending its children, and beside Credential or UserNamespace, whose child may leave the
+	// group's user and so cannot be killed by this one.
 	KillTree bool
 }
 
@@ -99,8 +105,8 @@ func (c Cmd) check() error {
 	if c.Credential != nil && c.UserNamespace {
 		return fmt.Errorf("%w: %s has a credential and a user namespace", ErrBadCmd, c.Name)
 	}
-	if c.KillTree && c.NewSession {
-		return fmt.Errorf("%w: %s has KillTree and NewSession", ErrBadCmd, c.Name)
+	if c.KillTree && (c.NewSession || c.Credential != nil || c.UserNamespace) {
+		return fmt.Errorf("%w: %s has KillTree beside NewSession, a credential or a user namespace", ErrBadCmd, c.Name)
 	}
 	return nil
 }
@@ -227,11 +233,19 @@ func (o OS) Run(ctx context.Context, c Cmd) (Result, error) {
 		if status, ok := exitErr.Sys().(syscall.WaitStatus); ok && status.Signaled() {
 			e.Signal = status.Signal()
 		}
+		if c.KillTree && ctx.Err() == nil {
+			// A command that exits non-zero with a child still in its group is a leftover too.
+			left, killErr := endGroup(cmd.Process.Pid)
+			res.Leftover = left
+			if killErr != nil {
+				return res, errors.Join(e, fmt.Errorf("run %s: cannot end its leftover child: %w", c.Name, killErr))
+			}
+		}
 		return res, e
 	case c.KillTree && errors.Is(err, exec.ErrWaitDelay) && ctx.Err() == nil:
 		// The command ended; a child of its group still holds the pipe. Keep what was written.
 		res.Leftover = true
-		if killErr := signalPid(-cmd.Process.Pid, syscall.SIGKILL); killErr != nil {
+		if _, killErr := endGroup(cmd.Process.Pid); killErr != nil {
 			return res, fmt.Errorf("run %s: cannot end its leftover child: %w", c.Name, killErr)
 		}
 		return res, nil

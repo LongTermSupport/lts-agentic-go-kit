@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -125,9 +126,43 @@ func TestKillTreeCleanRunIsNotLeftover(t *testing.T) {
 	}
 }
 
-func TestKillTreeWithANewSessionIsRefused(t *testing.T) {
-	_, err := OS{}.Run(context.Background(), Cmd{Name: "true", KillTree: true, NewSession: true})
-	if !errors.Is(err, ErrBadCmd) {
-		t.Fatalf("want ErrBadCmd, got %v", err)
+// A command that exits non-zero with a child still holding its pipe is a leftover too: the
+// child is killed, Leftover is set, and the exit status is still the command's error.
+func TestKillTreeReportsALeftoverBesideANonZeroExit(t *testing.T) {
+	res, err := OS{Grace: 300 * time.Millisecond}.Run(context.Background(),
+		Cmd{Name: "sh", Args: []string{"-c", "sleep 30 & echo $!; exit 3"}, KillTree: true})
+	var exit *ExitError
+	if !errors.As(err, &exit) || exit.Code != 3 {
+		t.Fatalf("want the command's exit status 3, got %v", err)
+	}
+	if !res.Leftover || res.ExitCode != 3 {
+		t.Fatalf("want Leftover with status 3: %+v", res)
+	}
+	pid, convErr := strconv.Atoi(strings.TrimSpace(string(res.Stdout)))
+	if convErr != nil {
+		t.Fatalf("the child's pid was not printed: %q", res.Stdout)
+	}
+	waitEnded(t, pid)
+}
+
+func TestKillTreeNonZeroExitWithNothingLeftIsNoLeftover(t *testing.T) {
+	res, err := OS{}.Run(context.Background(), Cmd{Name: "sh", Args: []string{"-c", "exit 4"}, KillTree: true})
+	var exit *ExitError
+	if !errors.As(err, &exit) || exit.Code != 4 || res.Leftover {
+		t.Fatalf("%+v, %v", res, err)
+	}
+}
+
+func TestKillTreeBesideWhatItCannotServeIsRefused(t *testing.T) {
+	for name, c := range map[string]Cmd{
+		"a new session":    {Name: "true", KillTree: true, NewSession: true},
+		"a credential":     {Name: "true", KillTree: true, Credential: &syscall.Credential{}},
+		"a user namespace": {Name: "true", KillTree: true, UserNamespace: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := (OS{}).Run(context.Background(), c); !errors.Is(err, ErrBadCmd) {
+				t.Fatalf("want ErrBadCmd, got %v", err)
+			}
+		})
 	}
 }

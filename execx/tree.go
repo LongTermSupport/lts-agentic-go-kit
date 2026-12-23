@@ -59,6 +59,16 @@ func signalPid(pid int, sig syscall.Signal) error {
 	return nil
 }
 
+// endGroup kills the process group pgid and says whether it held a process: a command that ended
+// with nothing left in its group is no leftover.
+func endGroup(pgid int) (bool, error) {
+	err := syscall.Kill(-pgid, syscall.SIGKILL)
+	if errors.Is(err, syscall.ESRCH) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // maxRounds bounds how often reapTree rescans for descendants forked since the last scan.
 const maxRounds = 10
 
