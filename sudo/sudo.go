@@ -57,7 +57,9 @@ func (s *Sudo) feedPassword(ctx context.Context, pw execx.Secret, args ...string
 // true", which ignores the cached credential and updates none, so asking it changes nothing and
 // prints nothing. False is a command that ran without one. True is sudo's own line "sudo: a
 // password is required", as AsRoot judges it; any other outcome (another refusal, another exit
-// code, sudo not running) is the error, never an answer.
+// code, sudo not running) is the error, never an answer. The answer is for the command "true": a
+// sudoers rule may ask for a password for one command and not for another. The line is sudo's
+// English text, so under another language setting the answer is an error, never a wrong one.
 func (s *Sudo) NeedsPassword(ctx context.Context) (bool, error) {
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: cmd, Args: []string{"-k", "-n", "true"}})
 	if err == nil {

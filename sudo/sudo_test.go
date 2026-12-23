@@ -494,6 +494,7 @@ func TestNeedsPassword(t *testing.T) {
 	}{
 		{name: "passwordless", res: execx.Result{}},
 		{name: "needs one", res: execx.Result{ExitCode: 1, Stderr: []byte("sudo: a password is required\n")}, want: true},
+		{name: "needs one behind a warning", res: execx.Result{ExitCode: 1, Stderr: []byte("sudo: unable to resolve host\nsudo: a password is required\n")}, want: true},
 		{name: "another refusal", res: execx.Result{ExitCode: 1, Stderr: []byte("sudo: you are not in the sudoers file\n")}, wantErr: true},
 		{name: "the words behind another prefix", res: execx.Result{ExitCode: 1, Stderr: []byte("tool: sudo: a password is required\n")}, wantErr: true},
 		{name: "another exit code", res: execx.Result{ExitCode: 2, Stderr: []byte("sudo: a password is required\n")}, wantErr: true},
