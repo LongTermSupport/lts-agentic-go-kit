@@ -296,10 +296,12 @@ The steps, the pin, the order of the cuts and the gates are in
   therefore keep their `actionsqaci.docsOnlyPush` exception in `.github/actions-qa-ci.yml`, each
   pointing at that issue.
 
-- **Who may change the project record**: a seat does not edit `qa/record.toml` on its own; it asks
-  the coordinator, who reviews the request and commits it. The daemon no longer write-protects
-  the file: the owner's order of 2026-12-23 took it off the protected list for good, and the
-  seat's one edit since then was made under that order. The owner's
+- **Who may change the project record**: a seat never edits `qa/record.toml`; it asks the
+  coordinator, who reviews the request and commits it. The daemon no longer write-protects the
+  file: the owner's order of 2026-12-23 took it off the protected list for good, and the seat's one
+  edit since then was made under that order. What still guards the file is the gate's record stage
+  (the signed ratchet, which can only go down, and the model trust tiers) and the signed-commit
+  check. The owner's
   words, a verified human answer to team question Q68: "can we have it so that you as coordinator
   can edit the file but never the seat itself. Just removing the exception is not clever but you
   shoudl be albe ot review a request and then handle it and jsut let me know when its
