@@ -133,9 +133,10 @@ type Result struct {
 	Stdout   []byte
 	Stderr   []byte
 	ExitCode int
-	// Leftover is that a KillTree command ended on its own but a process it started kept its
-	// output open past the grace period; that group has been killed. A caller treats it as a
-	// failure of the command.
+	// Leftover is that a KillTree command ended on its own, with any exit status, but a process
+	// it started was still in its group; that group has been killed. For a command that exited
+	// zero and left a process holding its output past the grace period, the output written so far
+	// is kept and Run returns no error. A caller treats it as a failure of the command.
 	Leftover bool
 }
 

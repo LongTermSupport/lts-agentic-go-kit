@@ -228,7 +228,7 @@ The steps, the pin, the order of the cuts and the gates are in
 [PHASE5-RUNBOOK.md](PHASE5-RUNBOOK.md).
 
 - [ ] ⬜ **Task 5.1**: fedora-desktop `require`s a released tag (`v0.4.0` was the pin of
-  PHASE5-RUNBOOK.md, not the first release; its main module is at `v0.5.0` since), vendors it, adds its go-deps allowlist
+  PHASE5-RUNBOOK.md, not the first release; the newest tag is `v0.7.0`), vendors it, adds its go-deps allowlist
   row, and rewrites its imports with the Task 2.4 tool while its old tree sits unused beside it.
   This repository's part: answer each defect it finds with a fix here and a patch release, never
   a change to the tag.
