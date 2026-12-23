@@ -36,13 +36,11 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 - [x] ✅ **Task 1.1**: compare the copies and port the newer one (see the report)
 - [ ] ⬜ **Task 1.2**: gate green, review, merge to main (the four packages with no process start:
   `emit`, `rootargs`, `rootpath`, `qatrees`)
-- [ ] ⬜ **Task 1.2b**: `proc`, `cmdmain`, `cmdmaintest` and `discovery`: the gate refuses
-  `qakit/proc/proc.go:74` (gosec G204, the `exec.CommandContext` of the process seam) and the
-  project record may not take a second G204 entry without the owner. Land them once that seam is
-  recorded or built on `execx`, which carries the one entry; `execx` has no whole-tree kill, its
-  `Combined` returns one merged text with no record of which stream each line came from, and it
-  has no leftover report, so building on it grows `execx` first. The code is
-  at `b467490` on this plan's merge history.
+- [ ] ⬜ **Task 1.2b**: `proc`, `cmdmain`, `cmdmaintest` and `discovery`: the gate refused
+  gosec G204 at the held `proc`'s own `exec.CommandContext`, and the project record takes no
+  second G204 entry. `execx` now carries the whole-tree kill and the leftover report
+  (`Cmd.KillTree`, `Result.Leftover`), so `proc` is a thin runner on it with no `os/exec` of its
+  own, and the four packages land with their tests.
 - [ ] ⬜ **Task 1.3**: tag the release and name it on the tracking issue
 
 ## Success Criteria
@@ -51,5 +49,5 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 
 ## Delivery & Milestones
 
-- first commit on `ci/qa-plumbing`: the eight packages; the merge publishes four of them and holds
-  four (Task 1.2b)
+- first commit on `ci/qa-plumbing`: the eight packages; the merge published four of them and held
+  four, which Task 1.2b publishes
