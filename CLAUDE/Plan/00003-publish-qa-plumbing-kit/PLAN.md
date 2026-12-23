@@ -19,7 +19,8 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 ## Goals
 
 - Public packages `qakit/{proc,emit,rootargs,rootpath,cmdmain,cmdmaintest,qatrees,discovery}`
-  with their tests, CI and Public safety green.
+  with their tests, CI and Public safety green: `emit`, `rootargs`, `rootpath` and `qatrees` are
+  published first; `proc`, `cmdmain`, `cmdmaintest` and `discovery` follow on Task 1.2b.
 - Reviewed by go-qa-ci's reviewer, then released as the next minor version.
 
 ## Non-Goals
@@ -38,8 +39,9 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 - [ ] ⬜ **Task 1.2b**: `proc`, `cmdmain`, `cmdmaintest` and `discovery`: the gate refuses
   `qakit/proc/proc.go:74` (gosec G204, the `exec.CommandContext` of the process seam) and the
   project record may not take a second G204 entry without the owner. Land them once that seam is
-  recorded or built on `execx`, which carries the one entry; `execx` has no whole-tree kill, no
-  merged output order and no leftover report, so building on it grows `execx` first. The code is
+  recorded or built on `execx`, which carries the one entry; `execx` has no whole-tree kill, its
+  `Combined` returns one merged text with no record of which stream each line came from, and it
+  has no leftover report, so building on it grows `execx` first. The code is
   at `b467490` on this plan's merge history.
 - [ ] ⬜ **Task 1.3**: tag the release and name it on the tracking issue
 
@@ -49,4 +51,5 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 
 ## Delivery & Milestones
 
-- first commit on `ci/qa-plumbing`: the eight packages
+- first commit on `ci/qa-plumbing`: the eight packages; the merge publishes four of them and holds
+  four (Task 1.2b)

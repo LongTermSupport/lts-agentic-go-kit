@@ -51,7 +51,7 @@ func (e *Emitter) Block(text string) {
 
 // Finish is a gate's exit code once its run is over. A stdout that could not be written is said
 // on stderr and is cannotRun; a stderr that could not be written turns every other code into
-// cannotRun, because the findings were lost.
+// cannotRun, because the findings were lost. Both Emitters are required: a nil one panics.
 func Finish[C comparable](out, errOut *Emitter, code, cannotRun C) C {
 	if out.err != nil {
 		errOut.Line("ERROR: cannot write to stdout: " + out.err.Error())
