@@ -44,6 +44,8 @@ is not published: the caller adds it through `discovery.Env.Extra`.
   has no leftover report, so building on it grows `execx` first. The code is
   at `b467490` on this plan's merge history.
 - [ ] ⬜ **Task 1.3**: tag the release and name it on the tracking issue
+- [ ] ⬜ **Task 1.4**: the consumers adopt the published packages, in the order and with the
+  differences listed in [ADOPTION.md](ADOPTION.md)
 
 ## Success Criteria
 
