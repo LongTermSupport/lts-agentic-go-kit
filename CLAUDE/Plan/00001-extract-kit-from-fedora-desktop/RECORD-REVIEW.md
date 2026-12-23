@@ -11,8 +11,9 @@ the first step after the owner decides. gosec flags package-level calls only
 variable path, G306 `os.WriteFile` with a mode above 0600, G204 `exec.Command` with a variable).
 The methods of an `*os.Root` (`root.WriteFile`, `root.ReadFile`, `root.Chmod`) are not that shape.
 
-Summary: two entries are still true and need renewing (`execx` G204, `fifotest` G304); six cover a
-call the code no longer makes and can be removed once a gate run confirms it.
+Summary: one entry is still true and is renewed (`execx` G204); `fifotest` G304 was true and is
+fixed in code instead of renewed; the other six cover a call the code no longer makes. Seven
+entries are removed, one stays.
 
 ## 1. `gosec::G204` in `execx/*.go`
 
@@ -56,8 +57,8 @@ call the code no longer makes and can be removed once a gate run confirms it.
   directory.
 - Still true: yes. `os.OpenFile(path, os.O_WRONLY, 0)` at `testkit/fifotest/fifotest.go:27` and
   `os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)` at `:47`; the path is the caller's.
-- Recommendation: renew with a new review date. To remove it, the helper would take an `*os.Root`
-  and open through it; that is a change to an exported test helper, so a breaking change.
+- Recommendation: fix, do not renew (see below): the helper opens through an `*os.Root` and its
+  exported signature does not change. The entry is removed.
 
 ## 7. `gosec::G306` in `gitx/*_test.go`
 
@@ -118,8 +119,8 @@ tried by running the gate; it is read from the code. Nothing is edited.
 - Recommendation: renew, and say why it is the one that cannot be fixed: the exception is the
   package's purpose, scoped to its four files, and it goes only if the package does.
 
-## Follow-on if the six go
+## Follow-on once the seven go
 
-`qa/record.toml` carries `[ratchet] high_water = 8` and `qa/go-qa.toml` carries the per-rule,
-policy and total budgets. With two entries left those could drop (issue 6 tracks the narrowing).
-Both files are the owner's; this is a note, not a request.
+`qa/record.toml` carried `[ratchet] high_water = 8` and `qa/go-qa.toml` the per-rule, policy and
+total budgets. With one entry left they drop to 1 (issue 6 tracks the narrowing). The record's
+decision for the one that stays is the repository owner's, dated the day of that decision.
