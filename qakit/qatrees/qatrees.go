@@ -138,9 +138,32 @@ func isPython(fsys fs.FS, rel string) (bool, error) {
 	if !ok {
 		return false, nil
 	}
-	fields := strings.Fields(rest)
-	if len(fields) > 0 && path.Base(fields[0]) == "env" {
-		fields = fields[1:]
+	program := shebangProgram(strings.Fields(rest))
+	return program != "" && strings.HasPrefix(path.Base(program), "python"), nil
+}
+
+// envOptionArgs are the env options that take the next word as their argument.
+var envOptionArgs = []string{"-u", "--unset", "-C", "--chdir", "-P"}
+
+// shebangProgram is the program a shebang's words run: the first word, or, behind env, the first
+// word that is not an env option, an option's argument or a NAME=value assignment (so
+// "env -S python3 -u" and "env -u HOME python3" both run python3). "" is none.
+func shebangProgram(fields []string) string {
+	if len(fields) == 0 {
+		return ""
 	}
-	return len(fields) > 0 && strings.HasPrefix(path.Base(fields[0]), "python"), nil
+	if path.Base(fields[0]) != "env" {
+		return fields[0]
+	}
+	for i := 1; i < len(fields); i++ {
+		word := fields[i]
+		switch {
+		case slices.Contains(envOptionArgs, word):
+			i++
+		case strings.HasPrefix(word, "-"), strings.Contains(word, "="):
+		default:
+			return word
+		}
+	}
+	return ""
 }
