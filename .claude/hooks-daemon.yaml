@@ -1367,10 +1367,10 @@ branches:
     behind_threshold: 50
   cleanup_after_merge:
     mode: act
-  # The owner's order of 22 Dec, relayed by the coordinator: no daemon rule stands in the way of
-  # branch hygiene, so the daemon's limit on how many branches it removes in a window is lifted
-  # while the limit is discussed with hooks-daemon. window_days stays at its default.
-  # Review by 2027-01-06: keep it only if the owner still wants it then.
+  # The project owner's order of 22 Dec, until the limit is reworked: no daemon rule stands in
+  # the way of branch hygiene, so the daemon's limit on how many branches it removes in a window
+  # is lifted while the limit is discussed with hooks-daemon. window_days stays at its default.
+  # Review by 2026-12-30: renew it, or remove it once the daemon release changes the limit.
   # To undo: delete this reject block.
   reject:
     refuse_after: 1000
