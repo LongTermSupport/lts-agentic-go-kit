@@ -13,7 +13,9 @@ Module path: `github.com/LongTermSupport/lts-agentic-go-kit`.
 under `src-go/internal/` (`ui/frame` has grown here since); releases are tagged from `main` and
 resolve through the module proxy.
 Until `v1` a change to an exported identifier is a minor version. The packages, at the module
-root: `clock`, `duration`, `execx`, `fsx`, `ghlogin`, `gitx`, `hostvars`, `reexec`, `shellword`,
+root: `clock`, `desktopenv` (the user manager's environment, to start a desktop application with),
+`duration`, `execx`, `fsx`, `ghlogin`, `gitx`, `hostvars`, `reexec`, `release`
+(the newest signed release inside a version range, installed and recorded), `shellword`,
 `stdinread`, `sudo`, `systemd`, `term`, `testkit/...`, `ttyecho` and `ui` (with `ui/frame`, the
 shared title band, body and footer of a full-screen tool, `ui/pathinput` and `ui/esckey`).
 `qakit/...` is the plumbing a repository's own QA commands share: `proc` (the one process seam,

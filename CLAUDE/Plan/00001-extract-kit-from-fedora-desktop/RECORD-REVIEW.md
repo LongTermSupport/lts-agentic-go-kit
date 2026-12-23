@@ -1,8 +1,9 @@
 # Review of the eight record exceptions (due 2026-12-21)
 
 All eight entries in `qa/record.toml` were due for review on 2026-12-21; the gate refuses to run
-past that date (`gqaci.record.expired`). This file is evidence for the owner's decision. It edits
-nothing: re-signing, narrowing or removing an entry is the owner's.
+past that date (`gqaci.record.expired`). This file records the review and the change that followed it.
+Re-signing, narrowing or removing an entry is the owner's decision; the change that followed was
+made under the owner's order.
 
 How it was checked: by reading the code each entry covers, for the call gosec flags. It was not
 measured by running gosec with an entry removed; the gate run that settles each "remove" below is
@@ -11,8 +12,9 @@ the first step after the owner decides. gosec flags package-level calls only
 variable path, G306 `os.WriteFile` with a mode above 0600, G204 `exec.Command` with a variable).
 The methods of an `*os.Root` (`root.WriteFile`, `root.ReadFile`, `root.Chmod`) are not that shape.
 
-Summary: two entries are still true and need renewing (`execx` G204, `fifotest` G304); six cover a
-call the code no longer makes and can be removed once a gate run confirms it.
+Summary: one entry is still true and is renewed (`execx` G204); `fifotest` G304 was true and is
+fixed in code instead of renewed; the other six cover a call the code no longer makes. Seven
+entries are removed, one stays.
 
 ## 1. `gosec::G204` in `execx/*.go`
 
@@ -56,8 +58,8 @@ call the code no longer makes and can be removed once a gate run confirms it.
   directory.
 - Still true: yes. `os.OpenFile(path, os.O_WRONLY, 0)` at `testkit/fifotest/fifotest.go:27` and
   `os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)` at `:47`; the path is the caller's.
-- Recommendation: renew with a new review date. To remove it, the helper would take an `*os.Root`
-  and open through it; that is a change to an exported test helper, so a breaking change.
+- Recommendation: fix, do not renew (see below): the helper opens through an `*os.Root` and its
+  exported signature does not change. The entry is removed.
 
 ## 7. `gosec::G306` in `gitx/*_test.go`
 
@@ -76,7 +78,7 @@ call the code no longer makes and can be removed once a gate run confirms it.
 ## The two that stay true: can the code be fixed instead of the entry renewed?
 
 The owner's rule is to fix a finding rather than add or renew an exception. Nothing below was
-tried by running the gate; it is read from the code. Nothing is edited.
+tried by running the gate; it is read from the code.
 
 ### `gosec::G304`, `testkit/fifotest/*.go`: fixable, small, not breaking
 
@@ -89,11 +91,12 @@ tried by running the gate; it is read from the code. Nothing is edited.
   root fixed at the planting directory, which is the hazard G304 names.
 - No caller of `Plant` exists in this repository (the other repositories that import it are
   not visible from here), so the signature staying put is what keeps them working.
-- Unknown, to be settled by the first gate run: whether gosec's G304 also flags `os.OpenRoot`
-  with a variable directory. The `fsx` tests (entry 4) open the same way, so one gate run without
-  entries 4 and 6 answers both. If it does flag it, entry 6 is not fixable this way and the
-  honest next step is to say so, not to renew in silence.
-- Recommendation: fix, do not renew.
+- Settled by a gate run on the patched tree: gosec's G304 does not flag `os.OpenRoot` with a
+  variable directory, so entries 4 and 6 go. The project's own root-read analyzer did refuse a
+  blocking `os.Root` open of the pipe, so the writer opens with `O_NONBLOCK` and retries every
+  millisecond while no reader has the pipe open; the loop sits in its own function to keep `Plant`
+  under the complexity limit.
+- Recommendation: fix, do not renew. Done on this branch.
 
 ### `gosec::G204`, `execx/*.go`: not fixable without changing what the package is
 
@@ -117,8 +120,8 @@ tried by running the gate; it is read from the code. Nothing is edited.
 - Recommendation: renew, and say why it is the one that cannot be fixed: the exception is the
   package's purpose, scoped to its four files, and it goes only if the package does.
 
-## Follow-on if the six go
+## Follow-on once the seven go
 
-`qa/record.toml` carries `[ratchet] high_water = 8` and `qa/go-qa.toml` carries the per-rule,
-policy and total budgets. With two entries left those could drop (issue 6 tracks the narrowing).
-Both files are the owner's; this is a note, not a request.
+`qa/record.toml` carried `[ratchet] high_water = 8` and `qa/go-qa.toml` the per-rule, policy and
+total budgets. With one entry left they drop to 1 (issue 6 tracks the narrowing). The record's
+decision for the one that stays is the repository owner's, dated the day of that decision.

@@ -402,6 +402,7 @@ func TestCheckPasswordFeedsItOnStdinIgnoringTheCache(t *testing.T) {
 		}
 		return execx.Result{}, nil
 	})
+	f.On([]string{"sudo", "-S", "-p", "", "-v"}, execx.Result{})
 	s := newSudo(f, true)
 	right, err := execx.NewSecret("SUDO_PASSWORD", "right")
 	if err != nil {
@@ -420,6 +421,104 @@ func TestCheckPasswordFeedsItOnStdinIgnoringTheCache(t *testing.T) {
 	f.OnError([]string{"sudo", "-k"}, errors.New("no sudo"))
 	if err := s.CheckPassword(context.Background(), right); err == nil || errors.Is(err, ErrWrongPassword) {
 		t.Fatalf("sudo not starting: %v", err)
+	}
+}
+
+// A right password is also fed to a second "sudo -S -v" that caches it: the check itself runs
+// with -k, which sudo's manual says updates no cached credential. A wrong one runs nothing more.
+func TestCheckPasswordCachesARightPasswordAndOnlyThen(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"sudo", "-k", "-S", "-p", "", "-v"}, execx.Result{})
+	f.On([]string{"sudo", "-S", "-p", "", "-v"}, execx.Result{})
+	s := newSudo(f, true)
+	right, err := execx.NewSecret("SUDO_PASSWORD", "right")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.CheckPassword(context.Background(), right); err != nil {
+		t.Fatalf("a right password: %v", err)
+	}
+	calls := f.Calls()
+	if len(calls) != 2 || calls[0].Line() != "sudo -k -S -p  -v" || calls[1].Line() != "sudo -S -p  -v" {
+		t.Fatalf("calls: %v", calls)
+	}
+	for _, c := range calls {
+		if c.Feed == nil || !c.Feed.Secret.Is("right") || c.Feed.After != "\n" {
+			t.Errorf("%s: the password was not fed on stdin: %+v", c.Line(), c.Feed)
+		}
+		if strings.Contains(c.Line(), "right") {
+			t.Errorf("%s: the password is in argv", c.Line())
+		}
+	}
+}
+
+func TestCheckPasswordRunsNothingMoreAfterAWrongPassword(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"sudo", "-k", "-S", "-p", "", "-v"}, execx.Result{ExitCode: 1, Stderr: []byte("Sorry, try again.\n")})
+	s := newSudo(f, true)
+	wrong, err := execx.NewSecret("SUDO_PASSWORD", "wrong")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.CheckPassword(context.Background(), wrong); !errors.Is(err, ErrWrongPassword) {
+		t.Fatalf("a wrong password: %v", err)
+	}
+	if n := len(f.Calls()); n != 1 {
+		t.Fatalf("%d calls after a wrong password, want 1", n)
+	}
+}
+
+func TestCheckPasswordReportsACacheRefreshThatFails(t *testing.T) {
+	f := &execx.Fake{}
+	f.On([]string{"sudo", "-k", "-S", "-p", "", "-v"}, execx.Result{})
+	f.On([]string{"sudo", "-S", "-p", "", "-v"}, execx.Result{ExitCode: 1, Stderr: []byte("sudo: boom\n")})
+	s := newSudo(f, true)
+	right, err := execx.NewSecret("SUDO_PASSWORD", "right")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.CheckPassword(context.Background(), right); err == nil || errors.Is(err, ErrWrongPassword) {
+		t.Fatalf("a refresh that failed: %v (the password was right, so it is not a wrong password)", err)
+	}
+}
+
+// NeedsPassword judges sudo's own words, as AsRoot does: only the whole line "sudo: a password
+// is required" is a missing credential, and any other outcome is an error, never an answer.
+func TestNeedsPassword(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		res     execx.Result
+		runErr  error
+		want    bool
+		wantErr bool
+	}{
+		{name: "passwordless", res: execx.Result{}},
+		{name: "needs one", res: execx.Result{ExitCode: 1, Stderr: []byte("sudo: a password is required\n")}, want: true},
+		{name: "needs one behind a warning", res: execx.Result{ExitCode: 1, Stderr: []byte("sudo: unable to resolve host\nsudo: a password is required\n")}, want: true},
+		{name: "another refusal", res: execx.Result{ExitCode: 1, Stderr: []byte("sudo: you are not in the sudoers file\n")}, wantErr: true},
+		{name: "the words behind another prefix", res: execx.Result{ExitCode: 1, Stderr: []byte("tool: sudo: a password is required\n")}, wantErr: true},
+		{name: "another exit code", res: execx.Result{ExitCode: 2, Stderr: []byte("sudo: a password is required\n")}, wantErr: true},
+		{name: "sudo not running", runErr: errors.New("no sudo"), wantErr: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := &execx.Fake{}
+			if c.runErr != nil {
+				f.OnError([]string{"sudo"}, c.runErr)
+			} else {
+				f.On([]string{"sudo", "-k", "-n", "true"}, c.res)
+			}
+			s := newSudo(f, true)
+			got, err := s.NeedsPassword(context.Background())
+			if got != c.want || (err != nil) != c.wantErr {
+				t.Fatalf("got %v, %v; want %v, error %v", got, err, c.want, c.wantErr)
+			}
+			if calls := f.Calls(); len(calls) != 1 || calls[0].Line() != "sudo -k -n true" || calls[0].Feed != nil {
+				t.Fatalf("calls: %v", calls)
+			}
+			if said(s) != "" {
+				t.Fatalf("printed %q", said(s))
+			}
+		})
 	}
 }
 

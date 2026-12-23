@@ -42,7 +42,7 @@ daemon:
     enabled: true              # Validate hook inputs (recommended)
     strict_mode: true          # Fail-closed: return errors on validation failures
     log_validation_errors: true
-  expected_version: "3.80.0"  # daemon version this project expects; `provision.sh` installs exactly this
+  expected_version: "3.80.17"  # daemon version this project expects; `provision.sh` installs exactly this
 
 # Built-in handler configuration
 # Handlers run in priority order (lower number = earlier execution)
@@ -232,8 +232,8 @@ handlers:
       enabled: true  # the owner-signed record and the licence are read-only for agents
       priority: 18
       options:
-        paths:              # The owner signs the record's ratchet; the licence is the owner's
-          - "qa/record.toml"
+        # qa/record.toml is not on this list: the owner's order (Q183) took it off for good.
+        paths:              # The licence is the owner's
           - "LICENSE"
 
     ask_user_question_blocker: # Blocks AskUserQuestion so Claude works autonomously (for unattended workflows)
@@ -1367,6 +1367,13 @@ branches:
     behind_threshold: 50
   cleanup_after_merge:
     mode: act
+  # The project owner's order of 22 Dec, until the limit is reworked: no daemon rule stands in
+  # the way of branch hygiene, so the daemon's limit on how many branches it removes in a window
+  # is lifted while the limit is discussed with hooks-daemon. window_days stays at its default.
+  # Review by 2026-12-30: renew it, or remove it once the daemon release changes the limit.
+  # To undo: delete this reject block.
+  reject:
+    refuse_after: 1000
 
 # Plan workflow and plan QA, full strict: a fresh tree, so the commit gate blocks
 # from the first plan.

@@ -5,15 +5,19 @@ name: Public safety
 # (documentation included: a leak in a README is still a leak, .github/actions-qa-ci.yml). The scans
 # are go-qa-ci's reusable public-safety workflow at the commit ci.yml and qa/go.mod pin:
 #   Secret scan (gitleaks): gitleaks over the tree and every commit.
-#   Denylist scan (tree and history): the terms of the PRIVATE_TERMS repository secret, one extended
-#     regular expression per line, over the tree, every ref and commit, and a pull request's title
-#     and body. The terms are never printed. With no secret (a fork's pull request gets none) the
-#     job fails: an unchecked change never passes.
+#   Denylist scan: the terms of the PRIVATE_TERMS repository secret, one extended regular expression
+#     per line, over the tree and the commits a push or pull request ADDS, and a pull request's title
+#     and body, so an old leak in another ref never blocks unrelated work. A weekly run audits every
+#     ref and commit; red there is the report and no change waits on it. The terms are never printed.
+#     With no secret (a fork's pull request gets none) the job fails: an unchecked change never
+#     passes.
 on:
   push:
     branches: ["**"]
     tags: ["**"]
   pull_request:
+  schedule:
+    - cron: "23 5 * * 1"
 
 permissions:
   contents: read
@@ -26,8 +30,8 @@ concurrency:
 
 jobs:
   public-safety:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@06f05bdfcd153ae840c19ba237ce12d3272ec0b1
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@4292a7c03e43d80186712a409c73a6b04f6d8817
     with:
-      go-qa-ci-ref: 06f05bdfcd153ae840c19ba237ce12d3272ec0b1
+      go-qa-ci-ref: 4292a7c03e43d80186712a409c73a6b04f6d8817
     secrets:
       PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}

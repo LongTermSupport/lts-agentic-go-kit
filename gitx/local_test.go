@@ -3,6 +3,8 @@ package gitx_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -23,20 +25,41 @@ func argvs(f *execx.Fake) [][]string {
 func TestInitRepoNamesTheBranchAndRunsInTheDirectory(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"git", "init"}, execx.Result{})
-	if err := gitx.New(f).InitRepo(context.Background(), dir, "main"); err != nil {
+	folder, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := gitx.New(f).InitRepo(context.Background(), folder, "main"); err != nil {
 		t.Fatal(err)
 	}
 	c := f.Calls()[0]
-	if !slices.Equal(c.Args, []string{"init", "--quiet", "--initial-branch", "main"}) || c.Dir != dir {
+	if !slices.Equal(c.Args, []string{"init", "--quiet", "--initial-branch", "main"}) || c.Dir != folder {
 		t.Fatalf("got %v in %q", c.Args, c.Dir)
+	}
+	if info, err := os.Stat(filepath.Join(folder, ".git")); err != nil || !info.IsDir() {
+		t.Fatalf("the git directory must exist before git runs: %v", err)
 	}
 }
 
 func TestInitRepoReportsGitsWords(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"git", "init"}, gitFail("fatal: cannot mkdir"))
-	if err := gitx.New(f).InitRepo(context.Background(), dir, "main"); err == nil {
+	if err := gitx.New(f).InitRepo(context.Background(), t.TempDir(), "main"); err == nil {
 		t.Fatal("want an error")
+	}
+}
+
+func TestInitRepoWithAFolderThatCannotHoldAGitDirectoryIsAnErrorBeforeGitRuns(t *testing.T) {
+	f := &execx.Fake{}
+	file := filepath.Join(t.TempDir(), "plain")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := gitx.New(f).InitRepo(context.Background(), filepath.Join(file, "sub"), "main"); err == nil {
+		t.Fatal("want an error")
+	}
+	if len(f.Calls()) != 0 {
+		t.Fatalf("git ran: %v", f.Calls())
 	}
 }
 
@@ -68,6 +91,23 @@ func TestDirty(t *testing.T) {
 	}
 }
 
+// A repository nested in the work tree is listed by git as a directory with a trailing slash;
+// the next add would stage it as a gitlink, so CommitAll refuses before staging.
+func TestCommitAllRefusesANestedRepository(t *testing.T) {
+	f := probed()
+	f.On([]string{"git", "ls-files", "--stage"}, execx.Result{})
+	f.On([]string{"git", "ls-files", "--others"}, execx.Result{Stdout: []byte("notes.txt\x00vendor/\x00")})
+	err := gitx.New(f).CommitAll(context.Background(), dir, "snapshot")
+	if !errors.Is(err, gitx.ErrRepositoryProgram) || !strings.Contains(err.Error(), "the repository vendor,") {
+		t.Fatalf("err %v", err)
+	}
+	for _, argv := range argvs(f) {
+		if argv[0] == "add" || argv[0] == "commit" {
+			t.Fatalf("ran %v", argv)
+		}
+	}
+}
+
 func TestDirtyReportsGitsWords(t *testing.T) {
 	f := probed()
 	f.On([]string{"git", "status"}, gitFail("fatal: not a git repository"))
@@ -85,6 +125,7 @@ func TestCommitAllStagesEverythingThenCommitsUnsigned(t *testing.T) {
 	want := [][]string{
 		configList[1:],
 		{"ls-files", "--stage", "-z"},
+		{"ls-files", "--others", "--exclude-standard", "-z"},
 		{"add", "--all"},
 		configList[1:],
 		{"commit", "--quiet", "--message", "snapshot"},
@@ -101,7 +142,7 @@ func TestCommitAllStopsWhenTheAddFails(t *testing.T) {
 	if err := gitx.New(f).CommitAll(context.Background(), dir, "snapshot"); err == nil {
 		t.Fatal("want an error")
 	}
-	if len(f.Calls()) != 3 {
+	if len(f.Calls()) != 4 {
 		t.Fatalf("ran on after the failed add: %v", argvs(f))
 	}
 }

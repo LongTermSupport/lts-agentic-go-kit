@@ -221,18 +221,26 @@ func TestComponentStart(t *testing.T) {
 }
 
 // A height with no width is no window size: Bubble Tea would take the height as the program's
-// own, so Asker hands the program a size only when it has a width to give, and the line draws
-// the same with or without the height.
-func TestAHeightWithoutAWidthChangesNothingOnTheScreen(t *testing.T) {
-	drawn := func(height int) string {
-		var out bytes.Buffer
-		a := &Asker{In: strings.NewReader("/va\twww\r"), Out: &out, Height: height}
-		if path, err := a.Ask(context.Background(), spec(sample())); err != nil || path != "/var/www" {
-			t.Fatalf("height %d: ask %q %v", height, path, err)
+// own, so Asker hands the program a size only when it has a width to give. The decision is
+// tested, not the bytes of two runs: how many frames a run draws depends on scheduling.
+func TestAHeightWithoutAWidthIsNoWindowSize(t *testing.T) {
+	for _, c := range []struct {
+		width, height int
+		ok            bool
+	}{{0, 0, false}, {0, 1, false}, {0, 24, false}, {80, 0, true}, {80, 24, true}} {
+		a := &Asker{Width: c.width, Height: c.height}
+		w, h, ok := a.windowSize()
+		if ok != c.ok || (ok && (w != c.width || h != c.height)) {
+			t.Errorf("width %d height %d: got %d,%d,%v", c.width, c.height, w, h, ok)
 		}
-		return out.String()
 	}
-	if with, without := drawn(1), drawn(0); with != without {
-		t.Fatalf("a height of 1 drew %q, no height drew %q", with, without)
+}
+
+// With a height and no width the line still reads its keys and draws a result.
+func TestAHeightWithoutAWidthStillAsks(t *testing.T) {
+	var out bytes.Buffer
+	a := &Asker{In: strings.NewReader("/va\twww\r"), Out: &out, Height: 1}
+	if path, err := a.Ask(context.Background(), spec(sample())); err != nil || path != "/var/www" {
+		t.Fatalf("ask %q %v", path, err)
 	}
 }
