@@ -17,8 +17,11 @@ root: `clock`, `desktopenv` (the user manager's environment, to start a desktop 
 `duration`, `execx`, `fsx`, `ghlogin`, `gitx`, `hostvars`, `reexec`, `release`
 (the newest signed release inside a version range, installed and recorded), `shellword`,
 `stdinread`, `sudo`, `systemd`, `term`, `testkit/...`, `ttyecho` and `ui` (with `ui/frame`, the
-shared title band, body and footer of a full-screen tool, `ui/pathinput` and `ui/esckey`). The
-plan that brought the code over is
+shared title band, body and footer of a full-screen tool, `ui/pathinput` and `ui/esckey`).
+`qakit/...` is the plumbing a repository's own QA commands share: `emit`, `rootargs`, `rootpath`
+and `qatrees` (the table of trees no gate opens). The packages that start processes (`proc`,
+`cmdmain`, `cmdmaintest`, `discovery`) are not here yet: they wait on a decision about how the
+process seam is built. The plan that brought the code over is
 [CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md](CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md).
 
 No history is carried over: the code arrived as one commit that names the fedora-desktop commit
