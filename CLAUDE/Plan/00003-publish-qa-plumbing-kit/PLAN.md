@@ -34,8 +34,8 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 ### Phase 1: publish
 
 - [x] ✅ **Task 1.1**: compare the copies and port the newer one (see the report)
-- [ ] ⬜ **Task 1.2**: gate green, review, merge to main (the four packages with no process start:
-  `emit`, `rootargs`, `rootpath`, `qatrees`)
+- [x] ✅ **Task 1.2**: gate green, review, merge to main (the four packages with no process start:
+  `emit`, `rootargs`, `rootpath`, `qatrees`); merged as PR 30
 - [ ] ⬜ **Task 1.2b**: `proc`, `cmdmain`, `cmdmaintest` and `discovery`: the gate refuses
   `qakit/proc/proc.go:74` (gosec G204, the `exec.CommandContext` of the process seam) and the
   project record may not take a second G204 entry without the owner. Land them once that seam is

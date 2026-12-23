@@ -1,5 +1,9 @@
 # Record proposal: narrowing the carried-over gosec exceptions (issue 6) and the qakit G204 entry
 
+Superseded: the record now holds the one `execx` G204 entry (renewed), the `fifotest` entry was
+made unnecessary by a code change, and no `qakit/proc` entry was made; see RECORD-REVIEW.md. What
+follows is the original proposal, kept as it was written.
+
 Proposal only. A seat never edits `qa/record.toml`; the coordinator reviews this and commits the
 record change, signed, for the owner.
 
