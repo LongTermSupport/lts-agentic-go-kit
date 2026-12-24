@@ -58,9 +58,8 @@ Every importer replaces `<module>/qa/internal/<p>` with
 
 ## Preconditions
 
-- **A release tag.** `v0.7.0` predates `qakit/`, so no tag holds the packages. The first consumer to
-  adopt needs the next tag cut from `main` (with the gate and a review); until then nothing here
-  is resolvable through the module proxy. No tag is cut for this list.
+- **A release tag.** `v0.7.0` predates `qakit/`; `v0.8.0` is the first tag that holds the
+  packages, and it resolves through the module proxy. A consumer's requirement names it.
 - **A requirement.** fedora-desktop's QA module pins the kit at v0.4.3 (its main module v0.5.0):
   the QA module's pin moves to the new tag. ccy's QA module does not require the kit at all
   (only its main module does, at v0.6.2): it gains the requirement, with its `go.sum` lines.
