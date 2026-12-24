@@ -107,3 +107,15 @@ func TestCmdRunsGitInTheTreesTopLevel(t *testing.T) {
 		t.Fatalf("Cmd = %+v, want %+v", got, want)
 	}
 }
+
+// A Tree written by hand, not returned by Open, would run git in the process's own directory:
+// the defect Open refuses. It panics instead of building a command.
+func TestCmdPanicsOnATreeOpenDidNotReturn(t *testing.T) {
+	defer func() {
+		if got := recover(); got != "git asked through a Tree that Open did not make" {
+			t.Fatalf("recovered %v, want the refusal naming Open", got)
+		}
+	}()
+	var tree Tree
+	t.Fatalf("a zero Tree built %+v", tree.Cmd("ls-files"))
+}
