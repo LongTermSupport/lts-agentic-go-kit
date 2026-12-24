@@ -20,7 +20,8 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 
 - Public packages `qakit/{proc,emit,rootargs,rootpath,cmdmain,cmdmaintest,qatrees,discovery}`
   with their tests, CI and Public safety green: `emit`, `rootargs`, `rootpath` and `qatrees` are
-  published first; `proc`, `cmdmain`, `cmdmaintest` and `discovery` follow on Task 1.2b.
+  published first (`v0.8.0`); `proc`, `cmdmain`, `cmdmaintest` and `discovery` followed on Task 1.2b
+  (`v0.9.0`).
 - Reviewed by go-qa-ci's reviewer, then released as the next minor version.
 
 ## Non-Goals
@@ -36,7 +37,7 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 - [x] ✅ **Task 1.1**: compare the copies and port the newer one (see the report)
 - [x] ✅ **Task 1.2**: gate green, review, merge to main (the four packages with no process start:
   `emit`, `rootargs`, `rootpath`, `qatrees`); merged as PR 30
-- [ ] ⬜ **Task 1.2b**: `proc`, `cmdmain`, `cmdmaintest` and `discovery`: the gate refused
+- [x] ✅ **Task 1.2b**: `proc`, `cmdmain`, `cmdmaintest` and `discovery`: merged as PR 37; the gate refused
   gosec G204 at the held `proc`'s own `exec.CommandContext`, and the project record takes no
   second G204 entry. `execx` now carries the whole-tree kill and the leftover report
   (`Cmd.KillTree`, `Result.Leftover`), so `proc` is a thin runner on it with no `os/exec` of its
@@ -47,13 +48,15 @@ is not published: the caller adds it through `discovery.Env.Extra`.
   had no way to say so for one function. What stops it coming back: the rows name one function
   each, every other non-constant `Name` is still refused, and the rules package's own test requires
   each row to carry its package, its function and a reason.
-- [ ] ⬜ **Task 1.3**: tag the release and name it on the tracking issue
+- [x] ✅ **Task 1.3**: tag the release and name it on the tracking issue: `v0.8.0` carries the
+  first four packages and `v0.9.0` the other four; the tracking issue is closed as delivered
 - [ ] ⬜ **Task 1.4**: the consumers adopt the published packages, in the order and with the
   differences listed in [ADOPTION.md](ADOPTION.md)
 
 ## Success Criteria
 
-- [ ] the tag resolves through the module proxy and a consumer builds against it
+- [x] the tags resolve through the module proxy, and a consumer builds against `v0.8.0`
+- [ ] each consumer has adopted the published packages and deleted its copy (Task 1.4)
 
 ## Delivery & Milestones
 

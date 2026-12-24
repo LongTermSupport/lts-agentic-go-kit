@@ -71,9 +71,10 @@ Every importer replaces `<module>/qa/internal/<p>` with
    `rootpath` three, and the `qatrees` change at 6 files; one branch, `qatrees` last in it.
 3. fedora-desktop second: the same four, in the order `rootargs`, `emit`, `rootpath` (identical
    code, many files, mechanical), then `qatrees`.
-4. `proc`, `cmdmain`, `cmdmaintest` and `discovery` follow once Task 1.2b has landed; their
-   copies differ from the published ones in more than names (the process runner's tree kill, the
-   repository lists that became `Env.Extra`) and are not part of this list.
+4. `proc`, `cmdmain`, `cmdmaintest` and `discovery` are published in `v0.9.0`; their copies differ
+   from the published ones in more than names (the process runner's tree kill, the repository
+   lists that became `Env.Extra`), so each consumer adopts them as a change of its own after
+   steps 2 and 3, and they are not part of this list.
 
 A consumer branch per consumer, gated by that consumer's own QA run; no consumer edit is made
 from this module.
