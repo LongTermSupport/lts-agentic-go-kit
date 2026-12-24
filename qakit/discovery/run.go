@@ -238,7 +238,10 @@ func list(ctx context.Context, env Env, root string, l Listing) ([]string, error
 	if err != nil {
 		return nil, err
 	}
-	f := Finder{root: root, runner: env.Runner}
+	f, err := openFinder(ctx, env.Runner, root)
+	if err != nil {
+		return nil, err
+	}
 	files, err := f.files(ctx, l.Published)
 	if err != nil {
 		return nil, err

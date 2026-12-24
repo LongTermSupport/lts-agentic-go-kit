@@ -15,8 +15,8 @@ func TestDriverRegistersEveryRule(t *testing.T) {
 	if err := analysis.Validate(as); err != nil {
 		t.Fatal(err)
 	}
-	if len(as) != 39 {
-		t.Fatalf("want 39 rules, got %d", len(as))
+	if len(as) != 40 {
+		t.Fatalf("want 40 rules, got %d", len(as))
 	}
 	want := map[string]bool{
 		"project_child_exit":               true,
