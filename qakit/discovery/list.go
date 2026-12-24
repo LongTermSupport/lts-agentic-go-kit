@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/gittree"
 	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
@@ -41,7 +42,21 @@ var (
 // path through it.
 type Finder struct {
 	root   string
+	tree   gittree.Tree
 	runner proc.Runner
+}
+
+// openFinder is the Finder for root, refused when root is not the top level of the work tree git
+// finds there: git would list the enclosing checkout's files, and the run would judge the wrong
+// list.
+func openFinder(ctx context.Context, runner proc.Runner, root string) (Finder, error) {
+	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
+	defer cancel()
+	tree, err := gittree.Open(ctx, runner, filepath.EvalSymlinks, root)
+	if err != nil {
+		return Finder{}, fmt.Errorf("cannot list the files git would publish under %s: %w", root, err)
+	}
+	return Finder{root: root, tree: tree, runner: runner}, nil
 }
 
 // files is the files git would publish (tracked, or untracked and not ignored) when published,
@@ -72,8 +87,8 @@ func (f Finder) files(ctx context.Context, published bool) ([]string, error) {
 func (f Finder) gitList(ctx context.Context, flags ...string) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
-	argv := append([]string{"git", "ls-files", "-z"}, flags...)
-	res, err := f.runner.Run(ctx, proc.Cmd{Argv: argv, Dir: f.root})
+	args := append([]string{"ls-files", "-z"}, flags...)
+	res, err := f.runner.Run(ctx, f.tree.Cmd(args...))
 	switch {
 	case err == nil && res.TimedOut:
 		err = fmt.Errorf("git did not finish within %s", gitTimeout)
