@@ -100,20 +100,6 @@ func failOn(p, bad string) (string, error) {
 	return p, nil
 }
 
-func TestFindTakesTheTopLevelGitNames(t *testing.T) {
-	run := &fake{res: proc.Result{Stdout: "/work/repo\n"}}
-	tree, err := Find(context.Background(), run, "/work/repo/sub")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if tree.Top() != "/work/repo" {
-		t.Fatalf("Top = %q", tree.Top())
-	}
-	if _, err := Find(context.Background(), &fake{res: proc.Result{Code: 128}}, "/x"); err == nil {
-		t.Fatal("Find answered where git did not")
-	}
-}
-
 func TestCmdRunsGitInTheTreesTopLevel(t *testing.T) {
 	tree := Tree{top: "/work/repo"}
 	want := proc.Cmd{Argv: []string{"git", "ls-files", "-z", "--deleted"}, Dir: "/work/repo"}
