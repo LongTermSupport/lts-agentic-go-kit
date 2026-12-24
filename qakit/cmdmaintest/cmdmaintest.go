@@ -53,7 +53,8 @@ func Main(m *testing.M) int {
 // Child runs run in a child of the test binary started by bash with the redirect given (">&-"
 // closes stdout, ">/dev/null" sends it to the null device), and returns the child's exit code
 // and output, Main's closing line taken off. Call it once per test: the child re-enters the same
-// test, runs run, and skips the rest of it.
+// test, runs run, and skips the rest of it. A child killed at its deadline or one that left a
+// process behind fails the test, with the child's stderr: its exit code would mean nothing.
 func Child(t *testing.T, redirect string, run func() int) proc.Result {
 	t.Helper()
 	if os.Getenv(childEnv) == t.Name() {
@@ -71,12 +72,24 @@ func Child(t *testing.T, redirect string, run func() int) proc.Result {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := childVerdict(res); err != nil {
+		t.Fatal(err)
+	}
 	stderr, found := strings.CutSuffix(res.Stderr, childMark+strconv.Itoa(res.Code)+"\n")
 	if !found {
 		t.Fatalf("the child did not end through cmdmaintest.Main (no TestMain?): exit %d\nstderr: %s", res.Code, res.Stderr)
 	}
 	res.Stderr = stderr
 	return res
+}
+
+// childVerdict is why the child's run cannot be believed (killed at its deadline, or a process
+// left behind), with the stderr it wrote, or nil when the child ended on its own.
+func childVerdict(res proc.Result) error {
+	if err := res.CutShort(); err != nil {
+		return fmt.Errorf("the child %w\nstderr: %s", err, res.Stderr)
+	}
+	return nil
 }
 
 // RefusesClosedStdout runs run in a child whose stdout was closed at start (>&-) and requires
