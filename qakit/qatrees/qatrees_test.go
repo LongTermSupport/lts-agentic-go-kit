@@ -86,12 +86,22 @@ func TestAFileIsJudgedByTheListOfItsLanguage(t *testing.T) {
 		"both/anything":                      {Data: []byte("x\n")},
 		"elsewhere/file":                     {Data: []byte("x\n")},
 		".claude/hooks/handlers/python3-ish": {Data: []byte("#!/usr/bin/python3.14 -u\n")},
+		".claude/hooks/handlers/env-s":       {Data: []byte("#!/usr/bin/env -S python3 -u\n")},
+		".claude/hooks/handlers/env-assign":  {Data: []byte("#!/usr/bin/env PYTHONUNBUFFERED=1 python3\n")},
+		".claude/hooks/handlers/env-unset":   {Data: []byte("#!/usr/bin/env -u HOME python3\n")},
+		".claude/hooks/handlers/env-bash":    {Data: []byte("#!/usr/bin/env -S bash -e\n")},
+		".claude/hooks/handlers/env-alone":   {Data: []byte("#!/usr/bin/env\n")},
 	}
 	for rel, want := range map[string]bool{
 		".claude/hooks/pre-tool-use":         true,
 		".claude/hooks/handlers/h.py":        false,
 		".claude/hooks/handlers/tool":        false,
 		".claude/hooks/handlers/python3-ish": false,
+		".claude/hooks/handlers/env-s":       false,
+		".claude/hooks/handlers/env-assign":  false,
+		".claude/hooks/handlers/env-unset":   false,
+		".claude/hooks/handlers/env-bash":    true,
+		".claude/hooks/handlers/env-alone":   true,
 		".claude/hooks/handlers/README.md":   true,
 		"pyonly/tool.bash":                   false,
 		"pyonly/tool.py":                     true,
@@ -101,6 +111,34 @@ func TestAFileIsJudgedByTheListOfItsLanguage(t *testing.T) {
 		got, err := tab.ExcludesFile(fsys, rel)
 		if err != nil || got != want {
 			t.Errorf("%s: %v %v, want %v", rel, got, err, want)
+		}
+	}
+}
+
+// What each shebang's words run, one case per form env takes, the misses written down.
+func TestShebangProgramIsTheWordEnvRuns(t *testing.T) {
+	for words, want := range map[string]string{
+		"":                                "",
+		"/usr/bin/python3.14 -u":          "/usr/bin/python3.14",
+		"/usr/bin/env":                    "",
+		"/usr/bin/env python3":            "python3",
+		"/usr/bin/env -S python3 -u":      "python3",
+		"/usr/bin/env -S -i python3":      "python3",
+		"/usr/bin/env -Spython3":          "python3",
+		"/usr/bin/env -u HOME python3":    "python3",
+		"/usr/bin/env --unset HOME bash":  "bash",
+		"/usr/bin/env -C /tmp python3":    "python3",
+		"/usr/bin/env --chdir /tmp bash":  "bash",
+		"/usr/bin/env -a x python3":       "python3",
+		"/usr/bin/env --argv0 x python3":  "python3",
+		"/usr/bin/env -- python3":         "python3",
+		"/usr/bin/env -i python3":         "python3",
+		"/usr/bin/env -u HOME A=1 python": "python",
+		"/usr/bin/env -iu HOME python3":   "HOME", // a group of short options is not followed
+		"/usr/bin/env --split-string=x y": "y",    // the program inside the one word is not read
+	} {
+		if got := shebangProgram(strings.Fields(words)); got != want {
+			t.Errorf("%q: %q, want %q", words, got, want)
 		}
 	}
 }

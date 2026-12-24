@@ -34,14 +34,16 @@ is not published: the caller adds it through `discovery.Env.Extra`.
 ### Phase 1: publish
 
 - [x] ✅ **Task 1.1**: compare the copies and port the newer one (see the report)
-- [ ] ⬜ **Task 1.2**: gate green, review, merge to main (the four packages with no process start:
-  `emit`, `rootargs`, `rootpath`, `qatrees`)
+- [x] ✅ **Task 1.2**: gate green, review, merge to main (the four packages with no process start:
+  `emit`, `rootargs`, `rootpath`, `qatrees`); merged as PR 30
 - [ ] ⬜ **Task 1.2b**: `proc`, `cmdmain`, `cmdmaintest` and `discovery`: the gate refused
   gosec G204 at the held `proc`'s own `exec.CommandContext`, and the project record takes no
   second G204 entry. `execx` now carries the whole-tree kill and the leftover report
   (`Cmd.KillTree`, `Result.Leftover`), so `proc` is a thin runner on it with no `os/exec` of its
   own, and the four packages land with their tests.
 - [ ] ⬜ **Task 1.3**: tag the release and name it on the tracking issue
+- [ ] ⬜ **Task 1.4**: the consumers adopt the published packages, in the order and with the
+  differences listed in [ADOPTION.md](ADOPTION.md)
 
 ## Success Criteria
 

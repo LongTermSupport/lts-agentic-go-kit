@@ -16,17 +16,17 @@ import (
 // run on in-memory trees passes its own.
 type Eval func(path string) (string, error)
 
-// Resolve makes path absolute against cwd, cleans it and resolves every symlink in it.
-func Resolve(cwd, path string) (string, error) {
-	return ResolveVia(filepath.EvalSymlinks, cwd, path)
+// Resolve makes p absolute against cwd, cleans it and resolves every symlink in it.
+func Resolve(cwd, p string) (string, error) {
+	return ResolveVia(filepath.EvalSymlinks, cwd, p)
 }
 
 // ResolveVia is Resolve with the symlink resolution given.
-func ResolveVia(eval Eval, cwd, path string) (string, error) {
-	path = absolute(cwd, path)
-	resolved, err := eval(path)
+func ResolveVia(eval Eval, cwd, p string) (string, error) {
+	p = absolute(cwd, p)
+	resolved, err := eval(p)
 	if err != nil {
-		return "", fmt.Errorf("cannot resolve the repository root %s: %w", path, err)
+		return "", fmt.Errorf("cannot resolve the repository root %s: %w", p, err)
 	}
 	return filepath.Clean(resolved), nil
 }
@@ -71,10 +71,10 @@ func Under(eval Eval, root, p string) (string, error) {
 	return rel, nil
 }
 
-// absolute makes path absolute against cwd and cleans it.
-func absolute(cwd, path string) string {
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(cwd, path)
+// absolute makes p absolute against cwd and cleans it.
+func absolute(cwd, p string) string {
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(cwd, p)
 	}
-	return filepath.Clean(path)
+	return filepath.Clean(p)
 }
