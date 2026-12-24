@@ -48,8 +48,9 @@ type Result struct {
 	Stdout, Stderr string
 	// Code is the exit status; -1 when the command was killed by a signal.
 	Code int
-	// TimedOut is that the context's deadline passed before the command ended; the command's
-	// whole tree was killed.
+	// TimedOut is that the context's deadline had passed when the run returned; the command's
+	// whole tree was killed. A command that ended on its own just before the deadline reads as
+	// timed out too, which a gate treats as the same failure.
 	TimedOut bool
 	// Leftover is that the command ended on its own but a process it started was still in its
 	// group, or kept its output open past the grace period. Stdout and Stderr hold what was
