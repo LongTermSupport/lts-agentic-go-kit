@@ -105,6 +105,16 @@ var dynamicNames = []allowance{
 		fn:     "command",
 		reason: "the test binary itself, re-run as a second process",
 	},
+	{
+		pkg:    "qakit/proc",
+		fn:     "OS.Run",
+		reason: "the runner of a QA gate's commands: the gate names the program, and the argv is what a test's fake sees",
+	},
+	{
+		pkg:    "qakit/proc",
+		fn:     "execSelf",
+		reason: "this program's own executable, re-run at low priority",
+	},
 }
 
 // shellStrings are the functions that may hand a shell a string with -c, because the program's

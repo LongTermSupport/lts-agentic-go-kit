@@ -40,7 +40,13 @@ is not published: the caller adds it through `discovery.Env.Extra`.
   gosec G204 at the held `proc`'s own `exec.CommandContext`, and the project record takes no
   second G204 entry. `execx` now carries the whole-tree kill and the leftover report
   (`Cmd.KillTree`, `Result.Leftover`), so `proc` is a thin runner on it with no `os/exec` of its
-  own, and the four packages land with their tests.
+  own, and the four packages land with their tests. The runner names a program its caller
+  chooses, which `project_seam_commands` cannot judge as a constant, so two rows of its
+  `dynamicNames` table excuse exactly `proc`'s `OS.Run` and `execSelf`, each with its reason.
+  Root problem: a QA runner is by nature a seam that runs a program it is handed, and the rule
+  had no way to say so for one function. What stops it coming back: the rows name one function
+  each, every other non-constant `Name` is still refused, and the rules package's own test requires
+  each row to carry its package, its function and a reason.
 - [ ] ⬜ **Task 1.3**: tag the release and name it on the tracking issue
 - [ ] ⬜ **Task 1.4**: the consumers adopt the published packages, in the order and with the
   differences listed in [ADOPTION.md](ADOPTION.md)
