@@ -1,8 +1,8 @@
-# v0.8.0 release notes (draft)
+# v0.8.0 release notes
 
-Draft only: no tag is cut from this file. It is what the release page would say if `main` were
-tagged now; the packages held on Task 1.2b are not in it and are added if they land first. The
-sudo changes are in `v0.7.0` already and are not repeated.
+The text of the `v0.8.0` release page, from the `## qakit` heading on. The packages held on Task
+1.2b are not in it; a later release carries them if they land. The sudo changes are in `v0.7.0`
+already and are not repeated.
 
 ## qakit
 
