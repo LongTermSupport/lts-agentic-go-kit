@@ -13,6 +13,7 @@ package cmdmaintest
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -38,16 +39,23 @@ const childLost = 125
 // Main is the TestMain body of a package whose tests use Child: an ordinary test binary
 // returns m.Run's code; a child returns the code of the run it was started for.
 func Main(m *testing.M) int {
-	code := m.Run()
-	if os.Getenv(childEnv) == "" {
-		return code
+	return endRun(m.Run(), os.Getenv(childEnv) != "", os.Stderr)
+}
+
+// endRun is the code the binary ends with, given what the tests returned and whether it is a
+// child; a child writes its code to stderr for the parent to read.
+func endRun(testsCode int, isChild bool, stderr io.Writer) int {
+	if !isChild {
+		return testsCode
 	}
+	code, line := childCode, fmt.Sprintf("%s%d\n", childMark, childCode)
 	if childCode < 0 {
-		fmt.Fprintln(os.Stderr, "cmdmaintest: the child test never reached its run")
+		code, line = childLost, "cmdmaintest: the child test never reached its run\n"
+	}
+	if _, err := io.WriteString(stderr, line); err != nil {
 		return childLost
 	}
-	fmt.Fprintf(os.Stderr, "%s%d\n", childMark, childCode)
-	return childCode
+	return code
 }
 
 // Child runs run in a child of the test binary started by bash with the redirect given (">&-"
@@ -55,19 +63,19 @@ func Main(m *testing.M) int {
 // and output, Main's closing line taken off. Call it once per test: the child re-enters the same
 // test, runs run, and skips the rest of it. A child killed at its deadline or one that left a
 // process behind fails the test, with the child's stderr: its exit code would mean nothing.
-func Child(t *testing.T, redirect string, run func() int) proc.Result {
-	t.Helper()
-	if os.Getenv(childEnv) == t.Name() {
+func Child(tb testing.TB, redirect string, run func() int) proc.Result {
+	tb.Helper()
+	if os.Getenv(childEnv) == tb.Name() {
 		childCode = run()
-		t.SkipNow()
+		tb.SkipNow()
 	}
 	self, err := os.Executable()
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
-	res, err := runChild(context.Background(), proc.OS{}, self, t.Name(), redirect)
+	res, err := runChild(context.Background(), proc.OS{}, self, tb.Name(), redirect)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	return res
 }
@@ -104,30 +112,30 @@ func childVerdict(res proc.Result) error {
 
 // RefusesClosedStdout runs run in a child whose stdout was closed at start (>&-) and requires
 // the cannot-run code and the refusal on stderr. Call it as the whole body of a test.
-func RefusesClosedStdout(t *testing.T, run func() int, wantCode int) {
-	t.Helper()
-	res := Child(t, ">&-", run)
+func RefusesClosedStdout(tb testing.TB, run func() int, wantCode int) {
+	tb.Helper()
+	res := Child(tb, ">&-", run)
 	if res.Code != wantCode || !strings.Contains(res.Stderr, "ERROR: stdout is closed") {
-		t.Fatalf("exit %d, want %d\nstderr: %s", res.Code, wantCode, res.Stderr)
+		tb.Fatalf("exit %d, want %d\nstderr: %s", res.Code, wantCode, res.Stderr)
 	}
 }
 
 // WritesReportWithMode requires that write puts the report down with exactly this permission
 // under a umask that hides nothing, so a swap between the world-readable and the private writer
 // fails. The umask is the process's, so a test that calls this must not run in parallel.
-func WritesReportWithMode(t *testing.T, write func(path string, data []byte) error, want os.FileMode) {
-	t.Helper()
+func WritesReportWithMode(tb testing.TB, write func(path string, data []byte) error, want os.FileMode) {
+	tb.Helper()
 	old := syscall.Umask(0)
 	defer syscall.Umask(old)
-	path := filepath.Join(t.TempDir(), "report.json")
+	path := filepath.Join(tb.TempDir(), "report.json")
 	if err := write(path, []byte("{}")); err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	info, err := os.Stat(path)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	if info.Mode().Perm() != want {
-		t.Fatalf("report mode %v, want %v", info.Mode().Perm(), want)
+		tb.Fatalf("report mode %v, want %v", info.Mode().Perm(), want)
 	}
 }
