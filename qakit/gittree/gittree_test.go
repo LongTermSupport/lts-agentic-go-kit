@@ -66,18 +66,34 @@ func requireGit(t *testing.T, c proc.Cmd, argv []string, dir string) {
 // git, run for real, with the variables a hook in a linked work tree has set: a directory inside
 // another checkout must still be refused, not taken for a top level because GIT_WORK_TREE says so.
 func TestOpenIgnoresTheVariablesThatRedirectGit(t *testing.T) {
-	outer := t.TempDir()
-	initRepo(t, outer)
-	inner := filepath.Join(outer, "copy")
-	if err := os.Mkdir(inner, 0o750); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("GIT_DIR", filepath.Join(outer, ".git"))
-	t.Setenv("GIT_WORK_TREE", inner)
-	_, err := Open(context.Background(), proc.OS{}, filepath.EvalSymlinks, inner)
-	var notTop *NotTopLevelError
-	if !errors.As(err, &notTop) {
-		t.Fatalf("err = %v, want a NotTopLevelError for a directory inside another checkout", err)
+	for name, set := range map[string]func(t *testing.T, outer, inner string){
+		// What a hook in a linked work tree has: GIT_DIR alone, git's own setting (CHECKED with
+		// git 2.47: a post-index-change hook there has GIT_DIR and no GIT_WORK_TREE or
+		// GIT_COMMON_DIR). Without GIT_WORK_TREE git calls the current directory the top.
+		"GIT_DIR alone": func(t *testing.T, outer, _ string) {
+			t.Helper()
+			t.Setenv("GIT_DIR", filepath.Join(outer, ".git"))
+		},
+		"GIT_DIR and GIT_WORK_TREE": func(t *testing.T, outer, inner string) {
+			t.Helper()
+			t.Setenv("GIT_DIR", filepath.Join(outer, ".git"))
+			t.Setenv("GIT_WORK_TREE", inner)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			outer := t.TempDir()
+			initRepo(t, outer)
+			inner := filepath.Join(outer, "copy")
+			if err := os.Mkdir(inner, 0o750); err != nil {
+				t.Fatal(err)
+			}
+			set(t, outer, inner)
+			_, err := Open(context.Background(), proc.OS{}, filepath.EvalSymlinks, inner)
+			var notTop *NotTopLevelError
+			if !errors.As(err, &notTop) {
+				t.Fatalf("err = %v, want a NotTopLevelError for a directory inside another checkout", err)
+			}
+		})
 	}
 }
 

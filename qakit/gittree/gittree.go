@@ -13,7 +13,9 @@
 // a copy inside another checkout. GIT_INDEX_FILE, GIT_COMMON_DIR and GIT_OBJECT_DIRECTORY stay:
 // they change which data git reads, not which directory it calls the top, and a hook's
 // GIT_INDEX_FILE is the index of the commit being made, which a gate run from the hook may want
-// to see.
+// to see. A hook in a linked work tree was checked with git 2.47: git sets GIT_DIR there (to the
+// work tree's own git directory) and sets neither GIT_WORK_TREE nor GIT_COMMON_DIR, so a
+// GIT_COMMON_DIR in the environment is a caller's own choice, not something git passes on.
 package gittree
 
 import (
