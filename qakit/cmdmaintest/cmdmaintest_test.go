@@ -1,6 +1,8 @@
 package cmdmaintest
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"testing"
@@ -48,6 +50,40 @@ func TestAChildCutShortFailsTheTest(t *testing.T) {
 	}
 	if err := childVerdict(proc.Result{Code: 3, Stderr: "own\n"}); err != nil {
 		t.Errorf("a child that ended on its own: err = %v", err)
+	}
+}
+
+type fakeRunner struct {
+	res proc.Result
+	err error
+}
+
+func (f fakeRunner) Run(context.Context, proc.Cmd) (proc.Result, error) { return f.res, f.err }
+
+// runChild, the path Child takes to its result, refuses a child that exited 0 with a process
+// still holding its stderr. The closing line is there, so only the verdict can refuse it: delete
+// the verdict from runChild and this fails.
+func TestRunChildRefusesAChildThatLeftAProcess(t *testing.T) {
+	closed := fakeRunner{res: proc.Result{Leftover: true, Stderr: "held\n" + childMark + "0\n"}}
+	_, err := runChild(context.Background(), closed, "self", "TestX", ">/dev/null")
+	want := "the child ended and left a process running or holding its output\nstderr: held\n" + childMark + "0\n"
+	if err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %q", err, want)
+	}
+}
+
+// A child that ended on its own comes back with Main's closing line taken off; one that never
+// wrote the line, or whose run failed, is an error.
+func TestRunChildReturnsAChildThatEndedOnItsOwn(t *testing.T) {
+	res, err := runChild(context.Background(), fakeRunner{res: proc.Result{Code: 3, Stderr: "own\n" + childMark + "3\n"}}, "self", "TestX", ">/dev/null")
+	if err != nil || res.Code != 3 || res.Stderr != "own\n" {
+		t.Fatalf("%+v %v", res, err)
+	}
+	if _, err := runChild(context.Background(), fakeRunner{res: proc.Result{Code: 3, Stderr: "own\n"}}, "self", "TestX", ">/dev/null"); err == nil {
+		t.Fatal("a child without Main's closing line was accepted")
+	}
+	if _, err := runChild(context.Background(), fakeRunner{err: errors.New("no bash")}, "self", "TestX", ">/dev/null"); err == nil {
+		t.Fatal("a run that failed was accepted")
 	}
 }
 

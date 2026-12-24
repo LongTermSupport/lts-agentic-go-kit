@@ -65,22 +65,32 @@ func Child(t *testing.T, redirect string, run func() int) proc.Result {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := proc.OS{}.Run(context.Background(), proc.Cmd{
-		Argv: []string{"bash", "-c", `exec "$0" -test.run="^$1\$" ` + redirect, self, t.Name()},
-		Env:  []string{childEnv + "=" + t.Name()},
-	})
+	res, err := runChild(context.Background(), proc.OS{}, self, t.Name(), redirect)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return res
+}
+
+// runChild starts the test binary self as the child of the test name, through runner, and returns
+// what the child did, or the reason it cannot be believed.
+func runChild(ctx context.Context, runner proc.Runner, self, name, redirect string) (proc.Result, error) {
+	res, err := runner.Run(ctx, proc.Cmd{
+		Argv: []string{"bash", "-c", `exec "$0" -test.run="^$1\$" ` + redirect, self, name},
+		Env:  []string{childEnv + "=" + name},
+	})
+	if err != nil {
+		return proc.Result{}, err
+	}
 	if err := childVerdict(res); err != nil {
-		t.Fatal(err)
+		return proc.Result{}, err
 	}
 	stderr, found := strings.CutSuffix(res.Stderr, childMark+strconv.Itoa(res.Code)+"\n")
 	if !found {
-		t.Fatalf("the child did not end through cmdmaintest.Main (no TestMain?): exit %d\nstderr: %s", res.Code, res.Stderr)
+		return proc.Result{}, fmt.Errorf("the child did not end through cmdmaintest.Main (no TestMain?): exit %d\nstderr: %s", res.Code, res.Stderr)
 	}
 	res.Stderr = stderr
-	return res
+	return res, nil
 }
 
 // childVerdict is why the child's run cannot be believed (killed at its deadline, or a process
