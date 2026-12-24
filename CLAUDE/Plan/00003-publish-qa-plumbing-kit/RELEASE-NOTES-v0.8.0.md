@@ -1,4 +1,4 @@
-# v0.8.0 release notes (draft)
+# v0.8.0 release notes
 
 The text of the `v0.8.0` release page, from the `## qakit` heading on. The packages held on Task
 1.2b are not in it; a later release carries them if they land. The sudo changes are in `v0.7.0`
