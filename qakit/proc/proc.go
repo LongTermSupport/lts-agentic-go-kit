@@ -59,6 +59,18 @@ type Result struct {
 	Leftover bool
 }
 
+// CutShort is why this run is not the command's own exit, or nil. A caller takes it before it
+// believes Code. A run that was killed at its deadline says so even when a process was also left.
+func (r Result) CutShort() error {
+	switch {
+	case r.TimedOut:
+		return errors.New("was killed at its deadline")
+	case r.Leftover:
+		return errors.New("ended and left a process running or holding its output")
+	}
+	return nil
+}
+
 // Runner starts a command and waits for it. A command that ran and failed is a Result with its
 // Code; the error is for a command that could not run to an exit.
 type Runner interface {
