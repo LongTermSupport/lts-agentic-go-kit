@@ -35,9 +35,80 @@ func TestOpenTakesARootThatIsTheTopLevel(t *testing.T) {
 	if tree.Top() != "/work/repo" {
 		t.Fatalf("Top = %q", tree.Top())
 	}
-	want := proc.Cmd{Argv: []string{"git", "rev-parse", "--show-toplevel"}, Dir: "/work/repo"}
-	if len(run.cmds) != 1 || !reflect.DeepEqual(run.cmds[0], want) {
-		t.Fatalf("asked %+v, want %+v", run.cmds, want)
+	if len(run.cmds) != 1 {
+		t.Fatalf("asked %+v", run.cmds)
+	}
+	requireGit(t, run.cmds[0], []string{"git", "rev-parse", "--show-toplevel"}, "/work/repo")
+}
+
+// requireGit is that c runs argv in dir with the variables that redirect git dropped, and
+// nothing else of the environment.
+func requireGit(t *testing.T, c proc.Cmd, argv []string, dir string) {
+	t.Helper()
+	if !reflect.DeepEqual(c.Argv, argv) || c.Dir != dir {
+		t.Fatalf("command %+v %q, want %v in %q", c.Argv, c.Dir, argv, dir)
+	}
+	if c.Drop == nil {
+		t.Fatal("the command drops no variable: GIT_DIR or GIT_WORK_TREE would steer git")
+	}
+	for _, key := range []string{"GIT_DIR", "GIT_WORK_TREE"} {
+		if !c.Drop(key) {
+			t.Errorf("%s is not dropped", key)
+		}
+	}
+	for _, key := range []string{"PATH", "HOME", "GIT_AUTHOR_NAME"} {
+		if c.Drop(key) {
+			t.Errorf("%s is dropped", key)
+		}
+	}
+}
+
+// git, run for real, with the variables a hook in a linked work tree has set: a directory inside
+// another checkout must still be refused, not taken for a top level because GIT_WORK_TREE says so.
+func TestOpenIgnoresTheVariablesThatRedirectGit(t *testing.T) {
+	outer := t.TempDir()
+	initRepo(t, outer)
+	inner := filepath.Join(outer, "copy")
+	if err := os.Mkdir(inner, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_DIR", filepath.Join(outer, ".git"))
+	t.Setenv("GIT_WORK_TREE", inner)
+	_, err := Open(context.Background(), proc.OS{}, filepath.EvalSymlinks, inner)
+	var notTop *NotTopLevelError
+	if !errors.As(err, &notTop) {
+		t.Fatalf("err = %v, want a NotTopLevelError for a directory inside another checkout", err)
+	}
+}
+
+// The commands a Tree runs ask the Tree's own repository, whatever GIT_DIR says.
+func TestATreesCommandsIgnoreGitDir(t *testing.T) {
+	mine, other := t.TempDir(), t.TempDir()
+	initRepo(t, mine)
+	initRepo(t, other)
+	tree, err := Open(context.Background(), proc.OS{}, filepath.EvalSymlinks, mine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_DIR", filepath.Join(other, ".git"))
+	res, err := proc.OS{}.Run(context.Background(), tree.Cmd("rev-parse", "--absolute-git-dir"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := filepath.EvalSymlinks(filepath.Join(mine, ".git"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(res.Stdout); got != want {
+		t.Fatalf("git answered for %s, want %s", got, want)
+	}
+}
+
+func initRepo(t *testing.T, dir string) {
+	t.Helper()
+	res, err := proc.OS{}.Run(context.Background(), proc.Cmd{Argv: []string{"git", "init", "-q"}, Dir: dir})
+	if err != nil || res.Code != 0 || res.CutShort() != nil {
+		t.Fatalf("git init in %s: %+v %v", dir, res, err)
 	}
 }
 
@@ -102,10 +173,7 @@ func failOn(p, bad string) (string, error) {
 
 func TestCmdRunsGitInTheTreesTopLevel(t *testing.T) {
 	tree := Tree{top: "/work/repo"}
-	want := proc.Cmd{Argv: []string{"git", "ls-files", "-z", "--deleted"}, Dir: "/work/repo"}
-	if got := tree.Cmd("ls-files", "-z", "--deleted"); !reflect.DeepEqual(got, want) {
-		t.Fatalf("Cmd = %+v, want %+v", got, want)
-	}
+	requireGit(t, tree.Cmd("ls-files", "-z", "--deleted"), []string{"git", "ls-files", "-z", "--deleted"}, "/work/repo")
 }
 
 // A Tree written by hand, not returned by Open, would run git in the process's own directory:

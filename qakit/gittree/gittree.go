@@ -6,6 +6,14 @@
 // a commit placed inside another checkout, or a directory below a work tree's top. A gate with no
 // root opens its working directory the same way. Only a Tree builds a command, so no gate asks git
 // about a root nobody checked.
+//
+// Every git command here runs without GIT_DIR and GIT_WORK_TREE: with either set (git sets
+// GIT_DIR itself for a hook in a linked work tree) git calls whatever directory it was given the
+// top of a work tree, and reads another repository's files, so the top-level test would pass for
+// a copy inside another checkout. GIT_INDEX_FILE, GIT_COMMON_DIR and GIT_OBJECT_DIRECTORY stay:
+// they change which data git reads, not which directory it calls the top, and a hook's
+// GIT_INDEX_FILE is the index of the commit being made, which a gate run from the hook may want
+// to see.
 package gittree
 
 import (
@@ -57,7 +65,7 @@ func Open(ctx context.Context, run proc.Runner, eval rootpath.Eval, root string)
 
 // topLevel asks git, in dir, for the top level of its work tree.
 func topLevel(ctx context.Context, run proc.Runner, dir string) (string, error) {
-	res, err := run.Run(ctx, proc.Cmd{Argv: []string{program, "rev-parse", "--show-toplevel"}, Dir: dir})
+	res, err := run.Run(ctx, gitCmd(dir, "rev-parse", "--show-toplevel"))
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse --show-toplevel in %s: %w", dir, err)
 	}
@@ -86,8 +94,18 @@ func (t Tree) Cmd(args ...string) proc.Cmd {
 	if t.top == "" {
 		panic(zeroTreeMessage)
 	}
-	return proc.Cmd{Argv: append([]string{program}, args...), Dir: t.top}
+	return gitCmd(t.top, args...)
 }
+
+// gitCmd is git run with args in dir, with the variables that name another work tree dropped:
+// the one place this package builds a command.
+func gitCmd(dir string, args ...string) proc.Cmd {
+	return proc.Cmd{Argv: append([]string{program}, args...), Dir: dir, Drop: redirectsGit}
+}
+
+// redirectsGit is whether an environment variable names the repository or work tree git answers
+// for, instead of the directory it runs in.
+func redirectsGit(key string) bool { return key == "GIT_DIR" || key == "GIT_WORK_TREE" }
 
 // zeroTreeMessage is what Cmd panics with on a Tree that Open did not make.
 const zeroTreeMessage = "git asked through a Tree that Open did not make"
