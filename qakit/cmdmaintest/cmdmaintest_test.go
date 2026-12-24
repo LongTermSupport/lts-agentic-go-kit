@@ -167,6 +167,16 @@ func TestChildInTheChildRunsTheRunAndSkips(t *testing.T) {
 	}
 }
 
+// A real child started under a name no test has runs nothing and ends with the lost code and no
+// closing line: Child fails the test with the reason runChild gave.
+func TestChildFailsTheTestWhenItsChildNeverRan(t *testing.T) {
+	r := &recorder{name: "TestNoTestHasThisName"}
+	r.drive(func() { Child(r, ">/dev/null", func() int { return 0 }) })
+	if !strings.HasPrefix(r.failed, "the child did not end through cmdmaintest.Main (no TestMain?): exit 125\n") {
+		t.Fatalf("failed with %q", r.failed)
+	}
+}
+
 // A child that answers with another code than the one wanted fails the test, with both.
 func TestRefusesClosedStdoutFailsOnAnotherCode(t *testing.T) {
 	r := &recorder{name: "TestRefusesClosedStdoutAcceptsAMainThatRefuses"}
