@@ -79,7 +79,15 @@ func topLevel(ctx context.Context, run proc.Runner, dir string) (string, error) 
 // Top is the root as the gate gave it.
 func (t Tree) Top() string { return t.top }
 
-// Cmd is git run with args in the tree's top level.
+// Cmd is git run with args in the tree's top level. A Tree not returned by Open has no top level,
+// and git would run in the process's own directory, which is the defect Open refuses: Cmd panics
+// instead, because no caller can act on a Tree nobody checked.
 func (t Tree) Cmd(args ...string) proc.Cmd {
+	if t.top == "" {
+		panic(zeroTreeMessage)
+	}
 	return proc.Cmd{Argv: append([]string{program}, args...), Dir: t.top}
 }
+
+// zeroTreeMessage is what Cmd panics with on a Tree that Open did not make.
+const zeroTreeMessage = "git asked through a Tree that Open did not make"

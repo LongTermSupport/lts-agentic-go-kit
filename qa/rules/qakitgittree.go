@@ -39,7 +39,8 @@ Not flagged: "git" compared with a program, or passed as any other argument; a s
 word is not git. Test files are not judged: they build the argv they expect a fake to see.
 
 Not caught: an argv built element by element, or whose program is a variable that is not a
-constant; git run under another name (a path to it, a shell).
+constant; git run under another name (a path to it, a shell); a Tree written by hand instead of
+returned by Open, which Tree.Cmd refuses with a panic when it is used.
 
 How to fix: open the root with gittree.Open, which refuses a root that is not its work tree's top
 level, naming both, and build each command with the Tree's Cmd.`,
