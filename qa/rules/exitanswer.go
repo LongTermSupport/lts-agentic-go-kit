@@ -10,7 +10,7 @@ import (
 )
 
 // The names of the exit status the rule reads: its type, the one function that answers whether a
-// program ended itself, and the field that says a signal ended it.
+// program ended itself, and the fields that say a signal ended it.
 const (
 	exitErrorType   = "ExitError"
 	exitedNonZeroFn = "ExitedNonZero"
@@ -18,28 +18,34 @@ const (
 	codeFieldName   = "Code"
 )
 
-// ExitAnswer flags a function that reads a command's exit status without ruling out a signal.
+// ExitAnswer flags a function that reads a command's exit status without deciding on a signal.
 var ExitAnswer = &analysis.Analyzer{
 	Name: "project_exit_answer",
 	Doc: `project_exit_answer flags, outside test files and outside the package that owns the exit
-status (execx), a function that reads the *execx.ExitError of a command (errors.AsType, errors.As,
-a type assertion or a type switch case) and never rules out that a signal ended the command: it
-does not call execx.ExitedNonZero, does not read the Signal field, and does not compare the Code
-field for equality with a constant that is not negative.
+status (execx), a function or function literal that reads the *execx.ExitError of a command
+(errors.AsType, errors.As, a type assertion or a type switch case) and does not decide on a
+signal. A function decides on it where the value reaches a branch or a result: the result of
+execx.ExitedNonZero, asked of the same error that was read, in an if, for or switch condition (a
+boolean operand of one, or a tagless switch case) or returned; the Signal field compared, used as
+a switch tag, returned, or stored; or the Code field compared for equality with a constant that is
+not negative, for greater than a constant that is not below -1, for at least a constant that is
+not negative, or switched on with only such constants and no default. A call whose result is
+dropped, a signal only printed, or ExitedNonZero asked of another error does not decide.
 
-A command a signal ended did not answer. Its status is Code -1 with Signal set, so a reader that
-takes any exit error as the answer reports "no" where the truth is "could not say": a probe of a
-unit's state killed on the way read as a stopped unit, a password check killed on the way read as
-a wrong password. A code compared with zero, or the text the command printed, does not tell the
-two apart either.
+A command a signal ended did not answer: its status is Code -1 with Signal set, so a reader that
+takes any exit error as the answer reports "no" where the truth is "could not say": a probe killed
+on the way read as a negative answer. A code compared with zero, or the text the command printed,
+does not tell the two apart either. os/exec's own exit error and Result.ExitCode are read only
+inside execx, which another rule confines; this rule judges the status execx hands on.
 
-Not caught: a status read in a function literal assigned at package level, a status handed to
-another function as the error and read there (that function is judged by the same rule), and a
-signal ruled out in a different function from the one that reads the status.
+Not caught: a status read in a function literal assigned at package level; a status handed to
+another function as the error and read there (that function is judged by the same rule); a field
+comparison on a status other than the one read in the same function; a decision kept in a variable
+and used later.
 
-How to fix: ask execx.ExitedNonZero(err) before taking the exit as the answer (it is true only for
-a program that ended itself with a non-zero status), or compare Code for equality with a status
-the program documents, and return anything else as the error it is.`,
+How to fix: ask execx.ExitedNonZero(err) of the error you read before taking the exit as the answer
+(it is true only for a program that ended itself with a non-zero status), or compare Code for
+equality with a status the program documents, and return anything else as the error it is.`,
 	Run:        perPass(runExitAnswer),
 	ResultType: noResultType,
 }
@@ -52,83 +58,290 @@ func runExitAnswer(pass *analysis.Pass) {
 		if isTestFile(pass, f) {
 			continue
 		}
-		for _, decl := range f.Decls {
-			if fd, ok := decl.(*ast.FuncDecl); ok && fd.Body != nil {
-				checkExitAnswer(pass, fd.Body)
+		ast.Inspect(f, func(n ast.Node) bool {
+			switch fn := n.(type) {
+			case *ast.FuncDecl:
+				if fn.Body != nil {
+					judgeExitAnswer(pass, fn.Body)
+				}
+			case *ast.FuncLit:
+				judgeExitAnswer(pass, fn.Body)
 			}
+			return true
+		})
+	}
+}
+
+// exitRead is one place a function takes an exit status out of an error: where, and the error
+// it came from, as written.
+type exitRead struct {
+	at  ast.Node
+	err string
+}
+
+// exitFacts is what one function body shows: the reads, the expressions whose value reaches a
+// branch or a result, and whether a field of the status decides.
+type exitFacts struct {
+	reads     []exitRead
+	deciding  map[ast.Expr]bool
+	fieldRule bool
+}
+
+// judgeExitAnswer reports the first read of an exit status in body that the body does not decide
+// on. A function literal inside body is judged on its own.
+func judgeExitAnswer(pass *analysis.Pass, body *ast.BlockStmt) {
+	facts := exitFacts{deciding: map[ast.Expr]bool{}}
+	ownStatements(body, func(n ast.Node) { facts.markDeciding(pass, n) })
+	ownStatements(body, func(n ast.Node) { facts.collect(pass, n) })
+	asked := facts.askedErrors(pass, body)
+	if facts.fieldRule {
+		return
+	}
+	for _, r := range facts.reads {
+		if !asked[r.err] {
+			pass.Reportf(r.at.Pos(), "this reads a command's exit status as an answer without deciding on a signal (project_exit_answer): a command a signal ended has no answer; ask execx.ExitedNonZero of this error where it decides, or compare the code for equality with a status the program documents, and return anything else as the error it is")
+			return
 		}
 	}
 }
 
-// checkExitAnswer reports the first read of an exit status in body when body shows no sign that a
-// signal was ruled out.
-func checkExitAnswer(pass *analysis.Pass, body *ast.BlockStmt) {
-	var first ast.Node
-	ruledOut := false
-	note := func(n ast.Node) {
-		if first == nil {
-			first = n
-		}
-	}
+// ownStatements calls visit for every node of body but those inside a function literal.
+func ownStatements(body *ast.BlockStmt, visit func(ast.Node)) {
 	ast.Inspect(body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.CallExpr:
-			if readsExitError(pass, n) {
-				note(n)
-			}
-			if isExitedNonZero(pass, n) {
-				ruledOut = true
-			}
-		case *ast.TypeAssertExpr:
-			if n.Type != nil && isExitError(pass.TypesInfo.TypeOf(n.Type)) {
-				note(n)
-			}
-		case *ast.CaseClause:
-			for _, e := range n.List {
-				if isExitError(pass.TypesInfo.TypeOf(e)) {
-					note(e)
-				}
-			}
-		case *ast.SelectorExpr:
-			if isExitErrorField(pass, n, signalField) {
-				ruledOut = true
-			}
-		case *ast.BinaryExpr:
-			if n.Op == token.EQL && (codeAgainstConstant(pass, n.X, n.Y) || codeAgainstConstant(pass, n.Y, n.X)) {
-				ruledOut = true
-			}
+		if _, lit := n.(*ast.FuncLit); lit {
+			return false
+		}
+		if n != nil {
+			visit(n)
 		}
 		return true
 	})
-	if first != nil && !ruledOut {
-		pass.Reportf(first.Pos(), "this reads a command's exit status as an answer without ruling out a signal (project_exit_answer): a command a signal ended has no answer; ask execx.ExitedNonZero first, or compare the code for equality with a status the program documents, and return anything else as the error it is")
+}
+
+// markDeciding records the expressions whose value reaches a branch or a result, and the
+// statements that decide on a signal by what they do with it.
+func (f *exitFacts) markDeciding(pass *analysis.Pass, n ast.Node) {
+	switch s := n.(type) {
+	case *ast.IfStmt:
+		f.mark(s.Cond)
+	case *ast.ForStmt:
+		if s.Cond != nil {
+			f.mark(s.Cond)
+		}
+	case *ast.ReturnStmt:
+		for _, r := range s.Results {
+			f.mark(r)
+			f.fieldRule = f.fieldRule || isExitErrorFieldExpr(pass, r, signalField)
+		}
+	case *ast.AssignStmt:
+		if len(s.Lhs) == len(s.Rhs) {
+			for i, r := range s.Rhs {
+				if id, blank := s.Lhs[i].(*ast.Ident); !blank || id.Name != "_" {
+					f.fieldRule = f.fieldRule || isExitErrorFieldExpr(pass, r, signalField)
+				}
+			}
+		}
+	case *ast.KeyValueExpr:
+		f.fieldRule = f.fieldRule || isExitErrorFieldExpr(pass, s.Value, signalField)
+	case *ast.SwitchStmt:
+		f.markSwitch(pass, s)
 	}
 }
 
-// readsExitError is whether call takes an *ExitError out of an error: errors.AsType[*ExitError] or
-// errors.As with a pointer to an *ExitError.
-func readsExitError(pass *analysis.Pass, call *ast.CallExpr) bool {
+// markSwitch records what a switch decides: a tagless switch decides on its case expressions, a
+// switch on a call on the call, a switch on the Signal field on the signal, and a switch on the
+// Code field on it when every case is a constant that is not negative and there is no default.
+func (f *exitFacts) markSwitch(pass *analysis.Pass, s *ast.SwitchStmt) {
+	if s.Tag == nil {
+		for _, c := range s.Body.List {
+			for _, e := range c.(*ast.CaseClause).List {
+				f.mark(e)
+			}
+		}
+		return
+	}
+	f.mark(s.Tag)
+	switch {
+	case isExitErrorFieldExpr(pass, s.Tag, signalField):
+		f.fieldRule = true
+	case isExitErrorFieldExpr(pass, s.Tag, codeFieldName):
+		f.fieldRule = f.fieldRule || onlyNonNegativeCases(pass, s)
+	}
+}
+
+// onlyNonNegativeCases is whether every case of s is a constant that is not negative, with no
+// default: a status of -1 reaches none of them.
+func onlyNonNegativeCases(pass *analysis.Pass, s *ast.SwitchStmt) bool {
+	for _, c := range s.Body.List {
+		clause := c.(*ast.CaseClause)
+		if clause.List == nil {
+			return false
+		}
+		for _, e := range clause.List {
+			if !isNonNegativeConst(pass, e, 0) {
+				return false
+			}
+		}
+	}
+	return len(s.Body.List) > 0
+}
+
+// mark records e, and the operands that decide it when it is a negation, a group or && and ||.
+func (f *exitFacts) mark(e ast.Expr) {
+	f.deciding[e] = true
+	switch x := e.(type) {
+	case *ast.ParenExpr:
+		f.mark(x.X)
+	case *ast.UnaryExpr:
+		if x.Op == token.NOT {
+			f.mark(x.X)
+		}
+	case *ast.BinaryExpr:
+		if x.Op == token.LAND || x.Op == token.LOR {
+			f.mark(x.X)
+			f.mark(x.Y)
+		}
+	}
+}
+
+// collect gathers the reads of an exit status, and the comparisons that decide on a field.
+func (f *exitFacts) collect(pass *analysis.Pass, n ast.Node) {
+	switch x := n.(type) {
+	case *ast.CallExpr:
+		if err, ok := readsExitError(pass, x); ok {
+			f.reads = append(f.reads, exitRead{at: x, err: err})
+		}
+	case *ast.TypeAssertExpr:
+		if x.Type != nil && isExitError(pass.TypesInfo.TypeOf(x.Type)) {
+			f.reads = append(f.reads, exitRead{at: x, err: types.ExprString(x.X)})
+		}
+	case *ast.TypeSwitchStmt:
+		operand := typeSwitchOperand(x)
+		for _, c := range x.Body.List {
+			for _, e := range c.(*ast.CaseClause).List {
+				if isExitError(pass.TypesInfo.TypeOf(e)) {
+					f.reads = append(f.reads, exitRead{at: e, err: operand})
+				}
+			}
+		}
+	case *ast.BinaryExpr:
+		if f.deciding[x] && comparesSignalOut(pass, x) {
+			f.fieldRule = true
+		}
+	}
+}
+
+// typeSwitchOperand is the expression a type switch switches on, as written.
+func typeSwitchOperand(s *ast.TypeSwitchStmt) string {
+	var assert ast.Expr
+	switch a := s.Assign.(type) {
+	case *ast.ExprStmt:
+		assert = a.X
+	case *ast.AssignStmt:
+		if len(a.Rhs) == 1 {
+			assert = a.Rhs[0]
+		}
+	}
+	if ta, ok := assert.(*ast.TypeAssertExpr); ok {
+		return types.ExprString(ta.X)
+	}
+	return ""
+}
+
+// askedErrors is the errors, as written, that body asks execx.ExitedNonZero of where the answer
+// decides.
+func (f *exitFacts) askedErrors(pass *analysis.Pass, body *ast.BlockStmt) map[string]bool {
+	asked := map[string]bool{}
+	ownStatements(body, func(n ast.Node) {
+		if call, ok := n.(*ast.CallExpr); ok && f.deciding[call] && isExitedNonZero(pass, call) && len(call.Args) == 1 {
+			asked[types.ExprString(call.Args[0])] = true
+		}
+	})
+	return asked
+}
+
+// comparesSignalOut is whether a comparison that decides tests the Signal field, or tests the
+// Code field in a way a status of -1 cannot pass: equality with a constant that is not negative,
+// greater than a constant not below -1, or at least a constant that is not negative.
+func comparesSignalOut(pass *analysis.Pass, b *ast.BinaryExpr) bool {
+	switch b.Op {
+	case token.EQL, token.NEQ, token.LSS, token.GTR, token.LEQ, token.GEQ:
+	default:
+		return false
+	}
+	if isExitErrorFieldExpr(pass, b.X, signalField) || isExitErrorFieldExpr(pass, b.Y, signalField) {
+		return true
+	}
+	code, other, op := b.X, b.Y, b.Op
+	if !isExitErrorFieldExpr(pass, code, codeFieldName) {
+		code, other, op = b.Y, b.X, flipComparison(b.Op)
+	}
+	if !isExitErrorFieldExpr(pass, code, codeFieldName) {
+		return false
+	}
+	switch op {
+	case token.EQL:
+		return isNonNegativeConst(pass, other, 0)
+	case token.GTR:
+		return isNonNegativeConst(pass, other, -1)
+	case token.GEQ:
+		return isNonNegativeConst(pass, other, 0)
+	}
+	return false
+}
+
+// flipComparison is op as seen from the other operand: a < b is b > a.
+func flipComparison(op token.Token) token.Token {
+	switch op {
+	case token.LSS:
+		return token.GTR
+	case token.GTR:
+		return token.LSS
+	case token.LEQ:
+		return token.GEQ
+	case token.GEQ:
+		return token.LEQ
+	}
+	return op
+}
+
+// isNonNegativeConst is whether e is an integer constant of at least min.
+func isNonNegativeConst(pass *analysis.Pass, e ast.Expr, min int64) bool {
+	tv, ok := pass.TypesInfo.Types[e]
+	if !ok || tv.Value == nil || tv.Value.Kind() != constant.Int {
+		return false
+	}
+	v, exact := constant.Int64Val(tv.Value)
+	return exact && v >= min
+}
+
+// readsExitError is whether call takes an *ExitError out of an error (errors.AsType[*ExitError] or
+// errors.As with a pointer to an *ExitError), and the error it takes it from, as written.
+func readsExitError(pass *analysis.Pass, call *ast.CallExpr) (string, bool) {
 	fun := call.Fun
 	if ix, ok := fun.(*ast.IndexExpr); ok {
 		fun = ix.X
 	}
 	sel, ok := fun.(*ast.SelectorExpr)
-	if !ok {
-		return false
+	if !ok || len(call.Args) == 0 {
+		return "", false
 	}
 	f, ok := pass.TypesInfo.Uses[sel.Sel].(*types.Func)
 	if !ok {
-		return false
+		return "", false
 	}
 	if isPkgFunc(f, "errors", "AsType") {
 		args := pass.TypesInfo.Instances[sel.Sel].TypeArgs
-		return args != nil && args.Len() == 1 && isExitError(args.At(0))
+		if args != nil && args.Len() == 1 && isExitError(args.At(0)) {
+			return types.ExprString(call.Args[0]), true
+		}
 	}
 	if isPkgFunc(f, "errors", "As") && len(call.Args) == 2 {
-		ptr, ok := pass.TypesInfo.TypeOf(call.Args[1]).(*types.Pointer)
-		return ok && isExitError(ptr.Elem())
+		if ptr, isPtr := pass.TypesInfo.TypeOf(call.Args[1]).(*types.Pointer); isPtr && isExitError(ptr.Elem()) {
+			return types.ExprString(call.Args[0]), true
+		}
 	}
-	return false
+	return "", false
 }
 
 // isExitError is whether t, or what it points to, is the exit status type of the execx package.
@@ -152,22 +365,19 @@ func isExitedNonZero(pass *analysis.Pass, call *ast.CallExpr) bool {
 	return f != nil && f.Name() == exitedNonZeroFn && f.Pkg() != nil && ownedBy(f.Pkg().Path(), execxPkg)
 }
 
-// isExitErrorField is whether sel reads the named field of an exit status.
-func isExitErrorField(pass *analysis.Pass, sel *ast.SelectorExpr, name string) bool {
-	if sel.Sel.Name != name {
+// isExitErrorFieldExpr is whether e, ignoring parentheses, reads the named field of an exit status.
+func isExitErrorFieldExpr(pass *analysis.Pass, e ast.Expr, name string) bool {
+	for {
+		p, ok := e.(*ast.ParenExpr)
+		if !ok {
+			break
+		}
+		e = p.X
+	}
+	sel, ok := e.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != name {
 		return false
 	}
 	s, ok := pass.TypesInfo.Selections[sel]
 	return ok && s.Kind() == types.FieldVal && isExitError(s.Recv())
-}
-
-// codeAgainstConstant is whether code reads the Code field of an exit status and other is a
-// constant that is not negative: an exit of -1 (a signal) never equals it.
-func codeAgainstConstant(pass *analysis.Pass, code, other ast.Expr) bool {
-	sel, ok := code.(*ast.SelectorExpr)
-	if !ok || !isExitErrorField(pass, sel, codeFieldName) {
-		return false
-	}
-	tv, ok := pass.TypesInfo.Types[other]
-	return ok && tv.Value != nil && tv.Value.Kind() == constant.Int && constant.Sign(tv.Value) >= 0
 }

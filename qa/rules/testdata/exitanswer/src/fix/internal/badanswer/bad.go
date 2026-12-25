@@ -34,6 +34,54 @@ func notZero(err error) bool {
 	return false
 }
 
+// dropped asks the reader and throws the answer away.
+func dropped(err error) bool {
+	_ = execx.ExitedNonZero(err)
+	_, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok
+}
+
+// notReaching asks the reader and never uses the answer.
+func notReaching(err error) bool {
+	asked := execx.ExitedNonZero(err)
+	_ = asked
+	_, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok
+}
+
+// otherError asks the reader of a different error than the one it read.
+func otherError(err, other error) bool {
+	if !execx.ExitedNonZero(other) {
+		return false
+	}
+	_, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok
+}
+
+// printedSignal only prints the signal and answers on any exit.
+func printedSignal(err error, log func(...any)) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	if ok {
+		log("ended", exit.Signal)
+	}
+	return ok
+}
+
+// switched reads the status in a type switch case.
+func switched(err error) bool {
+	switch err.(type) {
+	case *execx.ExitError: // want "reads a command's exit status as an answer"
+		return true
+	}
+	return false
+}
+
+// lessThan compares the code for being below a constant: a signal's -1 is below every one.
+func lessThan(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok && exit.Code < 5
+}
+
 // textOnly decides on what the command printed.
 func textOnly(err error) bool {
 	if exit, ok := errors.AsType[*execx.ExitError](err); ok { // want "reads a command's exit status as an answer"

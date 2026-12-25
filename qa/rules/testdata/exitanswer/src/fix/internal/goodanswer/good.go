@@ -40,6 +40,57 @@ func codeIsNamed(err error) bool {
 	return errors.As(err, &exit) && detached == exit.Code
 }
 
+// aboveZero compares the code for being above zero: a signal's -1 is not.
+func aboveZero(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	return ok && exit.Code > 0
+}
+
+// switchedOnCode switches on the code with documented statuses only and no default.
+func switchedOnCode(err error) string {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	if !ok {
+		return ""
+	}
+	switch exit.Code {
+	case 1:
+		return "refused"
+	case 2:
+		return "usage"
+	}
+	return ""
+}
+
+// switchedOnSignal switches on the signal field.
+func switchedOnSignal(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	if !ok {
+		return false
+	}
+	switch exit.Signal {
+	case 0:
+		return true
+	}
+	return false
+}
+
+// returnedSignal hands the signal on as the value it returns.
+func returnedSignal(err error) (int, bool) {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	if !ok {
+		return 0, false
+	}
+	return exit.Signal, true
+}
+
+// negated asks the reader in a negated condition and returns the error otherwise.
+func negated(err error) error {
+	if _, ok := errors.AsType[*execx.ExitError](err); ok && !execx.ExitedNonZero(err) {
+		return err
+	}
+	return nil
+}
+
 // noRead never reads the status: an error is passed on.
 func noRead(err error) error {
 	if err != nil {
