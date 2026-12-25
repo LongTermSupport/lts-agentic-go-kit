@@ -1,0 +1,49 @@
+package goodanswer
+
+import (
+	"errors"
+
+	"fix/internal/execx"
+)
+
+// detached is a status the program documents.
+const detached = 1
+
+// helper asks the one reader, which says yes only for a program that ended itself.
+func helper(err error) bool {
+	return execx.ExitedNonZero(err)
+}
+
+// helperAndText reads the status for its text and rules a signal out with the helper.
+func helperAndText(err error) string {
+	if exit, ok := errors.AsType[*execx.ExitError](err); ok && execx.ExitedNonZero(err) {
+		return exit.Stderr
+	}
+	return ""
+}
+
+// signalRead rules a signal out by reading the field.
+func signalRead(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	return ok && exit.Signal == 0
+}
+
+// codeIs compares the code for equality with a status the program documents.
+func codeIs(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	return ok && exit.Code == 1
+}
+
+// codeIsNamed does the same with a named constant, written the other way round.
+func codeIsNamed(err error) bool {
+	var exit *execx.ExitError
+	return errors.As(err, &exit) && detached == exit.Code
+}
+
+// noRead never reads the status: an error is passed on.
+func noRead(err error) error {
+	if err != nil {
+		return errors.Join(errors.New("it failed"), err)
+	}
+	return nil
+}
