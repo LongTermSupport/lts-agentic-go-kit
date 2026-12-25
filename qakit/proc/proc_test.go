@@ -301,6 +301,36 @@ func TestOSKeepsTheCaptureAndReportsAChildLeftHoldingThePipe(t *testing.T) {
 	t.Fatalf("the leftover child %d is still running", pid)
 }
 
+// A command that fails and leaves a child behind is the same leftover as one that succeeds and
+// does: the run says so (Leftover, so CutShort is not nil, which a caller takes before it believes
+// Code), the command's own status is kept, and the child is ended. A runner that reports Leftover
+// only for a command that exited 0 reads this run as an ordinary failure and leaves the child
+// running.
+func TestOSNonZeroExitWithAChildLeftIsLeftoverAndTheChildIsEnded(t *testing.T) {
+	res, err := OS{}.Run(context.Background(), Cmd{Argv: []string{"sh", "-c", "sleep 30 & echo $!; exit 3"}, Merge: true})
+	if err != nil {
+		t.Fatalf("a leftover child is a report, not a failure to run: %v", err)
+	}
+	if !res.Leftover || res.TimedOut || res.Code != 3 {
+		t.Fatalf("want Leftover with the command's own status 3: %+v", res)
+	}
+	if res.CutShort() == nil {
+		t.Fatalf("a run that left a child must not read as the command's own exit: %+v", res)
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(res.Stdout))
+	if err != nil {
+		t.Fatalf("the child's pid was not printed: %q", res.Stdout)
+	}
+	const polls = 500
+	for range polls {
+		if gone(pid) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("the child %d of a failed command is still running", pid)
+}
+
 func TestOSCleanRunIsNotLeftover(t *testing.T) {
 	res, err := OS{}.Run(context.Background(), Cmd{Argv: []string{"sh", "-c", "echo ok"}})
 	if err != nil || res.Leftover {
