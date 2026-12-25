@@ -76,13 +76,14 @@ func (s *Systemd) ListServices(ctx context.Context, pattern string) ([]ServiceLi
 	return lines, nil
 }
 
-// UnitState is "up", or "down (<systemd's word>)", for a unit named whole. A non-zero is-active
-// exit the systemctl ended itself with is the answer, not a failure; a systemctl that could not
-// run, or that a signal ended before it answered, is an error.
+// UnitState is "up", or "down (<systemd's word>)", for a unit named whole. The manual's is-active
+// statuses for a unit that is not active (3) or not there (4) are the answer, not a failure; any
+// other status, a systemctl that could not run, or one that a signal ended before it answered, is
+// an error.
 func (s *Systemd) UnitState(ctx context.Context, unit string) (string, error) {
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-active", unit}})
 	state := strings.TrimSpace(string(res.Stdout))
-	if err != nil && !execx.ExitedNonZero(err) {
+	if err != nil && !notActive(err) {
 		return "", err
 	}
 	return StateWord(state), nil

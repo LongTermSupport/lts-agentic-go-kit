@@ -105,7 +105,7 @@ func TestRemoteURL(t *testing.T) {
 
 func TestRemoteURLNoOriginIsEmpty(t *testing.T) {
 	f := &execx.Fake{}
-	f.On([]string{"git", "remote", "get-url", "origin"}, gitFail("error: No such remote 'origin'"))
+	f.On([]string{"git", "remote", "get-url", "origin"}, execx.Result{Stderr: []byte("error: No such remote 'origin'"), ExitCode: 2})
 	got, err := gitx.New(f).RemoteURL(context.Background(), dir)
 	if err != nil || got != "" {
 		t.Fatalf("got %q, %v", got, err)
