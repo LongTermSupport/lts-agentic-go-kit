@@ -67,6 +67,14 @@ func printedSignal(err error, log func(...any)) bool {
 	return ok
 }
 
+// keptInVariable keeps the signal in a variable that is only printed.
+func keptInVariable(err error, log func(...any)) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	sig := exit.Signal
+	log(sig)
+	return ok
+}
+
 // switched reads the status in a type switch case.
 func switched(err error) bool {
 	switch err.(type) {

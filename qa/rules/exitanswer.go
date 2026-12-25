@@ -27,7 +27,8 @@ status (execx), a function or function literal that reads the *execx.ExitError o
 signal. A function decides on it where the value reaches a branch or a result: the result of
 execx.ExitedNonZero, asked of the same error that was read, in an if, for or switch condition (a
 boolean operand of one, or a tagless switch case) or returned; the Signal field compared, used as
-a switch tag, returned, or stored; or the Code field compared for equality with a constant that is
+a switch tag, returned, or stored into a field or an element; a plain variable the signal was
+copied into counts the same way once it is compared, switched on or returned; or the Code field compared for equality with a constant that is
 not negative, for greater than a constant that is not below -1, for at least a constant that is
 not negative, or switched on with only such constants and no default. A call whose result is
 dropped, a signal only printed, or ExitedNonZero asked of another error does not decide.
@@ -41,7 +42,7 @@ inside execx, which another rule confines; this rule judges the status execx han
 Not caught: a status read in a function literal assigned at package level; a status handed to
 another function as the error and read there (that function is judged by the same rule); a field
 comparison on a status other than the one read in the same function; a decision kept in a variable
-and used later.
+and used later than a plain copy of the signal; a status carried by a positional struct literal.
 
 How to fix: ask execx.ExitedNonZero(err) of the error you read before taking the exit as the answer
 (it is true only for a program that ended itself with a non-zero status), or compare Code for
@@ -85,12 +86,42 @@ type exitFacts struct {
 	reads     []exitRead
 	deciding  map[ast.Expr]bool
 	fieldRule bool
+	// signalLocals are the plain variables the Signal field was copied into.
+	signalLocals map[types.Object]bool
+}
+
+// noteSignalLocals records a plain variable that takes the Signal field, so a decision on the
+// variable is a decision on the signal.
+func (f *exitFacts) noteSignalLocals(pass *analysis.Pass, n ast.Node) {
+	s, ok := n.(*ast.AssignStmt)
+	if !ok || len(s.Lhs) != len(s.Rhs) {
+		return
+	}
+	for i, r := range s.Rhs {
+		id, local := s.Lhs[i].(*ast.Ident)
+		if !local || id.Name == "_" || !isExitErrorFieldExpr(pass, r, signalField) {
+			continue
+		}
+		if obj := pass.TypesInfo.ObjectOf(id); obj != nil {
+			f.signalLocals[obj] = true
+		}
+	}
+}
+
+// isSignal is whether e is the Signal field or a plain variable it was copied into.
+func (f *exitFacts) isSignal(pass *analysis.Pass, e ast.Expr) bool {
+	if isExitErrorFieldExpr(pass, e, signalField) {
+		return true
+	}
+	id, ok := e.(*ast.Ident)
+	return ok && f.signalLocals[pass.TypesInfo.ObjectOf(id)]
 }
 
 // judgeExitAnswer reports the first read of an exit status in body that the body does not decide
 // on. A function literal inside body is judged on its own.
 func judgeExitAnswer(pass *analysis.Pass, body *ast.BlockStmt) {
-	facts := exitFacts{deciding: map[ast.Expr]bool{}}
+	facts := exitFacts{deciding: map[ast.Expr]bool{}, signalLocals: map[types.Object]bool{}}
+	ownStatements(body, func(n ast.Node) { facts.noteSignalLocals(pass, n) })
 	ownStatements(body, func(n ast.Node) { facts.markDeciding(pass, n) })
 	ownStatements(body, func(n ast.Node) { facts.collect(pass, n) })
 	asked := facts.askedErrors(pass, body)
@@ -131,12 +162,12 @@ func (f *exitFacts) markDeciding(pass *analysis.Pass, n ast.Node) {
 	case *ast.ReturnStmt:
 		for _, r := range s.Results {
 			f.mark(r)
-			f.fieldRule = f.fieldRule || isExitErrorFieldExpr(pass, r, signalField)
+			f.fieldRule = f.fieldRule || f.isSignal(pass, r)
 		}
 	case *ast.AssignStmt:
 		if len(s.Lhs) == len(s.Rhs) {
 			for i, r := range s.Rhs {
-				if id, blank := s.Lhs[i].(*ast.Ident); !blank || id.Name != "_" {
+				if _, local := s.Lhs[i].(*ast.Ident); !local {
 					f.fieldRule = f.fieldRule || isExitErrorFieldExpr(pass, r, signalField)
 				}
 			}
@@ -162,7 +193,7 @@ func (f *exitFacts) markSwitch(pass *analysis.Pass, s *ast.SwitchStmt) {
 	}
 	f.mark(s.Tag)
 	switch {
-	case isExitErrorFieldExpr(pass, s.Tag, signalField):
+	case f.isSignal(pass, s.Tag):
 		f.fieldRule = true
 	case isExitErrorFieldExpr(pass, s.Tag, codeFieldName):
 		f.fieldRule = f.fieldRule || onlyNonNegativeCases(pass, s)
@@ -225,7 +256,7 @@ func (f *exitFacts) collect(pass *analysis.Pass, n ast.Node) {
 			}
 		}
 	case *ast.BinaryExpr:
-		if f.deciding[x] && comparesSignalOut(pass, x) {
+		if f.deciding[x] && f.comparesSignalOut(pass, x) {
 			f.fieldRule = true
 		}
 	}
@@ -263,13 +294,13 @@ func (f *exitFacts) askedErrors(pass *analysis.Pass, body *ast.BlockStmt) map[st
 // comparesSignalOut is whether a comparison that decides tests the Signal field, or tests the
 // Code field in a way a status of -1 cannot pass: equality with a constant that is not negative,
 // greater than a constant not below -1, or at least a constant that is not negative.
-func comparesSignalOut(pass *analysis.Pass, b *ast.BinaryExpr) bool {
+func (f *exitFacts) comparesSignalOut(pass *analysis.Pass, b *ast.BinaryExpr) bool {
 	switch b.Op {
 	case token.EQL, token.NEQ, token.LSS, token.GTR, token.LEQ, token.GEQ:
 	default:
 		return false
 	}
-	if isExitErrorFieldExpr(pass, b.X, signalField) || isExitErrorFieldExpr(pass, b.Y, signalField) {
+	if f.isSignal(pass, b.X) || f.isSignal(pass, b.Y) {
 		return true
 	}
 	code, other, op := b.X, b.Y, b.Op

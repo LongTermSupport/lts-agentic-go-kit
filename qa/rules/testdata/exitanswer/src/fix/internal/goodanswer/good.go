@@ -83,6 +83,27 @@ func returnedSignal(err error) (int, bool) {
 	return exit.Signal, true
 }
 
+// keptThenCompared copies the signal into a variable and decides on it.
+func keptThenCompared(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	sig := exit.Signal
+	return ok && sig == 0
+}
+
+// result is a command's outcome that carries the signal as data.
+type result struct{ Signal int }
+
+// storedSignal stores the signal into a field of the result it returns.
+func storedSignal(err error) (result, bool) {
+	var res result
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	if !ok {
+		return res, false
+	}
+	res.Signal = exit.Signal
+	return res, true
+}
+
 // negated asks the reader in a negated condition and returns the error otherwise.
 func negated(err error) error {
 	if _, ok := errors.AsType[*execx.ExitError](err); ok && !execx.ExitedNonZero(err) {
