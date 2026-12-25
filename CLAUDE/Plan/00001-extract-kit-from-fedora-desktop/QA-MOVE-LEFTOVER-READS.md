@@ -1,8 +1,9 @@
 # Reads for the QA move: the 19 files that test `Leftover` before the exit code
 
 fedora-desktop's QA runner, read at the public commit f811cdc4bd02 (paths below are under
-`src-go/qa/`). Read only: nothing was run. This note answers one question for the move onto the
-kit's `qakit/proc`: what changes for each caller.
+`src-go/qa/`). The line numbers are at that commit and move with the code: they are not current
+after the next fedora-desktop landing. Read only: nothing was run. This note answers one question
+for the move onto the kit's `qakit/proc`: what changes for each caller.
 
 ## The change
 
@@ -57,7 +58,10 @@ a failing helper child that leaves a child reaches it, and none does. No change 
 
 Nine of the 19 have a `Leftover` test today, each with a zero code: `qa-lock`, `helpertests`,
 `hookhandlers`, `gittree`, `nestedscratch`, `publicrepos`, `privatenames/teamchat`,
-`untrackedaudit` and `vmtestmanifest`. Eleven have none: `gitrun`, `branchdelete`,
+`untrackedaudit` and `vmtestmanifest`. Eleven have none. (`privatenames` is one package with
+several files among the 19, and it counts on both sides: `publicrepos_test.go` and
+`teamchat_test.go` hold Leftover cases, and I found none for the git call in `main.go:234`.) The
+eleven: `gitrun`, `branchdelete`,
 `branchhygiene`, `discovery/list`, `godeps`, `hiddenbindings`, `cmdmaintest`, `semgrepreport/selftest`,
 `plantests`, `privatenames/main` and `toolchain/versions`. The only fixtures that pair a failing
 `Code` with `Leftover` are `changed/run_test.go:715` and `internal/judgedrun/judgedrun_test.go:29`,
