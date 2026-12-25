@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
 const (
@@ -127,6 +129,31 @@ func TestGitFailingIsNamedAndExitTwo(t *testing.T) {
 	got := w.main("shell")
 	wantExit(t, got, ExitCannotRun)
 	wantStderr(t, got, "ERROR: cannot list the files git would publish under "+w.root, "not a git repository")
+}
+
+// A listing git did not finish, or left a process behind, is no listing, whatever its exit status:
+// a leftover run that exited 128 is named as the leftover, not as git's own failure.
+func TestAGitListingCutShortIsNamedAndExitTwo(t *testing.T) {
+	for name, tc := range map[string]struct {
+		cut  proc.Result
+		want string
+	}{
+		"leftover after exit 0":   {proc.Result{Leftover: true}, "left a process holding its output open"},
+		"leftover after exit 128": {proc.Result{Code: 128, Leftover: true, Stderr: "fatal: not a git repository\n"}, "left a process holding its output open"},
+		"timed out":               {proc.Result{Code: -1, TimedOut: true}, "git did not finish within"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			w.track("tracked.bash", "")
+			w.gitCut = tc.cut
+			got := w.main("shell")
+			wantExit(t, got, ExitCannotRun)
+			wantStderr(t, got, "ERROR: cannot list the files git would publish under "+w.root, tc.want)
+			if got.stdout != "" || strings.Contains(got.stderr, "exited") {
+				t.Fatalf("a cut-short listing printed paths or was named as an exit: %+v", got)
+			}
+		})
+	}
 }
 
 // D5
