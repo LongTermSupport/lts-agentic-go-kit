@@ -27,6 +27,7 @@ type world struct {
 	untracked []string
 	deleted   []string
 	gitCode   int
+	gitCut    proc.Result
 	argvs     [][]string
 	extra     map[string]Listing
 }
@@ -46,6 +47,9 @@ func (w *world) Run(_ context.Context, c proc.Cmd) (proc.Result, error) {
 	w.argvs = append(w.argvs, c.Argv)
 	if len(c.Argv) < 3 || c.Argv[0] != "git" || c.Argv[1] != "ls-files" || c.Argv[2] != "-z" {
 		return proc.Result{}, errors.New("unexpected command " + strings.Join(c.Argv, " "))
+	}
+	if w.gitCut.TimedOut || w.gitCut.Leftover {
+		return w.gitCut, nil
 	}
 	if w.gitCode != 0 {
 		return proc.Result{Code: w.gitCode, Stderr: "fatal: not a git repository\n"}, nil
