@@ -96,12 +96,17 @@ func (g *Git) TopLevel(ctx context.Context, dir string) (string, error) {
 	return strings.TrimSpace(string(res.Stdout)), nil
 }
 
-// RemoteURL is origin's URL, or "" when the repository has no origin. Reducing the URL to
-// owner/repo is the caller's job.
+// statusNoSuchRemote is the status "git remote get-url" ends with for a remote that does not
+// exist; git ends with others for a repository it will not read or a bad argument.
+const statusNoSuchRemote = 2
+
+// RemoteURL is origin's URL, or "" when the repository has no origin: git's own status for a
+// remote that does not exist. Any other refusal, or a signal, is the error it is. Reducing the URL
+// to owner/repo is the caller's job.
 func (g *Git) RemoteURL(ctx context.Context, dir string) (string, error) {
 	res, err := g.run(ctx, dir, "remote", "get-url", "origin")
 	if err != nil {
-		if refused(err) {
+		if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr.Signal == 0 && exitErr.Code == statusNoSuchRemote {
 			return "", nil
 		}
 		return "", err

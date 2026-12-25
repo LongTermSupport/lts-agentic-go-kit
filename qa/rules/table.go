@@ -195,7 +195,7 @@ func All(layout Layout) []*analysis.Analyzer {
 		RawConnProbe, LeakcheckOnce, TestChown, ListingOrder, TestSpin, PollPure, FakeRestart, WalkOpen,
 		ZombieExit, ChildExit, SharedDue, SemgrepTestRunner, SelfChildStderr, UnitNoInstall, SecretScrollback,
 		StdinSeam, DeferAssignLost, WalkEntryType, WriterSeamInPlace, TempNotExclusive, RootCreateFollowsLink,
-		GitHarden, RootReadBlocks, EmptyPageEnd, StatErrorDropped, QakitGitTree, ExitAnswer,
+		GitHarden, RootReadBlocks, EmptyPageEnd, StatErrorDropped, QakitGitTree, ExitAnswer, ExitFoldedToAbsence,
 	}
 }
 

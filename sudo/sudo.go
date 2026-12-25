@@ -32,11 +32,13 @@ var (
 // credential ignored, the password fed on stdin (never in argv), no prompt printed. With -k that
 // run updates no cached credential (sudo's manual), so a right password is fed to a second
 // "sudo -S -v", which caches it as Ready does; a wrong one runs nothing more and leaves any
-// credential already cached as it was. ErrWrongPassword is sudo refusing the password; any other
-// error is sudo not running, or not caching a password it accepted.
+// credential already cached as it was. ErrWrongPassword is sudo refusing the password, told by
+// sudo's own words for it: its manual gives the exit status 1 to a refused password and to a
+// configuration, permission or syntax error alike (EXIT VALUE), so the status alone cannot say.
+// Any other error is sudo not running, another refusal, or not caching a password it accepted.
 func (s *Sudo) CheckPassword(ctx context.Context, pw execx.Secret) error {
 	if err := s.feedPassword(ctx, pw, "-k", "-S", "-p", "", "-v"); err != nil {
-		if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr.Signal == 0 {
+		if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr.Signal == 0 && refusedPassword(exitErr.Stderr) {
 			return fmt.Errorf("%w (%w)", ErrWrongPassword, exitErr)
 		}
 		return fmt.Errorf("sudo -v: %w", err)
@@ -47,9 +49,18 @@ func (s *Sudo) CheckPassword(ctx context.Context, pw execx.Secret) error {
 	return nil
 }
 
-// feedPassword runs sudo with args, pw fed on its stdin.
+// refusedPassword is whether sudo's stderr is its refusal of a password: the retry line it prints
+// after a wrong one, or the count of incorrect attempts. They are English only under LC_ALL=C,
+// which feedPassword sets.
+func refusedPassword(stderr string) bool {
+	return strings.Contains(stderr, "Sorry, try again.") || strings.Contains(stderr, "incorrect password attempt")
+}
+
+// feedPassword runs sudo with args, pw fed on its stdin, its words in English so
+// refusedPassword can read them. Cmd.Env is added to the parent's environment (CleanEnv would
+// replace it), so PATH and the rest stay.
 func (s *Sudo) feedPassword(ctx context.Context, pw execx.Secret, args ...string) error {
-	_, err := s.Runner.Run(ctx, execx.Cmd{Name: cmd, Args: args, Feed: &execx.Feed{Secret: pw, After: "\n"}})
+	_, err := s.Runner.Run(ctx, execx.Cmd{Name: cmd, Args: args, Env: []string{"LC_ALL=C"}, Feed: &execx.Feed{Secret: pw, After: "\n"}})
 	return err
 }
 

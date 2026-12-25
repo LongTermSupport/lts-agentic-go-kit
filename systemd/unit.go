@@ -12,12 +12,27 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/sudo"
 )
 
-// UnitActive asks "systemctl is-active --quiet": a zero exit is active, a non-zero exit the
-// systemctl ended itself with is the answer no, and a systemctl that could not run, or that a
-// signal ended before it answered, is an error.
+// The statuses systemctl's manual gives is-active (Exit status, the LSB table): 0 for an active
+// unit, 3 for a unit that is not active, 4 for no such unit. Status 1 is is-failed's, 2 is unused.
+const (
+	statusNotActive  = 3
+	statusNoSuchUnit = 4
+)
+
+// notActive is whether err is systemctl ending itself with a status the manual gives is-active
+// for a unit that is not running. Any other status, a signal, or a systemctl that could not run
+// is not an answer.
+func notActive(err error) bool {
+	exitErr, ok := errors.AsType[*execx.ExitError](err)
+	return ok && exitErr.Signal == 0 && (exitErr.Code == statusNotActive || exitErr.Code == statusNoSuchUnit)
+}
+
+// UnitActive asks "systemctl is-active --quiet": a zero exit is active, the manual's statuses for
+// a unit that is not active (3) or not there (4) are the answer no, and any other status, a
+// systemctl that could not run, or one that a signal ended before it answered, is an error.
 func (s *Systemd) UnitActive(ctx context.Context, unit string) (bool, error) {
 	_, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-active", "--quiet", unit}})
-	if err != nil && !execx.ExitedNonZero(err) {
+	if err != nil && !notActive(err) {
 		return false, err
 	}
 	return err == nil, nil
