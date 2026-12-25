@@ -198,13 +198,13 @@ func (f *exitFacts) markSwitch(pass *analysis.Pass, s *ast.SwitchStmt) {
 	case f.isSignal(pass, s.Tag):
 		f.fieldRule = true
 	case isExitErrorFieldExpr(pass, s.Tag, codeFieldName):
-		f.fieldRule = f.fieldRule || onlyNonNegativeCases(pass, s)
+		f.fieldRule = f.fieldRule || onlyPositiveCases(pass, s)
 	}
 }
 
-// onlyNonNegativeCases is whether every case of s is a constant above zero, with no default: a
+// onlyPositiveCases is whether every case of s is a constant above zero, with no default: a
 // status of -1 reaches none of them.
-func onlyNonNegativeCases(pass *analysis.Pass, s *ast.SwitchStmt) bool {
+func onlyPositiveCases(pass *analysis.Pass, s *ast.SwitchStmt) bool {
 	for _, c := range s.Body.List {
 		clause := c.(*ast.CaseClause)
 		if clause.List == nil {
