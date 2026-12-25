@@ -57,7 +57,8 @@ func refusedPassword(stderr string) bool {
 }
 
 // feedPassword runs sudo with args, pw fed on its stdin, its words in English so
-// refusedPassword can read them.
+// refusedPassword can read them. Cmd.Env is added to the parent's environment (CleanEnv would
+// replace it), so PATH and the rest stay.
 func (s *Sudo) feedPassword(ctx context.Context, pw execx.Secret, args ...string) error {
 	_, err := s.Runner.Run(ctx, execx.Cmd{Name: cmd, Args: args, Env: []string{"LC_ALL=C"}, Feed: &execx.Feed{Secret: pw, After: "\n"}})
 	return err

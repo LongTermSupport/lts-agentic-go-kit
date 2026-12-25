@@ -26,7 +26,9 @@ func requireSignalError(t *testing.T, err error) {
 
 // is-active ends with the statuses the manual's table gives: 0 for an active unit, 3 for one that
 // is not active and 4 for no such unit. Any other status is not an answer and comes back as the
-// error it is.
+// error it is. The manual's table was not run against a booted systemd: where systemd is not the
+// init system, systemctl says so and ends with status 1 for every unit, active or not, which is
+// exactly a status that is not an answer.
 func TestUnitActiveDecidesOnTheManualsStatuses(t *testing.T) {
 	for _, tc := range []struct {
 		code    int

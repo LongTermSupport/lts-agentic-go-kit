@@ -16,9 +16,10 @@ import (
 // default that is not a negative answer, a warning for the faults only, a second test on the
 // probe's stderr, the probe handed on: clean. The beyond package keeps the shapes the rule does
 // not judge (an exact code, a test outside an if), and a probe whose program gives its other
-// statuses other meanings.
+// statuses other meanings. The notours package has the fold shape over a package of the same
+// type names that is not the kit's: clean, so the ownership is by package path.
 func TestExitFoldedToAbsence(t *testing.T) {
 	t.Parallel()
 	root := filepath.Join(analysistest.TestData(), "exitfold")
-	analysistest.Run(t, root, ExitFoldedToAbsence, "fix/internal/badexit", "fix/internal/goodexit", "fix/internal/beyondexit")
+	analysistest.Run(t, root, ExitFoldedToAbsence, "fix/internal/badexit", "fix/internal/goodexit", "fix/internal/beyondexit", "fix/internal/notours")
 }
