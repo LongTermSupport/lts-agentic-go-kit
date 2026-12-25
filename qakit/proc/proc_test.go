@@ -30,6 +30,20 @@ func TestOSRunsACommandAndSplitsTheStreams(t *testing.T) {
 	}
 }
 
+func TestOSReportsTheSignalThatEndedACommand(t *testing.T) {
+	res, err := OS{}.Run(context.Background(), Cmd{Argv: []string{"sh", "-c", "kill -KILL $$"}, Dir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Signal != syscall.SIGKILL || res.Code != -1 {
+		t.Fatalf("a command a signal ended must say which: %+v", res)
+	}
+	res, err = OS{}.Run(context.Background(), Cmd{Argv: []string{"sh", "-c", "exit 3"}, Dir: t.TempDir()})
+	if err != nil || res.Signal != 0 || res.Code != 3 {
+		t.Fatalf("a command that ended itself has no signal: %+v %v", res, err)
+	}
+}
+
 func TestOSDropsTheInheritedKeysAskedForThenAddsEnv(t *testing.T) {
 	t.Setenv("QA_PROC_DROPPED", "inherited")
 	t.Setenv("QA_PROC_KEPT", "inherited")

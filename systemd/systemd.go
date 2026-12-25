@@ -5,7 +5,6 @@ package systemd
 
 import (
 	"context"
-	"errors"
 	"io"
 	"strings"
 
@@ -78,14 +77,13 @@ func (s *Systemd) ListServices(ctx context.Context, pattern string) ([]ServiceLi
 }
 
 // UnitState is "up", or "down (<systemd's word>)", for a unit named whole. A non-zero is-active
-// exit is the answer, not a failure; only a systemctl that could not run is an error.
+// exit the systemctl ended itself with is the answer, not a failure; a systemctl that could not
+// run, or that a signal ended before it answered, is an error.
 func (s *Systemd) UnitState(ctx context.Context, unit string) (string, error) {
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-active", unit}})
 	state := strings.TrimSpace(string(res.Stdout))
-	if err != nil {
-		if exitErr, ok := errors.AsType[*execx.ExitError](err); !ok || exitErr == nil {
-			return "", err
-		}
+	if err != nil && !execx.ExitedNonZero(err) {
+		return "", err
 	}
 	return StateWord(state), nil
 }
