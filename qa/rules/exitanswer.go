@@ -28,9 +28,11 @@ signal. A function decides on it where the value reaches a branch or a result: t
 execx.ExitedNonZero, asked of the same error that was read, in an if, for or switch condition (a
 boolean operand of one, or a tagless switch case) or returned; the Signal field compared, used as
 a switch tag, returned, or stored into a field or an element; a plain variable the signal was
-copied into counts the same way once it is compared, switched on or returned; or the Code field compared for equality with a constant that is
-not negative, for greater than a constant that is not below -1, for at least a constant that is
-not negative, or switched on with only such constants and no default. A call whose result is
+copied into counts the same way once it is compared, switched on or returned; or the Code field
+compared for equality with a constant above zero (a command that ended itself with a status of
+zero gives no exit error, so a comparison with zero settles nothing), for greater than a constant
+that is not below -1, for at least a constant that is not negative, or switched on with only
+constants above zero and no default. A call whose result is
 dropped, a signal only printed, or ExitedNonZero asked of another error does not decide.
 
 A command a signal ended did not answer: its status is Code -1 with Signal set, so a reader that
@@ -42,7 +44,7 @@ inside execx, which another rule confines; this rule judges the status execx han
 Not caught: a status read in a function literal assigned at package level; a status handed to
 another function as the error and read there (that function is judged by the same rule); a field
 comparison on a status other than the one read in the same function; a decision kept in a variable
-and used later than a plain copy of the signal; a status carried by a positional struct literal.
+other than a plain copy of the signal, and used later; a status carried by a positional struct literal.
 
 How to fix: ask execx.ExitedNonZero(err) of the error you read before taking the exit as the answer
 (it is true only for a program that ended itself with a non-zero status), or compare Code for
@@ -181,7 +183,7 @@ func (f *exitFacts) markDeciding(pass *analysis.Pass, n ast.Node) {
 
 // markSwitch records what a switch decides: a tagless switch decides on its case expressions, a
 // switch on a call on the call, a switch on the Signal field on the signal, and a switch on the
-// Code field on it when every case is a constant that is not negative and there is no default.
+// Code field on it when every case is a constant above zero and there is no default.
 func (f *exitFacts) markSwitch(pass *analysis.Pass, s *ast.SwitchStmt) {
 	if s.Tag == nil {
 		for _, c := range s.Body.List {
@@ -200,8 +202,8 @@ func (f *exitFacts) markSwitch(pass *analysis.Pass, s *ast.SwitchStmt) {
 	}
 }
 
-// onlyNonNegativeCases is whether every case of s is a constant that is not negative, with no
-// default: a status of -1 reaches none of them.
+// onlyNonNegativeCases is whether every case of s is a constant above zero, with no default: a
+// status of -1 reaches none of them.
 func onlyNonNegativeCases(pass *analysis.Pass, s *ast.SwitchStmt) bool {
 	for _, c := range s.Body.List {
 		clause := c.(*ast.CaseClause)
@@ -209,7 +211,7 @@ func onlyNonNegativeCases(pass *analysis.Pass, s *ast.SwitchStmt) bool {
 			return false
 		}
 		for _, e := range clause.List {
-			if !isNonNegativeConst(pass, e, 0) {
+			if !isNonNegativeConst(pass, e, 1) {
 				return false
 			}
 		}
@@ -292,7 +294,7 @@ func (f *exitFacts) askedErrors(pass *analysis.Pass, body *ast.BlockStmt) map[st
 }
 
 // comparesSignalOut is whether a comparison that decides tests the Signal field, or tests the
-// Code field in a way a status of -1 cannot pass: equality with a constant that is not negative,
+// Code field in a way a status of -1 cannot pass: equality with a constant above zero,
 // greater than a constant not below -1, or at least a constant that is not negative.
 func (f *exitFacts) comparesSignalOut(pass *analysis.Pass, b *ast.BinaryExpr) bool {
 	switch b.Op {
@@ -312,7 +314,7 @@ func (f *exitFacts) comparesSignalOut(pass *analysis.Pass, b *ast.BinaryExpr) bo
 	}
 	switch op {
 	case token.EQL:
-		return isNonNegativeConst(pass, other, 0)
+		return isNonNegativeConst(pass, other, 1)
 	case token.GTR:
 		return isNonNegativeConst(pass, other, -1)
 	case token.GEQ:

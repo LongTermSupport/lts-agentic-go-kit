@@ -67,6 +67,25 @@ func printedSignal(err error, log func(...any)) bool {
 	return ok
 }
 
+// zeroEqual compares the code with zero, which a command that ended itself never has.
+func zeroEqual(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok && exit.Code == 0
+}
+
+// zeroSwitch switches on the code with a case of zero.
+func zeroSwitch(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	if !ok {
+		return false
+	}
+	switch exit.Code {
+	case 0:
+		return true
+	}
+	return false
+}
+
 // keptInVariable keeps the signal in a variable that is only printed.
 func keptInVariable(err error, log func(...any)) bool {
 	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
