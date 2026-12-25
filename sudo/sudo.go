@@ -36,7 +36,7 @@ var (
 // error is sudo not running, or not caching a password it accepted.
 func (s *Sudo) CheckPassword(ctx context.Context, pw execx.Secret) error {
 	if err := s.feedPassword(ctx, pw, "-k", "-S", "-p", "", "-v"); err != nil {
-		if exitErr, ok := errors.AsType[*execx.ExitError](err); ok {
+		if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr.Signal == 0 {
 			return fmt.Errorf("%w (%w)", ErrWrongPassword, exitErr)
 		}
 		return fmt.Errorf("sudo -v: %w", err)

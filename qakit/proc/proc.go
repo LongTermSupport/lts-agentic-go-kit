@@ -16,6 +16,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -48,6 +49,9 @@ type Result struct {
 	Stdout, Stderr string
 	// Code is the exit status; -1 when the command was killed by a signal.
 	Code int
+	// Signal is the signal that ended the command, or 0 when it ended itself: a command a signal
+	// ended did not answer, whatever its Code says.
+	Signal syscall.Signal
 	// TimedOut is that the context's deadline had passed when the run returned; the command's
 	// whole tree was killed. A command that ended on its own just before the deadline reads as
 	// timed out too, which a gate treats as the same failure.
@@ -105,7 +109,7 @@ func (OS) Run(ctx context.Context, c Cmd) (Result, error) {
 	})
 	res := Result{Stdout: stdout.String(), Stderr: stderr.String(), Code: ran.ExitCode, Leftover: ran.Leftover}
 	if exit, ok := errors.AsType[*execx.ExitError](err); ok {
-		res.Code, err = exit.Code, nil
+		res.Code, res.Signal, err = exit.Code, exit.Signal, nil
 	}
 	if err != nil {
 		return Result{}, fmt.Errorf("proc %s: %w", c.Argv[0], err)

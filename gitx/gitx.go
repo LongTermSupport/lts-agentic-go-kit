@@ -53,11 +53,10 @@ func New(r execx.Runner, opts ...Option) *Git {
 	return g
 }
 
-// refused reports whether err is git running and exiting non-zero, as opposed to git
-// being unable to start at all.
+// refused reports whether err is git running and ending itself with a non-zero status, as
+// opposed to git being unable to start at all, or a signal ending it before it answered.
 func refused(err error) bool {
-	var exitErr *execx.ExitError
-	return errors.As(err, &exitErr)
+	return execx.ExitedNonZero(err)
 }
 
 // configNotSet is git config --get's exit status for a key with no value.
@@ -79,7 +78,7 @@ func (g *Git) ProjectHere(ctx context.Context, dir string) (bool, error) {
 	c.Env = append(c.Env, "LC_ALL=C")
 	res, err := g.runner.Run(ctx, c)
 	if err != nil {
-		if exitErr, ok := errors.AsType[*execx.ExitError](err); ok &&
+		if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr.Signal == 0 &&
 			strings.HasPrefix(strings.TrimSpace(exitErr.Stderr), notARepository) {
 			return false, nil
 		}

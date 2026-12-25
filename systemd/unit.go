@@ -12,14 +12,13 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/sudo"
 )
 
-// UnitActive asks "systemctl is-active --quiet": a zero exit is active, a non-zero exit is the
-// answer no, and only a systemctl that could not run is an error.
+// UnitActive asks "systemctl is-active --quiet": a zero exit is active, a non-zero exit the
+// systemctl ended itself with is the answer no, and a systemctl that could not run, or that a
+// signal ended before it answered, is an error.
 func (s *Systemd) UnitActive(ctx context.Context, unit string) (bool, error) {
 	_, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-active", "--quiet", unit}})
-	if err != nil {
-		if exitErr, ok := errors.AsType[*execx.ExitError](err); !ok || exitErr == nil {
-			return false, err
-		}
+	if err != nil && !execx.ExitedNonZero(err) {
+		return false, err
 	}
 	return err == nil, nil
 }
@@ -30,7 +29,7 @@ func (s *Systemd) UnitActive(ctx context.Context, unit string) (bool, error) {
 func (s *Systemd) UnitEnabled(ctx context.Context, unit string) (string, error) {
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-enabled", unit}})
 	word := strings.TrimSpace(string(res.Stdout))
-	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr != nil && word != "" {
+	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr != nil && exitErr.Signal == 0 && word != "" {
 		return word, nil
 	}
 	if err == nil && word == "" {
