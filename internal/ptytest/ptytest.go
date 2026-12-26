@@ -17,31 +17,33 @@ import (
 func Open(tb testing.TB, rows, cols uint16) (master, terminal *os.File) {
 	tb.Helper()
 	fd, err := unix.Open("/dev/ptmx", unix.O_RDWR|unix.O_NOCTTY|unix.O_CLOEXEC, 0)
-	if err != nil {
-		tb.Fatalf("open a pseudo-terminal: %v", err)
-	}
+	failOn(tb, "open a pseudo-terminal", err)
 	master = os.NewFile(uintptr(fd), "/dev/ptmx")
-	if err = unix.IoctlSetPointerInt(fd, unix.TIOCSPTLCK, 0); err != nil {
-		tb.Fatal(err)
-	}
+	failOn(tb, "unlock the pseudo-terminal", unix.IoctlSetPointerInt(fd, unix.TIOCSPTLCK, 0))
 	n, err := unix.IoctlGetUint32(fd, unix.TIOCGPTN)
-	if err != nil {
-		tb.Fatal(err)
-	}
-	if err = unix.IoctlSetWinsize(fd, unix.TIOCSWINSZ, &unix.Winsize{Row: rows, Col: cols}); err != nil {
-		tb.Fatal(err)
-	}
+	failOn(tb, "number the pseudo-terminal", err)
+	failOn(tb, "size the pseudo-terminal", unix.IoctlSetWinsize(fd, unix.TIOCSWINSZ, &unix.Winsize{Row: rows, Col: cols}))
 	terminal, err = os.OpenFile(fmt.Sprintf("/dev/pts/%d", n), os.O_RDWR|unix.O_NOCTTY, 0)
-	if err != nil {
-		tb.Fatal(err)
-	}
-	tb.Cleanup(func() {
-		// A test may close its own end earlier: that is its choice, not a failure.
-		for _, f := range []*os.File{terminal, master} {
-			if err := f.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
-				tb.Error(err)
-			}
-		}
-	})
+	failOn(tb, "open the terminal end", err)
+	tb.Cleanup(func() { closeEnds(tb, terminal, master) })
 	return master, terminal
+}
+
+// failOn ends the test, naming what failed, when err is not nil.
+func failOn(tb testing.TB, what string, err error) {
+	tb.Helper()
+	if err != nil {
+		tb.Fatalf("%s: %v", what, err)
+	}
+}
+
+// closeEnds closes each file and reports a close that failed. A test may close its own end
+// earlier: that is its choice, not a failure.
+func closeEnds(tb testing.TB, files ...*os.File) {
+	tb.Helper()
+	for _, f := range files {
+		if err := f.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
+			tb.Error(err)
+		}
+	}
 }
