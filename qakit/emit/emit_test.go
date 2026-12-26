@@ -46,8 +46,8 @@ func TestTheFirstWriteErrorIsKept(t *testing.T) {
 
 func TestEachWriteMethodKeepsTheErrorOfItsOwnWrite(t *testing.T) {
 	for name, write := range map[string]func(*Emitter){
-		"Line":  func(e *Emitter) { e.Line("a") },
-		"Text":  func(e *Emitter) { e.Text("a") },
+		"Line": func(e *Emitter) { e.Line("a") },
+		"Text": func(e *Emitter) { e.Text("a") },
 		"Write": func(e *Emitter) {
 			if _, err := e.Write([]byte("a")); err == nil {
 				t.Error("Write returned no error")
