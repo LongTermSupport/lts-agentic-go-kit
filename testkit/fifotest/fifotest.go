@@ -25,13 +25,9 @@ const pollInterval = time.Millisecond
 // an open that blocks is always seen.
 func Plant(tb testing.TB, path string) func() bool {
 	tb.Helper()
-	if err := syscall.Mkfifo(path, 0o600); err != nil {
-		tb.Fatalf("mkfifo %s: %v", path, err)
-	}
+	failOn(tb, "mkfifo "+path, syscall.Mkfifo(path, 0o600))
 	root, err := os.OpenRoot(filepath.Dir(path))
-	if err != nil {
-		tb.Fatalf("opening the directory of %s: %v", path, err)
-	}
+	failOn(tb, "opening the directory of "+path, err)
 	name := filepath.Base(path)
 	var hit atomic.Bool
 	release := make(chan struct{})
@@ -41,19 +37,31 @@ func Plant(tb testing.TB, path string) func() bool {
 		close(release)
 		r, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 		if err != nil {
-			tb.Errorf("releasing the writer of %s: %v", path, err)
-			closeRoot(tb, root, path)
+			report(tb, "releasing the writer of "+path, err)
+			report(tb, "closing the directory of "+path, root.Close())
 			return
 		}
-		if err := <-done; err != nil {
-			tb.Errorf("writer of %s: %v", path, err)
-		}
-		if err := r.Close(); err != nil {
-			tb.Errorf("closing %s: %v", path, err)
-		}
-		closeRoot(tb, root, path)
+		report(tb, "writer of "+path, <-done)
+		report(tb, "closing "+path, r.Close())
+		report(tb, "closing the directory of "+path, root.Close())
 	})
 	return hit.Load
+}
+
+// failOn ends the test, naming what failed, when err is not nil.
+func failOn(tb testing.TB, what string, err error) {
+	tb.Helper()
+	if err != nil {
+		tb.Fatalf("%s: %v", what, err)
+	}
+}
+
+// report fails the test, naming what failed, when err is not nil, and lets it run on.
+func report(tb testing.TB, what string, err error) {
+	tb.Helper()
+	if err != nil {
+		tb.Errorf("%s: %v", what, err)
+	}
 }
 
 // serve opens and closes the write end of the pipe each time a reader has it open, noting the
@@ -81,12 +89,5 @@ func serve(root *os.Root, name string, release <-chan struct{}, hit *atomic.Bool
 		if err := w.Close(); err != nil {
 			return err
 		}
-	}
-}
-
-func closeRoot(tb testing.TB, root *os.Root, path string) {
-	tb.Helper()
-	if err := root.Close(); err != nil {
-		tb.Errorf("closing the directory of %s: %v", path, err)
 	}
 }
