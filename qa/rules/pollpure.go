@@ -28,7 +28,9 @@ depends on whether the code under test had finished reacting to the first read w
 reading was taken, so the test passes on one run and fails on the next, and more often on a loaded
 host (TestWaitRetriesARestoredItemThatCouldNotBeFetched advanced the clock inside the condition).
 
-Not caught: a condition held in a variable or built by a function, a call that acts through
+Not caught: the function a Seen form is given to name what it saw (it runs once, on the way to
+the failure, so an act there changes no verdict), a condition held in a variable or built by a
+function, a call that acts through
 another function (a helper that advances), and an act that is not a clock move, a send or a
 close (a write to a fake, a call that releases a gate).
 

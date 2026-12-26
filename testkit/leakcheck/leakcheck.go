@@ -158,7 +158,10 @@ func Poll(tb testing.TB, cond func() bool) {
 // PollSeen is Poll that names what the wait last saw when it fails: seen returns the state the
 // condition judges (a count, a status, a queue's length), asked for once, after the idle world has
 // failed the condition, never while the wait goes on. A nil seen names nothing, as Poll does. seen
-// reads and never acts, as the condition does.
+// reads and never acts, as the condition does; no check holds it to that, and one that acts runs
+// only on the way to the failure. The state is named only where the wait gives up, which is a world
+// that goes Idle: where a goroutine sits in the network poller (a listener, a connection) the world
+// is never Idle, the wait never gives up, and PollSeen gives no more than Poll.
 func PollSeen(tb testing.TB, cond func() bool, seen func() string) {
 	tb.Helper()
 	for !cond() {

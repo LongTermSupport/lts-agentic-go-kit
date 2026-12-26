@@ -36,15 +36,15 @@ func PollSeen(tb testing.TB, cond func() bool, seen func() string) {
 	}
 }
 
-// DriveSeen is Drive that names what seen returns when it fails.
-func DriveSeen(tb testing.TB, cond func() bool, step func(), seen func() string) {
+// DriveSeen is Drive with the one more function that the real one has; this stub has the shape of
+// the call only, so its body does not use it.
+func DriveSeen(tb testing.TB, cond func() bool, step func(), _ func() string) {
 	tb.Helper()
 	for !cond() {
 		if Idle() {
 			step()
 		}
 	}
-	tb.Log(seen())
 }
 
 // Drive is Poll that calls step each time the world is idle and cond does not hold.
