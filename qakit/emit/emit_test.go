@@ -3,6 +3,7 @@ package emit
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"testing"
 )
 
@@ -40,6 +41,44 @@ func TestTheFirstWriteErrorIsKept(t *testing.T) {
 	}
 	if e.Err() == nil || e.Err().Error() != "disk full" {
 		t.Fatalf("%v", e.Err())
+	}
+}
+
+func TestEachWriteMethodKeepsTheErrorOfItsOwnWrite(t *testing.T) {
+	for name, write := range map[string]func(*Emitter){
+		"Line":  func(e *Emitter) { e.Line("a") },
+		"Text":  func(e *Emitter) { e.Text("a") },
+		"Write": func(e *Emitter) {
+			if _, err := e.Write([]byte("a")); err == nil {
+				t.Error("Write returned no error")
+			}
+		},
+	} {
+		e := New(failWriter{})
+		write(e)
+		if e.Err() == nil || e.Err().Error() != "disk full" {
+			t.Errorf("%s kept %v", name, e.Err())
+		}
+	}
+}
+
+// numberedWriter fails every write, each with its own number.
+type numberedWriter struct{ n int }
+
+func (w *numberedWriter) Write([]byte) (int, error) {
+	w.n++
+	return 0, fmt.Errorf("write %d", w.n)
+}
+
+func TestALaterWriteErrorDoesNotReplaceTheFirst(t *testing.T) {
+	e := New(&numberedWriter{})
+	e.Text("a")
+	e.Line("b")
+	if _, err := e.Write([]byte("c")); err == nil || err.Error() != "write 3" {
+		t.Fatalf("Write returned %v, want its own error", err)
+	}
+	if e.Err() == nil || e.Err().Error() != "write 1" {
+		t.Fatalf("kept %v, want the first", e.Err())
 	}
 }
 
