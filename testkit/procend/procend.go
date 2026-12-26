@@ -24,11 +24,14 @@ import (
 // Ended is whether process pid has ended as a whole: no such process, or a zombie whose every
 // thread but the leader has been released. A status that cannot be read for another reason, or
 // that does not say both, is an error.
-func Ended(pid int) (bool, error) {
+func Ended(pid int) (bool, error) { return endedBy(os.ReadFile, pid) }
+
+// endedBy is Ended with the read of the status file given, so a test can make that read fail.
+func endedBy(readFile func(string) ([]byte, error), pid int) (bool, error) {
 	if pid <= 0 {
 		return false, fmt.Errorf("procend: pid %d is no process", pid)
 	}
-	status, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/status")
+	status, err := readFile("/proc/" + strconv.Itoa(pid) + "/status")
 	if vanished(err) {
 		return true, nil
 	}
