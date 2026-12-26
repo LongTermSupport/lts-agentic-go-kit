@@ -87,6 +87,24 @@ func (w *world) driveCondition() {
 	}, func() {})
 }
 
+// seenCondition: the forms that name what they saw hold their condition to the same purity.
+func (w *world) seenCondition() {
+	leakcheck.PollSeen(w.t, func() bool {
+		w.clk.Advance(time.Second) // want `moves a fake clock`
+		return w.ready()
+	}, func() string { return "state" })
+	leakcheck.DriveSeen(w.t, func() bool {
+		w.clk.Advance(time.Second) // want `moves a fake clock`
+		return w.ready()
+	}, func() {}, func() string { return "state" })
+}
+
+// seenClean reads in the condition and in what it names, and acts in the step.
+func (w *world) seenClean() {
+	leakcheck.PollSeen(w.t, w.ready, func() string { return "state" })
+	leakcheck.DriveSeen(w.t, w.ready, func() { w.clk.Advance(time.Second) }, func() string { return "state" })
+}
+
 // driveStep is the clean form: the condition reads and the step acts.
 func (w *world) driveStep() {
 	leakcheck.Drive(w.t, w.ready, func() { w.clk.Advance(time.Second) })
