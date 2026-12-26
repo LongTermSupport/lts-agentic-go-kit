@@ -26,6 +26,27 @@ func Poll(tb testing.TB, cond func() bool) {
 	}
 }
 
+// PollSeen is Poll that names what seen returns when it fails.
+func PollSeen(tb testing.TB, cond func() bool, seen func() string) {
+	tb.Helper()
+	for !cond() {
+		if Idle() {
+			tb.Fatal(seen())
+		}
+	}
+}
+
+// DriveSeen is Drive that names what seen returns when it fails.
+func DriveSeen(tb testing.TB, cond func() bool, step func(), seen func() string) {
+	tb.Helper()
+	for !cond() {
+		if Idle() {
+			step()
+		}
+	}
+	tb.Log(seen())
+}
+
 // Drive is Poll that calls step each time the world is idle and cond does not hold.
 func Drive(tb testing.TB, cond func() bool, step func()) {
 	tb.Helper()

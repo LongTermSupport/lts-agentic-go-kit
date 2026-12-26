@@ -152,15 +152,32 @@ func Idle() bool {
 // Idle, so there Poll waits as a bare yield loop does.
 func Poll(tb testing.TB, cond func() bool) {
 	tb.Helper()
+	PollSeen(tb, cond, nil)
+}
+
+// PollSeen is Poll that names what the wait last saw when it fails: seen returns the state the
+// condition judges (a count, a status, a queue's length), asked for once, after the idle world has
+// failed the condition, never while the wait goes on. A nil seen names nothing, as Poll does. seen
+// reads and never acts, as the condition does.
+func PollSeen(tb testing.TB, cond func() bool, seen func() string) {
+	tb.Helper()
 	for !cond() {
 		if Idle() {
 			if cond() {
 				return // held at the read after the idle one: a condition that takes what it finds holds once
 			}
-			tb.Fatal("leakcheck: every other goroutine is blocked and the condition does not hold")
+			tb.Fatal("leakcheck: every other goroutine is blocked and the condition does not hold" + lastSeen(seen))
 		}
 		runtime.Gosched()
 	}
+}
+
+// lastSeen is the failure's closing words: what seen returns, or nothing when the caller gave no seen.
+func lastSeen(seen func() string) string {
+	if seen == nil {
+		return ""
+	}
+	return "; last seen: " + seen()
 }
 
 // driveMaxSteps is the most steps Drive takes on a world that was idle each time.
@@ -175,6 +192,12 @@ const driveMaxSteps = 1000
 // polls. Like Poll it is sound only in a world whose time is a fake clock the test advances.
 func Drive(tb testing.TB, cond func() bool, step func()) {
 	tb.Helper()
+	DriveSeen(tb, cond, step, nil)
+}
+
+// DriveSeen is Drive that names what the wait last saw when it fails, as PollSeen does.
+func DriveSeen(tb testing.TB, cond func() bool, step func(), seen func() string) {
+	tb.Helper()
 	for steps := 0; !cond(); runtime.Gosched() {
 		if !Idle() {
 			continue
@@ -183,7 +206,7 @@ func Drive(tb testing.TB, cond func() bool, step func()) {
 			return // held at the read after the idle one: a condition that takes what it finds holds once
 		}
 		if steps == driveMaxSteps {
-			tb.Fatal("leakcheck: the condition does not hold after the most steps Drive takes on an idle world")
+			tb.Fatal("leakcheck: the condition does not hold after the most steps Drive takes on an idle world" + lastSeen(seen))
 		}
 		steps++
 		step()

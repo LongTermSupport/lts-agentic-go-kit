@@ -363,6 +363,41 @@ func TestPollFailsWhenNothingCanMakeTheConditionHold(t *testing.T) {
 	}
 }
 
+// PollSeen fails as Poll does, and the failure names what the caller says it last saw, so a wait
+// that gave up shows the state it was waiting on.
+func TestPollSeenNamesWhatItLastSawWhenItGivesUp(t *testing.T) {
+	tb := &fakeTB{TB: t}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		PollSeen(tb, func() bool { return false }, func() string { return "queue=3 state=waiting" })
+	}()
+	<-done
+	if len(tb.errs) != 1 || !strings.Contains(tb.errs[0], "every other goroutine is blocked") ||
+		!strings.Contains(tb.errs[0], "queue=3 state=waiting") {
+		t.Fatalf("errors %q", tb.errs)
+	}
+}
+
+// What was seen is asked for only when the wait gives up: a wait that ends has no use for it.
+func TestPollSeenDoesNotAskWhatItSawWhenTheConditionHolds(t *testing.T) {
+	var n atomic.Int64
+	asked := 0
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		n.Store(1)
+	}()
+	PollSeen(t, func() bool { return n.Load() == 1 }, func() string {
+		asked++
+		return "unused"
+	})
+	<-done
+	if asked != 0 {
+		t.Fatalf("asked what was seen %d times", asked)
+	}
+}
+
 // Drive acts only on a world that is idle with its condition false: with every other goroutine
 // blocked it calls the step, and returns once the step has made the condition hold.
 func TestDriveStepsAnIdleWorldUntilTheConditionHolds(t *testing.T) {
@@ -437,6 +472,20 @@ func TestDriveFailsWhenTheStepsNeverMakeTheConditionHold(t *testing.T) {
 	<-done
 	if steps != driveMaxSteps || len(tb.errs) != 1 || !strings.Contains(tb.errs[0], "steps") {
 		t.Fatalf("steps = %d, errors %q", steps, tb.errs)
+	}
+}
+
+// DriveSeen fails as Drive does, after the most steps, and names what the caller says it last saw.
+func TestDriveSeenNamesWhatItLastSawAfterTheMostSteps(t *testing.T) {
+	tb := &fakeTB{TB: t}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		DriveSeen(tb, func() bool { return false }, func() {}, func() string { return "queue=3 state=waiting" })
+	}()
+	<-done
+	if len(tb.errs) != 1 || !strings.Contains(tb.errs[0], "steps") || !strings.Contains(tb.errs[0], "queue=3 state=waiting") {
+		t.Fatalf("errors %q", tb.errs)
 	}
 }
 

@@ -11,15 +11,16 @@ import (
 // fakeClockMovers are the methods of a fake clock that move time.
 var fakeClockMovers = []string{"Advance", "Suspend", "StepWall"}
 
-// PollPure forbids a condition handed to leakcheck.Poll or leakcheck.Drive that acts on the world.
+// PollPure forbids a condition handed to leakcheck.Poll, PollSeen, Drive or DriveSeen that acts on
+// the world.
 var PollPure = &analysis.Analyzer{
 	Name: "project_poll_pure",
-	Doc: `project_poll_pure flags a function literal handed as the condition of leakcheck.Poll or
-leakcheck.Drive (in a _test.go file) that moves a fake clock (Advance, Suspend, StepWall on a type
-named Fake), sends on a channel (a select's included) or closes one. A nested function literal is
-part of the condition.
+	Doc: `project_poll_pure flags a function literal handed as the condition of leakcheck.Poll,
+leakcheck.PollSeen, leakcheck.Drive or leakcheck.DriveSeen (in a _test.go file) that moves a fake
+clock (Advance, Suspend, StepWall on a type named Fake), sends on a channel (a select's included)
+or closes one. A nested function literal is part of the condition.
 
-Poll and Drive fail a test when every other goroutine is blocked and the condition does not hold,
+Poll and Drive (and their Seen forms) fail a test when every other goroutine is blocked and the condition does not hold,
 and read the condition again after the idle reading so that no goroutine has run between the two.
 A condition that acts breaks that: its second read moves the world the idle reading judged still,
 and the test fails although the move would have let the code under test go on. Whether it does
@@ -55,15 +56,18 @@ func runPollPure(pass *analysis.Pass) {
 	}
 }
 
-// isIdleWait is whether call is leakcheck.Poll or leakcheck.Drive, the package's functions rather
-// than a method of the same name.
+// idleWaits are the functions of leakcheck whose second argument is a condition read on an idle world.
+var idleWaits = []string{"Poll", "PollSeen", "Drive", "DriveSeen"}
+
+// isIdleWait is whether call is one of idleWaits, the package's functions rather than a method of
+// the same name.
 func isIdleWait(pass *analysis.Pass, call *ast.CallExpr) bool {
 	fn := calledFunc(pass, call)
 	if fn == nil || fn.Pkg() == nil || fn.Pkg().Name() != leakcheckPkgName {
 		return false
 	}
 	sig, ok := fn.Type().(*types.Signature)
-	return ok && sig.Recv() == nil && (fn.Name() == "Poll" || fn.Name() == "Drive")
+	return ok && sig.Recv() == nil && slices.Contains(idleWaits, fn.Name())
 }
 
 // reportActs reports each act in the condition's code.
