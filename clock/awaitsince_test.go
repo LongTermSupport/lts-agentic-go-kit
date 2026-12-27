@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/clock"
+	"github.com/LongTermSupport/lts-agentic-go-kit/testkit/leakcheck"
 )
 
 // ring is how many events the fake remembers.
@@ -51,12 +52,38 @@ func TestAwaitDueSinceDoesNotSeeATimerArmedBeforeTheMark(t *testing.T) {
 	}
 }
 
+// A wait that is already blocked when the timer is armed and stopped is answered by that arm: the
+// wake of a blocked wait reads what was armed, not only what is armed now. The test sees the wait
+// blocked by the world going idle, and a wait that stays blocked fails it by name when the world
+// goes idle again.
+func TestAwaitDueSinceBlockedIsAnsweredByATimerArmedAndStoppedAfterItStarted(t *testing.T) {
+	f := clock.NewFake(time.Minute, 0)
+	mark := f.Mark()
+	answered := make(chan error, 1)
+	go func() { answered <- f.AwaitDueSince(t.Context(), mark, 5*time.Second, "") }()
+	leakcheck.Poll(t, leakcheck.Idle)
+	armAndStop(f, 5*time.Second)
+	var err error
+	leakcheck.Poll(t, func() bool {
+		select {
+		case err = <-answered:
+			return true
+		default:
+			return false
+		}
+	})
+	if err != nil {
+		t.Fatalf("a blocked wait was not answered by the arm: %v", err)
+	}
+}
+
 // A timer armed after the mark by another function does not answer a wait that names one.
 func TestAwaitDueSinceDoesNotSeeATimerArmedByAnotherFunction(t *testing.T) {
 	f := clock.NewFake(time.Minute, 0)
 	mark := f.Mark()
 	armAndStop(f, 5*time.Second)
-	if err := f.AwaitDueSince(ended(t), mark, 5*time.Second, "armedByTheCodeUnderTest"); !errors.Is(err, context.Canceled) {
+	err := f.AwaitDueSince(ended(t), mark, 5*time.Second, "armedByTheCodeUnderTest")
+	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("a timer armed by another function answered: %v", err)
 	}
 }
