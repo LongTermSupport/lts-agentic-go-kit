@@ -1,6 +1,6 @@
 # Plan 00008: per package coverage floor check
 
-**Status**: In Progress
+**Status**: Complete (e9e00327)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -116,8 +116,8 @@ would be a second place that holds the floor; the setting is the one place, so i
   the landing merge (amd64 4m42, arm 3m45). Until `qa` is a named module (Task 2.5) nothing guards
   `qa/go.sum` against the same drift; the `mod` step is the check that keeps them out from then on.
 
-- [x] ✅ **Task 2.6** (landed on `main` dda16348; the secret field reason test not yet seen red):
-  the `qa` module is clean under the steps that name it once Task 2.5 names it.
+- [x] ✅ **Task 2.6** (landed on `main` dda16348; its secret field reason test is seen red in
+  Task 2.7): the `qa` module is clean under the steps that name it once Task 2.5 names it.
   The scratch gate of Task 2.5 stopped at its detector stage on 15 findings, all in `qa/rules`,
   each fixed in the code and none excused (no suppression, no exemption, no per-path exception):
 
@@ -213,10 +213,11 @@ would be a second place that holds the floor; the setting is the one place, so i
   proposed; the floor stays 90. `fsx` stands 0.2 above that floor, so removing a test there may
   fail the gate.
 
-- [ ] ⬜ **Task 2.7**: the test that holds a reason on every row of the secret field allowance
-  table of `qa/rules` is shown red once, by a planted row with an empty reason, as the same test
-  was for the liveness table (Task 2.6). It is open until that plant is made and seen red; the
-  row is then reverted and this task ticked with the run.
+- [x] ✅ **Task 2.7** (plant 4cc39a9c, revert e9e00327): the test that holds a reason on every
+  row of the secret field allowance table of `qa/rules` is shown red once, by a planted row with
+  an empty reason, as the same test was for the liveness table (Task 2.6). The plant failed
+  `TestEverySecretFieldHasAReason` by its message on both architectures and nothing else; the
+  revert's tree equals that of `main` and the forge run of it passed on both architectures.
 
 ## Success Criteria
 
@@ -227,4 +228,4 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 - The pin (go-qa-ci v0.15.0) landed on `main` at 54f9c0a7 and the setting `per_package = true`
   at 82a6f9b0; the `qa/go.sum` tidy at e932add1; the lint and allowlist fixes of `qa` at dda16348.
-  The `qa` module is named under `modules` at 5ee2a320 (Task 2.5). Task 2.7 is open.
+  The `qa` module is named under `modules` at 5ee2a320 (Task 2.5). Task 2.7 is done.
