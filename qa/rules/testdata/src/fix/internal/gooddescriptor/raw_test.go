@@ -22,3 +22,15 @@ func TestRawNumberInAVariable(t *testing.T) {
 	number := uintptr(syscall.SYS_CLOSE)
 	syscall.Syscall(number, 1, 0, 0)
 }
+
+// A constant of the test's own that is not the number of a duplication onto a descriptor or of
+// a close is not read.
+const (
+	copyNumber  = unix.SYS_DUP
+	otherNumber = 4
+)
+
+func TestRawNumberOtherAlias(t *testing.T) {
+	unix.Syscall(copyNumber, 1, 0, 0)
+	unix.Syscall(otherNumber, 1, 0, 0)
+}

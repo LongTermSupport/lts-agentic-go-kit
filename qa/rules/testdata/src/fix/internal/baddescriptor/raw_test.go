@@ -26,3 +26,14 @@ func TestRawClose(t *testing.T) {
 	syscall.Syscall(syscall.SYS_CLOSE, 1, 0, 0)              // want `Close in a test of a descriptor`
 	unix.RawSyscall(unix.SYS_CLOSE, uintptr(stdoutFd), 0, 0) // want `Close in a test of a descriptor`
 }
+
+// A number written as a constant of the test's own is the number it equals.
+const (
+	redirectNumber = unix.SYS_DUP3
+	closeNumber    = syscall.SYS_CLOSE
+)
+
+func TestRawNumberAlias(t *testing.T) {
+	unix.Syscall(redirectNumber, 5, 1, 0) // want `Dup3 in a test points`
+	syscall.Syscall(closeNumber, 1, 0, 0) // want `Close in a test of a descriptor`
+}
