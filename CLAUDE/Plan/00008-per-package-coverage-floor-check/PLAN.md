@@ -164,8 +164,10 @@ would be a second place that holds the floor; the setting is the one place, so i
 - [ ] ⬜ **Task 2.5**: the gate measures the `qa` module's packages and does not judge them: the
   tool reports the coverage of a module that holds the analyzer driver and is not named under
   `modules` as a note ("outside the threshold"). The kit's `qa` module holds the rule library and
-  the driver it ships, so that note leaves it unjudged. The `qa` packages stand at `qa/rules` 92.6,
-  `qa/driver` 94.1 and `qa/internal/fzfbind` 100.0 on their own tests (Task 1.1 lists all three),
+  the driver it ships, so that note leaves it unjudged. The `qa` packages stand at `qa/rules` 92.8,
+  `qa/driver` 94.1 and `qa/internal/fzfbind` 100.0 on their own tests (`go test -cover` of the
+  three, the gate printing no per-package line when `qa` is named at floor 90; Task 1.1 listed
+  `qa/rules` at 92.6 and `reexec` at 91.8 before tests were added; `reexec` stands at 91.9 now),
   none under the floor. The tool already judges a module that is named under `modules` (the
   top-level key of `qa/go-qa.toml`, `modules = []` by default, a list of module directories
   relative to the root), so no new setting is built: the kit names `qa` there, one home for the
@@ -174,7 +176,7 @@ would be a second place that holds the floor; the setting is the one place, so i
   `main` with `modules = ["qa"]` added and nothing committed, one full gate in one process: which
   steps ran on `qa`; every finding by name, each fixed first; and that `per_package` judges
   `qa/rules`, `qa/driver` and `qa/internal/fzfbind` (shown by the floor raised to 93 in that
-  copy: `qa/rules` at 92.6 then fails by name instead of being noted). Only then does the line
+  copy: `qa/rules` at 92.8 then fails by name instead of being noted). Only then does the line
   land, as its own unit with its own readers. Until then the floor of that module is kept by
   review. Tasks 2.4 and 2.6 come first: the `mod` step on `qa` failed on the old sum lines, and
   the first scratch gate named findings in `qa` that Task 2.6 fixes.
@@ -183,9 +185,29 @@ would be a second place that holds the floor; the setting is the one place, so i
   the code of e3fd0353, which `main` 00ac041a carries, `go -C qa tool go-qa --root .. run --no-fix`
   passed every step it lists: `fmt`, `record`, `suppression`, `summary`, `docs`, `ci`, `golangci`,
   `analyzers`, `deadcode`, `go-deps`, `vuln`, `mod`, `build`, `test` and `coverage`. That shows the
-  gate passes with `qa` named; it does not itemize which step ran on `qa`, and it does not show
-  `per_package` judging the `qa` packages: that is what the second scratch gate, with the floor
-  raised to 93, is still to show.
+  gate passes with `qa` named; it does not itemize which step ran on `qa`.
+
+  The same whole gate in a scratch copy of `main` 0ead1e7c with `modules = ["qa"]`, one process,
+  passed every step it lists (the same fifteen; `ast-grep` skipped, as no `sgconfig.yml` is
+  committed), `test` in 4m17 and `coverage` in 1m38. `go test -cover` of the three `qa` packages
+  on their own tests gave `qa/rules` 92.8, `qa/driver` 94.1 and `qa/internal/fzfbind` 100.0.
+
+  Two further runs of the whole gate in a copy of that `main` with the floor at 93:
+
+  - With `qa` named, `coverage` failed. Of the `qa` packages it named `qa/rules` (92.8 on its own,
+    93.0 for the whole `qa` suite) and not `qa/driver` or `qa/internal/fzfbind`; it named the four
+    root packages below as well. So `per_package` judges the `qa` packages by name once `qa` is
+    named.
+  - With `qa` not named, `coverage` failed on the root module's packages alone and printed
+    `qa/rules` as a note, "not judged: outside the threshold". So the `modules` line is what moves
+    `qa` into the judged set.
+
+  The prediction made before these runs said the root module's packages would not be touched by
+  the floor. That was wrong: the floor is one number for every package, and four root packages
+  stand below 93 on their own tests: `fsx` 90.2, `reexec` 91.9, `testkit/testconn` 92.3 and
+  `ttyecho` 92.7 (the root suite as a whole 95.8). No clean pass at 93 was shown and none is
+  proposed; the floor stays 90. `fsx` stands 0.2 above that floor, so removing a test there may
+  fail the gate.
 
 ## Success Criteria
 
