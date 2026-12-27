@@ -66,14 +66,19 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   as its green ones, and the analysistest, shown red before any rule exists: it runs against an
   analyzer that reports nothing, and fails by the diagnostic the red case wants and does not get
 - [ ] ⬜ **Task 1.2**: the analyzer, registered with the others, the analysistest green
-- [ ] ⬜ **Task 1.3**: the sweep of the repository, and the rule blocking in the gate
+- [ ] ⬜ **Task 1.3**: the sweep of the repository, and the rule blocking in the gate; the full
+  analyzer run over the whole repository, the one the forge makes, is part of the proof of any new
+  analyzer, beside its own test and scoped lint
 - [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a
   function in a file that is not a test, in this package or another; a `fcntl`; the raw system call
   spelling of a duplication: `syscall.Syscall` or `RawSyscall` and the `unix` equivalents with the
   duplication number; a call through a function value, as `closeFd := syscall.Close`; a std file
   kept in a struct field or handed to a function that closes it; an address of a std file taken in
-  a file that is not a test) are a named gap, and the task decides each: a second rule that closes
-  it, or a statement that it stays open, which is the owner's decision and not the agent's
+  a file that is not a test; an `os.NewFile` file kept in a struct field and closed there) are a
+  named gap, and the task decides each: a second rule that closes it, or a statement that it stays
+  open, which is the owner's decision and not the agent's. The known example is the `reexec`
+  package: the close of the file a helper process is given sits in `Helper.Given`, a file that is
+  not a test, where this rule does not look
 
 ## Success Criteria
 
