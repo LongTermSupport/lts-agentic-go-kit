@@ -50,3 +50,4 @@ max_count = 1
 # coverage rises; never lower it to let a change in.
 [coverage]
 fail_under_statements = 90
+per_package = true
