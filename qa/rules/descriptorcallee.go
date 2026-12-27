@@ -25,16 +25,13 @@ func (c *closesParamFact) String() string {
 	return "closes parameter " + strings.Join(names, ", ")
 }
 
-// exportCloseFacts records, for every function of a file that is not a test, the parameters it
-// closes. A function that passes its parameter to one that closes it closes it too, so the
-// recording repeats until nothing is added.
+// exportCloseFacts records, for every function of the package, the parameters it closes. A
+// function that passes its parameter to one that closes it closes it too, so the recording
+// repeats until nothing is added.
 func exportCloseFacts(pass *analysis.Pass) {
 	for changed := true; changed; {
 		changed = false
 		for _, file := range pass.Files {
-			if isTestFile(pass, file) {
-				continue
-			}
 			for _, decl := range file.Decls {
 				if fd, ok := decl.(*ast.FuncDecl); ok && fd.Body != nil && recordCloses(pass, fd) {
 					changed = true
@@ -74,6 +71,7 @@ func recordCloses(pass *analysis.Pass, fd *ast.FuncDecl) bool {
 // closesParam is whether the body closes the parameter: a Close method call on it, a Close of
 // syscall or unix given it, or a call of a function that closes the parameter it is handed it as.
 func (f *descriptorFlow) closesParam(body *ast.BlockStmt, param *types.Var) bool {
+	held := f.copiesOf(body, param)
 	found := false
 	ast.Inspect(body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
@@ -81,7 +79,7 @@ func (f *descriptorFlow) closesParam(body *ast.BlockStmt, param *types.Var) bool
 			return !found
 		}
 		if sel, isSel := call.Fun.(*ast.SelectorExpr); isSel && sel.Sel.Name == "Close" &&
-			f.varOf(sel.X) == param {
+			held[f.varOf(sel.X)] {
 			found = true
 			return false
 		}
@@ -90,18 +88,51 @@ func (f *descriptorFlow) closesParam(body *ast.BlockStmt, param *types.Var) bool
 			return true
 		}
 		if f.isDescriptorFunc(fn, []string{"Close"}) {
-			found = len(call.Args) == 1 && f.varOf(call.Args[0]) == param
+			found = len(call.Args) == 1 && held[f.varOf(call.Args[0])]
 			return !found
 		}
 		var fact closesParamFact
 		if f.pass.ImportObjectFact(fn, &fact) {
 			found = slices.ContainsFunc(fact.Params, func(i int) bool {
-				return i < len(call.Args) && f.varOf(call.Args[i]) == param
+				return i < len(call.Args) && held[f.varOf(call.Args[i])]
 			})
 		}
 		return !found
 	})
 	return found
+}
+
+// copiesOf is the parameter and every variable of the body that is assigned once, from the
+// parameter or from another such copy: closing the copy closes the parameter.
+func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*types.Var]bool {
+	assigned := map[*types.Var]int{}
+	ast.Inspect(body, func(n ast.Node) bool {
+		if as, ok := n.(*ast.AssignStmt); ok {
+			for _, l := range as.Lhs {
+				assigned[f.varOf(l)]++
+			}
+		}
+		return true
+	})
+	held := map[*types.Var]bool{param: true}
+	for changed := true; changed; {
+		changed = false
+		ast.Inspect(body, func(n ast.Node) bool {
+			as, ok := n.(*ast.AssignStmt)
+			if !ok || len(as.Lhs) != len(as.Rhs) {
+				return true
+			}
+			for i, l := range as.Lhs {
+				v := f.varOf(l)
+				if v != nil && assigned[v] == 1 && !held[v] && held[f.varOf(as.Rhs[i])] {
+					held[v] = true
+					changed = true
+				}
+			}
+			return true
+		})
+	}
+	return held
 }
 
 // judgeCallee reports a call that hands a std file to a function that closes that parameter.

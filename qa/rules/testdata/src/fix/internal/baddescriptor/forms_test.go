@@ -30,7 +30,7 @@ func TestDup2(t *testing.T) {
 // the test did not open itself.
 var stdoutFd = 1
 
-func closeFd(fd int) error {
+func closeFd(fd int) error { // want closeFd:`closes parameter 0`
 	return unix.Close(fd) // want `Close in a test of a descriptor the test did not open itself`
 }
 
