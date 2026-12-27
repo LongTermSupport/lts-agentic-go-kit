@@ -32,15 +32,15 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 
 ### Phase 1: tests first
 
-- [ ] ⬜ **Task 1.1**: `StdoutWasClosed` and `RefuseClosedStdout` are tested in-process: fd 1 swapped
-  (and restored) for a closed descriptor, a pipe, a character device that is not the null device,
-  `/dev/null` write-only and `/dev/null` read-write; `RefuseClosedStdout` shows its stderr line
+- [x] ✅ **Task 1.1**: `StdoutWasClosed` and `RefuseClosedStdout` are tested in-process: fd 1 swapped
+  (and restored) for a closed descriptor, a regular file, a character device that is not the null
+  device, `/dev/null` write-only and `/dev/null` read-write; `RefuseClosedStdout` shows its stderr line
   (fd 2 swapped to a file) and says nothing when stdout is open. Each case is shown red by a planted
   fault. The tests swap descriptors for the whole process, so none runs in parallel and each puts
   its descriptor back in a cleanup, even on failure; one test is shown red with the restore dropped
   (a later test then sees the wrong stdout).
-- [ ] ⬜ **Task 1.2**: `ReplaceFile` fails with the error of the step that failed, names it, and
-  leaves no sibling file behind, for each of create, write, chmod, sync, close and rename. Create
+- [x] ✅ **Task 1.2**: `ReplaceFile` fails with the error of the step that failed, names it, and
+  leaves the old report as it was with no sibling beside it, for each of create, write, chmod, sync, close and rename. Create
   and rename fail by real faults (a missing directory; a non-empty directory at the path). Write,
   chmod, sync and close cannot be made to fail by a real fault on a regular file, so the steps are
   taken through a small unexported seam: the temp file as an interface that a test fake fails at a
@@ -53,13 +53,17 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 
 ### Phase 2: measure and land
 
-- [ ] ⬜ **Task 2.1**: the package's own coverage is at least 90 percent; the branch passes the gate.
+- [ ] 🔄 **Task 2.1**: the package's own coverage is at least 90 percent (measured: 100.0 percent
+  with `-race`); the branch passes the gate (the forge's, on the landing merge).
 
 ## Success Criteria
 
-- [ ] `go test -cover ./qakit/cmdmain` is at least 90 percent.
-- [ ] Each test named in Phase 1 fails when its behaviour is planted wrong.
+- [x] `go test -cover ./qakit/cmdmain` is at least 90 percent (100.0).
+- [x] Each test named in Phase 1 fails when its behaviour is planted wrong: eleven faults, each red
+  by name and reverted (a fault that removed the file-type test stayed green, being an equal mutant,
+  and was replaced by one that drops the device-number comparison); the fd 1 restore dropped turns
+  the whole package run red, with no per-test line, since the report itself is lost.
 
 ## Delivery & Milestones
 
-- Not yet delivered.
+- Tests first: `88323520`; the seam and the review edits: `12fe2419`, `456de279`. Not yet landed.
