@@ -38,7 +38,7 @@ to the driver with every rule) are tested in the package, and the per-package fl
   and named: the three blocks of `main`, lines 53 to 58 (the layout loaded, the refusal on stderr
   with exit 1, the hand-over to the driver), five statements, as above. Behaviour to test: the
   refusal and the hand-over.
-- [ ] ⬜ **Task 1.2**: the tests of the entry point come first and are red because the seam is not
+- [x] ✅ **Task 1.2**: the tests of the entry point come first and are red because the seam is not
   there: `run(layout []byte, stderr io.Writer, drive func(...*analysis.Analyzer)) int` is what
   `main` becomes (`os.Exit(run(layoutJSON, os.Stderr, driver.Main))`). The tests assert, by name:
   a layout the loader refuses returns 1, writes the `driver:` line with the loader's error to the
@@ -56,7 +56,7 @@ to the driver with every rule) are tested in the package, and the per-package fl
 
 ### Phase 2: the seam and the landing
 
-- [ ] ⬜ **Task 2.1**: `run` and the one-line `main`; nothing else in the package moves. A covered
+- [x] ✅ **Task 2.1**: `run` and the one-line `main`; nothing else in the package moves. A covered
   line is not a proved step: the seam is the plain call with the dependencies passed in, so the real
   `main` makes the same calls it makes today, and the one thing the package's tests do not run is
   that single line.
@@ -78,8 +78,12 @@ to the driver with every rule) are tested in the package, and the per-package fl
 ## Success Criteria
 
 - [ ] `go test -cover ./qa/driver` is at least 90 percent.
-- [ ] Each test named in Phase 1 fails when its behaviour is planted wrong, each red by name.
+- [x] Each test named in Phase 1 fails when its behaviour is planted wrong, each red by name: a
+  refused layout going on to the driver, the driver not called on a good layout, the driver given
+  fewer rules, the refusal line on the wrong writer, a good layout returning 1, and a refusal that
+  cannot be written returning 0 were each planted, one test run each, and each was red.
 
 ## Delivery & Milestones
 
-- Not yet delivered.
+- Tests first: `108c7b3c` (red: `run` undefined); the seam: the commit after it. Scoped lint
+  passed; the package measures 94.1 percent with `-race` and shuffled order. Not yet landed.
