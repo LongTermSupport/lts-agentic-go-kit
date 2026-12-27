@@ -53,8 +53,7 @@ directly or through another function, in this package or another, is reported at
 function may be a helper of a test file, and a copy of the parameter in a variable assigned once,
 by an assignment or a declaration, or a variable given the result of a function that returns the
 parameter, is the parameter; a function literal called with it, or capturing it, closes it when its
-body does. Not seen: a variable first declared from a call with several results, which is read as a
-copy when it is assigned the parameter once afterwards.
+body does.
 
 A std file stored in a struct field, by a composite literal or an assignment anywhere in the
 package, is ordinary and is not reported; a Close called on that field is, since it closes the
