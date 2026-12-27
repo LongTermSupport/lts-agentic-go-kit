@@ -571,7 +571,9 @@ func packageFuncValues(pass *analysis.Pass) map[*types.Var]*types.Func {
 				continue
 			}
 			for _, spec := range gen.Specs {
-				f.holdDeclared(spec.(*ast.ValueSpec), held)
+				if values, isValues := spec.(*ast.ValueSpec); isValues {
+					f.holdDeclared(values, held)
+				}
 			}
 		}
 	}
