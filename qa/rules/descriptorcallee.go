@@ -117,11 +117,12 @@ func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*ty
 				}
 			}
 		case *ast.ValueSpec:
+			if len(n.Names) != len(n.Values) {
+				return true
+			}
 			for i, name := range n.Names {
 				assigned[f.varOf(name)]++
-				if len(n.Names) == len(n.Values) {
-					inits = append(inits, copyInit{f.varOf(name), f.varOf(n.Values[i])})
-				}
+				inits = append(inits, copyInit{f.varOf(name), f.varOf(n.Values[i])})
 			}
 		}
 		return true
