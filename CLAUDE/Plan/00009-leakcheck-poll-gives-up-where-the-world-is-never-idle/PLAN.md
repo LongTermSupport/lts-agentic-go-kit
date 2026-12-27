@@ -73,7 +73,12 @@ find. No hang counts as fixed because it became a named failure.
   Two minutes is the working figure, and it is fixed only after the longest honest `Poll` is
   measured across every consumer that uses it: the kit's own tests and each repository that takes
   the kit, found by a search of each. A consumer with an honest wait above the default goes red
-  on upgrade, so that reach is part of the value
+  on upgrade, so that reach is part of the value. The kit is public, so a consumer outside the
+  organisation cannot be searched: its reach is unknown, the default's reason must stand on its
+  own, and a consumer with a longer honest wait passes its bound through `PollWithin`. The
+  duration of a test bounds the waits inside it from above, which is the safe direction, so the
+  longest test duration among a consumer's tests that use `Poll` is a floor for the default and
+  is written as a floor, not a measurement
 - [ ] ⬜ **Task 2.3**: the whole gate on the head
 
 ### Phase 3: release
