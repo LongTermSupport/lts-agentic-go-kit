@@ -93,11 +93,11 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
 - [x] ✅ **Task 1.5** (the number is read by value, so a constant of the test's own that equals
   one of the package's is read too; `RawSyscall6` is read as the others; each read was seen red
   with its fixtures first and with a planted fault): the raw system call spelling. A `Syscall`,
-  `Syscall6` or `RawSyscall` of `syscall` or `unix` whose number is one of the package's own constants `SYS_CLOSE`, `SYS_DUP`,
-  `SYS_DUP2` or `SYS_DUP3` is read as the call it spells, by the same rule: a duplication onto a
-  descriptor is reported whatever its arguments, and a close whose descriptor is not one the
-  function opened is reported. A number that is not one of those constants (a variable or a
-  computed value) is not read, since the numbers differ between platforms and a value held in a
+  `Syscall6` or `RawSyscall` of `syscall` or `unix` whose number is the value of the package's
+  own constant `SYS_CLOSE`, `SYS_DUP2` or `SYS_DUP3` is read as the call it spells, by the same
+  rule: a duplication onto a descriptor is reported whatever its arguments, and a close whose
+  descriptor is not one the function opened is reported. A number held in a variable is not
+  read, since the numbers differ between platforms and a value held in a
   variable cannot be known: that part stays open, which is the owner's decision. A fixture red
   case for each spelled constant on the platform the gate runs, and a green case (a raw close of
   a descriptor the function opened), come first
