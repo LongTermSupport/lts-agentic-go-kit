@@ -130,7 +130,7 @@ func TestTheRecordHoldsAFixedNumberOfEventsHoweverManyHappen(t *testing.T) {
 	}
 }
 
-func TestArmsAndATraceAtOnceDoNotRace(t *testing.T) {
+func TestArmsAndATraceAtOnceDoNotRace(_ *testing.T) {
 	f := clock.NewFake(0, 0)
 
 	var wg sync.WaitGroup

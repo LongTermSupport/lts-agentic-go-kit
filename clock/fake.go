@@ -329,9 +329,10 @@ func (e event) String() string {
 		return fmt.Sprintf("advance by %v from %v", e.due, e.mono)
 	case eventSuspend:
 		return fmt.Sprintf("suspend by %v, the fake at %v", e.due, e.mono)
-	default:
-		return fmt.Sprintf("wall step by %dms, the fake at %v", e.ms, e.mono)
+	case eventWallStep:
 	}
+
+	return fmt.Sprintf("wall step by %dms, the fake at %v", e.ms, e.mono)
 }
 
 // remove takes w from the armed waiters, false when it was not armed; the caller holds mu.
