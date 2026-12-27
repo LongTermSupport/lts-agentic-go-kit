@@ -12,6 +12,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
 - [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
+- [00005: cmdmain meets the coverage floor on its own](00005-cmdmain-meets-the-coverage-floor-on-its-own/PLAN.md) — In Progress: `qakit/cmdmain` tests its closed-stdout checks in-process and each failing step of `ReplaceFile` (issue 63)
 
 ## Completed Plans
 
@@ -20,6 +21,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 4
-- **Active**: 2
+- **Total**: 5
+- **Active**: 3
 - **Completed**: 2
