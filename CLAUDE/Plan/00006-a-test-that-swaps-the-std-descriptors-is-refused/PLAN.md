@@ -127,8 +127,9 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   a field, `sudo/sudo_test.go`, compares and does not store). The decision: a store alone is not
   reported; a `Close` called on a struct field that the package stores a std file in, by a
   composite literal or an assignment, is reported, and a field that is closed but never holds one
-  is not. A std file handed to a function in another file that closes it stays open, which is the
-  owner's decision: no instance is in the module and a rule on the callee is a unit of its own
+  is not. A std file handed to a function in another file that closes it is Task 1.9, queued
+  after the landing of the tasks before it: no instance is in the module today, which is why it
+  is last and not a reason to leave it
 - [x] ✅ **Task 1.8** (decided without a rule, as written below): the routes decided without a
   rule: `fcntl` and an address of a std file
   taken in a file that is not a test. Each is read against the system's behaviour and the code:
@@ -143,11 +144,18 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   replace, exists only on the BSD family, AIX and illumos: it stays open there, which is the
   owner's decision, since the module's tests do not run on those systems. No file of the module
   that is not a test takes the address of a std file; one that did would be production code,
-  which this plan does not judge
+  which this plan does not judge.
   Each task above that ends with a part left open says so in the words "stays open", which is
   the owner's decision. Every task from 1.4 to 1.8 is seen red before its rule or fix exists: the
   fixture or the test fails by its own message in a forge run, read by its id, and then a plant
   that removes the rule or the fix is seen red again
+- [ ] ⬜ **Task 1.9**: a std file handed to a function that closes it. A function of the module
+  that closes its file parameter, called from a test with a std file, is the close of a std file
+  through a callee. The first step is a fixture: a function in a file that is not a test closes
+  its parameter and a test passes it a std file, red by its own message in a forge run read by its
+  id. The rule then records, for each function of the module, that it closes its parameter, and
+  reports the call from a test that passes a std file to such a function; then a plant that
+  removes the rule is seen red again. Queued after the landing of the tasks before it
 
 ## The sweep
 
