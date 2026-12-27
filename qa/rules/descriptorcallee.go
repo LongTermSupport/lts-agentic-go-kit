@@ -53,7 +53,11 @@ func recordCloses(pass *analysis.Pass, fd *ast.FuncDecl) bool {
 	flow := &descriptorFlow{pass: pass}
 	var known closesParamFact
 	pass.ImportObjectFact(fn, &known)
-	params := fn.Type().(*types.Signature).Params()
+	sig, ok := fn.Type().(*types.Signature)
+	if !ok {
+		return false
+	}
+	params := sig.Params()
 	var closed []int
 	for i := range params.Len() {
 		if flow.closesParam(fd.Body, params.At(i)) {
