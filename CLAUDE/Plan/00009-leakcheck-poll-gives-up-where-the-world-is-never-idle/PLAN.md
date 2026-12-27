@@ -96,7 +96,7 @@ find. No hang counts as fixed because it became a named failure.
 
 - [ ] ⬜ **Task 3.1**: the change is additive (new exported identifiers), so it is released as a
   new minor version, `v0.20.0` unless another change lands first, with the name written here once
-  it is known
+  it is known. The new exported identifiers are `PollWithin`, `PollSeenWithin` and `PollBound`
 
 ## Success Criteria
 
