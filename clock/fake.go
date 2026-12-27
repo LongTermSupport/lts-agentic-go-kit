@@ -183,7 +183,7 @@ func (f *Fake) await(ctx context.Context, d time.Duration, fn string) error {
 
 // ErrMarkLost is AwaitDueSince's answer when more events have happened since its mark than the
 // fake remembers: it cannot say whether a timer was armed since.
-var ErrMarkLost = errors.New("clock: the mark is older than the events the fake remembers")
+var ErrMarkLost = errors.New("clock: the mark is not among the events the fake remembers")
 
 // Mark is how many events the fake has seen, the point AwaitDueSince counts arms from.
 func (f *Fake) Mark() uint64 {

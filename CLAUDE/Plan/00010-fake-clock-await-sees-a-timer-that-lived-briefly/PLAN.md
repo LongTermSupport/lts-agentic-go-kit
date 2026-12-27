@@ -1,6 +1,6 @@
 # Plan 00010: fake clock await sees a timer that lived briefly
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -37,7 +37,7 @@ existing wait keeps its meaning, a stopped timer is still not due.
 
 ### Phase 1: the test first
 
-- [ ] ⬜ **Task 1.1**: the fake gains declared stubs of `Mark` and `AwaitDueSince`. Their
+- [x] ✅ **Task 1.1**: the fake gains declared stubs of `Mark` and `AwaitDueSince`. Their
   bodies have today's behaviour (the live set), so that the package compiles and a test of the
   new call is red by assertion and not by a compile error. Seven cases, each seen red on the
   stubs by the forge run's id where it can be red. A timer armed and stopped after the mark is
@@ -56,7 +56,7 @@ existing wait keeps its meaning, a stopped timer is still not due.
 
 ### Phase 2: the wait
 
-- [ ] ⬜ **Task 2.1**: `Mark` returns how many events the fake has seen. `AwaitDueSince` returns
+- [x] ✅ **Task 2.1**: `Mark` returns how many events the fake has seen. `AwaitDueSince` returns
   once at least one waiter was armed after the mark with distance `d` from its own arming
   instant, armed in `fn` when `fn` is not empty, whether it is still armed or not. It is answered
   from the event ring, so the event gains the arming function's name. The distance, not the
@@ -64,7 +64,7 @@ existing wait keeps its meaning, a stopped timer is still not due.
   events than the ring holds have happened since it: then the wait returns `ErrMarkLost` and
   does not wait on. The ring is read before the context is looked at, so a context that has
   ended does not stand in for the answer
-- [ ] ⬜ **Task 2.2**: the doc of `AwaitDue` states its limit in one sentence and points to the
+- [x] ✅ **Task 2.2**: the doc of `AwaitDue` states its limit in one sentence and points to the
   new wait. The doc of the new wait says it never refuses two arms and that a caller names the
   function, so that a test does not take another's arm for its own. The tests of `AwaitDue`,
   `AwaitDueFrom` and `Armed` stay as they are
@@ -73,7 +73,8 @@ existing wait keeps its meaning, a stopped timer is still not due.
 ### Phase 3: release
 
 - [ ] ⬜ **Task 3.1**: the change is additive (new exported identifiers), so it is released as a
-  new minor version, with the name written here once it is known. It may share a release with
+  new minor version, with the name written here once it is known. The new exported identifiers
+  are `Mark`, `AwaitDueSince` and `ErrMarkLost`. It may share a release with
   another additive change only when both are green on the forge
 
 ## Success Criteria
