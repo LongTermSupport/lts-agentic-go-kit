@@ -139,6 +139,20 @@ func TestNewFile(t *testing.T) {
 	}
 }
 
+// A variable that is assigned the process's descriptor on one path and a descriptor the test
+// opened on another may hold the process's.
+func TestNewFileTwice(t *testing.T) {
+	own, err := syscall.Open(t.TempDir(), syscall.O_RDONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapped := os.NewFile(1, "stdout")
+	wrapped = os.NewFile(uintptr(own), "own")
+	if err := wrapped.Close(); err != nil { // want `Close in a test of a file os.NewFile made from a descriptor the test did not open`
+		t.Fatal(err)
+	}
+}
+
 // A variable that holds a file the test made and, on another path, os.Stdout, is closed as
 // os.Stdout is.
 func TestMaybeStd(t *testing.T) {

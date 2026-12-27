@@ -75,9 +75,9 @@ func TestOtherOpeners(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, fd := range []int{dir, created, conn} {
-		if err := unix.Close(fd); err != nil {
-			t.Fatal(err)
+	for _, closed := range []error{unix.Close(dir), unix.Close(created), unix.Close(conn)} {
+		if closed != nil {
+			t.Fatal(closed)
 		}
 	}
 }

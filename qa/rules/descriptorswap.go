@@ -87,7 +87,7 @@ type descriptorFlow struct {
 	opened      map[*types.Var]bool
 	reassigned  map[*types.Var]bool
 	stdAlias    map[*types.Var]string
-	newFiles    map[*types.Var]*ast.CallExpr
+	newFiles    map[*types.Var][]*ast.CallExpr
 	pipes       map[*types.Var]bool
 	pipeTouched map[*types.Var]bool
 	rangeOf     map[*types.Var]*types.Var
@@ -99,7 +99,7 @@ func traceDescriptors(pass *analysis.Pass, decl ast.Decl) *descriptorFlow {
 		opened:      map[*types.Var]bool{},
 		reassigned:  map[*types.Var]bool{},
 		stdAlias:    map[*types.Var]string{},
-		newFiles:    map[*types.Var]*ast.CallExpr{},
+		newFiles:    map[*types.Var][]*ast.CallExpr{},
 		pipes:       map[*types.Var]bool{},
 		pipeTouched: map[*types.Var]bool{},
 		rangeOf:     map[*types.Var]*types.Var{},
@@ -157,7 +157,7 @@ func (f *descriptorFlow) assign(lhs, rhs []ast.Expr, compound bool) {
 		case f.stdSource(i, len(lhs), rhs) != "":
 			f.stdAlias[v] = f.stdSource(i, len(lhs), rhs)
 		case f.newFileSource(i, len(lhs), rhs) != nil:
-			f.newFiles[v] = f.newFileSource(i, len(lhs), rhs)
+			f.newFiles[v] = append(f.newFiles[v], f.newFileSource(i, len(lhs), rhs))
 		default:
 			f.reassigned[v] = true
 		}
@@ -335,20 +335,21 @@ func (f *descriptorFlow) stdOrAlias(e ast.Expr) string {
 	return ""
 }
 
-// foreignNewFile is whether an expression is a file os.NewFile made, directly or through a local
-// variable only assigned that, from a descriptor the declaration did not open.
+// foreignNewFile is whether an expression is a file os.NewFile made from a descriptor the
+// declaration did not open: directly, or through a local variable that is assigned such a file
+// anywhere in the declaration (a variable that may hold the process's descriptor).
 func (f *descriptorFlow) foreignNewFile(e ast.Expr) bool {
-	call, direct := ast.Unparen(e).(*ast.CallExpr)
-	if !direct {
-		v := f.varOf(e)
-		if v == nil || f.reassigned[v] {
-			return false
+	var calls []*ast.CallExpr
+	if call, direct := ast.Unparen(e).(*ast.CallExpr); direct {
+		if f.newFileSource(0, 1, []ast.Expr{call}) != nil {
+			calls = []*ast.CallExpr{call}
 		}
-		call = f.newFiles[v]
-	} else if f.newFileSource(0, 1, []ast.Expr{call}) == nil {
-		return false
+	} else if v := f.varOf(e); v != nil {
+		calls = f.newFiles[v]
 	}
-	return call != nil && !f.isOpened(f.unconvert(call.Args[0]))
+	return slices.ContainsFunc(calls, func(call *ast.CallExpr) bool {
+		return !f.isOpened(f.unconvert(call.Args[0]))
+	})
 }
 
 // unconvert is the operand of a conversion, or the expression itself: uintptr(fd) is fd.
