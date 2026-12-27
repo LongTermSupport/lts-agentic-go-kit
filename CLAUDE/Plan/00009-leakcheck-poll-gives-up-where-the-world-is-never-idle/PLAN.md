@@ -90,7 +90,7 @@ find. No hang counts as fixed because it became a named failure.
   named failure and never the package's watchdog. The longest test that calls `Poll` directly
   took 3.55 s and the slowest other test in the files that call a helper holding a `Poll` took
   12.05 s, so the real margin is likely far wider, but the time of that long test's setup is
-  unmeasured and no measurement aid is added for a figure the argument does not need. The reach
+  unmeasured, and this argument needs no measurement of it. The reach
   is the logs held, passing runs only; a loaded host is unmeasured, and a consumer outside the
   organisation is unknown. The value stays a working figure, and a longer test found in any
   later read moves it
