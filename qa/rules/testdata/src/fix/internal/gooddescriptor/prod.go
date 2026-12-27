@@ -6,7 +6,7 @@ import "syscall"
 
 // Redirect points descriptor target at the file of source. A non-test file is production code:
 // it is given the descriptors, and the rule judges only test files.
-func Redirect(source, target int) error {
+func Redirect(source, target int) error { // want Redirect:`closes parameter 0`
 	if err := syscall.Dup3(source, target, 0); err != nil {
 		return err
 	}

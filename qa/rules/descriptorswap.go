@@ -57,6 +57,7 @@ at a close of either, a known false positive.
 How to fix: give the code under test the descriptor as a parameter, so the test hands it a file of
 its own and no descriptor of the process is touched.`,
 	Run:        perPass(runDescriptorSwap),
+	FactTypes:  []analysis.Fact{new(closesParamFact)},
 	ResultType: noResultType,
 }
 
@@ -81,6 +82,7 @@ var swapPipeFillers = []string{"Pipe", "Pipe2"}
 var swapDescriptorPkgs = []string{syscallPkg, unixPkg}
 
 func runDescriptorSwap(pass *analysis.Pass) {
+	exportCloseFacts(pass)
 	facts := packageFacts{packageFuncValues(pass), stdFieldStores(pass)}
 	for _, f := range pass.Files {
 		if !isTestFile(pass, f) {
@@ -492,6 +494,9 @@ func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
 		}
 		if f.isDescriptorFunc(fn, []string{"Close"}) && len(call.Args) == 1 && !f.isOpened(call.Args[0]) {
 			f.reportClose(call)
+			return
+		}
+		if f.judgeCallee(call, fn) {
 			return
 		}
 	}
