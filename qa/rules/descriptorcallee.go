@@ -175,9 +175,9 @@ func (f *descriptorFlow) literalCloses(
 	for _, field := range lit.Type.Params.List {
 		for _, name := range field.Names {
 			param := f.varOf(name)
-			if i < len(args) && held[f.varOf(args[i])] && param != nil &&
+			if i < len(args) && !held[f.varOf(args[i])] && param != nil &&
 				f.closesParam(lit.Body, param) {
-				return false
+				return true
 			}
 			i++
 		}
