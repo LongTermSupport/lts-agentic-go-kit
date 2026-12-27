@@ -54,6 +54,21 @@ func TestCopiedName(t *testing.T) {
 	}
 }
 
+// A descriptor the test opened, then given the process's descriptor, is the process's.
+func TestReassigned(t *testing.T) {
+	fd, err := syscall.Open(t.TempDir(), syscall.O_RDONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Close(fd); err != nil { // want `Close in a test of a descriptor the test did not open itself`
+		t.Fatal(err)
+	}
+	fd = stdoutFd
+	if err := syscall.Close(fd); err != nil { // want `Close in a test of a descriptor the test did not open itself`
+		t.Fatal(err)
+	}
+}
+
 // The std files closed through their File.
 func TestStdClose(t *testing.T) {
 	if err := os.Stdin.Close(); err != nil { // want `Close of os.Stdin in a test`

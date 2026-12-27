@@ -230,8 +230,10 @@ func (f *descriptorFlow) varOf(e ast.Expr) *types.Var {
 	if v, isVar := f.pass.TypesInfo.Defs[id].(*types.Var); isVar {
 		return v
 	}
-	v, _ := f.pass.TypesInfo.Uses[id].(*types.Var)
-	return v
+	if v, isVar := f.pass.TypesInfo.Uses[id].(*types.Var); isVar {
+		return v
+	}
+	return nil
 }
 
 // elementRoot is the variable whose element an index expression names, or nil.
