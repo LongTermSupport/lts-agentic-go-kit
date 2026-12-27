@@ -233,7 +233,7 @@ func (f *descriptorFlow) sourcesOf(e ast.Expr) []*types.Var {
 		return nil
 	}
 	var from []*types.Var
-	for _, i := range fact.Params[:0] {
+	for _, i := range fact.Params {
 		if i < len(call.Args) {
 			from = append(from, f.varOf(call.Args[i]))
 		}
