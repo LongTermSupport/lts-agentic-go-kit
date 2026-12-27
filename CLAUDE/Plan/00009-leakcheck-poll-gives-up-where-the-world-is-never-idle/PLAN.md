@@ -46,9 +46,9 @@ find. No hang counts as fixed because it became a named failure.
   reads and fails the test by name after a count far above any honest wait, so that on today's
   code the test is red and does not hang. It is the same wait before and after the fix: today
   `Poll`, red by the counting condition; after the fix `pollWithin` with a stepping clock (Task
-  2.1), green at the bound, the counting guard staying so that a broken bound still cannot hang. Show it red on
-  today's code, and the sweep of the repository's other waits of the same kind (none are expected
-  in the kit) before any fix
+  2.1), green at the bound, the counting guard staying so that a broken bound still cannot hang.
+  Show it red on today's code, and the sweep of the repository's other waits of the same kind
+  (none are expected in the kit) before any fix
 
 ### Phase 2: the bound
 
@@ -64,10 +64,9 @@ find. No hang counts as fixed because it became a named failure.
   the test calls that. Its clock steps once at each read of the condition, so the bound fires at
   a fixed read count that is far below the test's guard of reads, by construction and not by the
   speed of the host; the green half of Task 1.1 is that wait, and a short real bound is never
-  used in it. No rule of the
-  kit bars a real-time read in this non-test code: the clock seam is the design. The bound uses no
-  timer and no context deadline, only a comparison of two clock readings, so
-  `project_realtime_bound` has nothing to flag in it. `project_testclock` and the test half of
+  used in it. No rule of the kit bars a real-time read in this non-test code: the clock seam is
+  the design. The bound uses no timer and no context deadline, only a comparison of two clock
+  readings, so `project_realtime_bound` has nothing to flag in it. `project_testclock` and the test half of
   `project_realtime_bound` apply to the bound's test, which reads no wall clock and arms no real
   timer; the gate runs both
 - [ ] ⬜ **Task 2.2**: the default bound's value and its reason, written in the code's comment: the
