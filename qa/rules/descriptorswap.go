@@ -2,6 +2,7 @@ package rules
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"slices"
@@ -33,11 +34,12 @@ change holds the test cannot print its own failure, and the result depends on ho
 connected the descriptors and on the order of the tests.
 
 A Syscall, Syscall6, RawSyscall or RawSyscall6 of syscall or unix whose number is the package's
-own SYS_DUP2, SYS_DUP3 or SYS_CLOSE constant is read as the call it spells.
+own SYS_DUP2, SYS_DUP3 or SYS_CLOSE constant, or a constant of any name that equals one, is read as
+the call it spells.
 
 Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
-by a raw system call whose number is not one of those constants (a variable, a computed value: the
-numbers differ between platforms); a call through a function value; a std file kept
+by a raw system call whose number is held in a variable (the numbers differ between platforms and
+a variable's value cannot be known); a call through a function value; a std file kept
 in a struct field or handed to a function that closes it; an address of a std file taken in a file
 that is not a test. A duplication in a file that is not a test is production code and is not
 judged here.
@@ -381,35 +383,37 @@ func (f *descriptorFlow) judge(n ast.Node) {
 // swapRawCalls are the calls that make a system call by its number.
 var swapRawCalls = []string{"Syscall", "Syscall6", "RawSyscall", "RawSyscall6"}
 
+// swapRawNumbers are the system calls a raw call is read as, by the name of the constant that
+// numbers each in the package of the called function.
+var swapRawNumbers = []struct{ constant, call string }{
+	{"SYS_DUP2", "Dup2"},
+	{"SYS_DUP3", "Dup3"},
+	{"SYS_CLOSE", "Close"},
+}
+
 // rawSpelling is the call a raw system call spells, as the name of the call (Dup2, Dup3 or Close)
-// and the expression of the descriptor it closes, or "" when the number is not one of the
-// package's own SYS_ constants for those calls. A number held in a variable is not read: the
+// and the expression of the descriptor it closes, or "" when the number is not the value of the
+// package's own SYS_DUP2, SYS_DUP3 or SYS_CLOSE. The number is read by value, so a constant of
+// the test's own that equals one is read too. A number held in a variable is not read: the
 // numbers differ between platforms and the value cannot be known.
 func (f *descriptorFlow) rawSpelling(call *ast.CallExpr) (name string, target ast.Expr) {
 	fn := calledFunc(f.pass, call)
 	if fn == nil || len(call.Args) < 2 || !f.isDescriptorFunc(fn, swapRawCalls) {
 		return "", nil
 	}
-	var id *ast.Ident
-	switch n := ast.Unparen(call.Args[0]).(type) {
-	case *ast.SelectorExpr:
-		id = n.Sel
-	case *ast.Ident:
-		id = n
-	default:
+	number := f.pass.TypesInfo.Types[call.Args[0]].Value
+	if number == nil || number.Kind() != constant.Int {
 		return "", nil
 	}
-	c, ok := f.pass.TypesInfo.Uses[id].(*types.Const)
-	if !ok || c.Pkg() == nil || !slices.Contains(swapDescriptorPkgs, c.Pkg().Path()) {
-		return "", nil
-	}
-	switch c.Name() {
-	case "SYS_DUP2":
-		return "Dup2", nil
-	case "SYS_DUP3":
-		return "Dup3", nil
-	case "SYS_CLOSE":
-		return "Close", call.Args[1]
+	for _, n := range swapRawNumbers {
+		c, ok := fn.Pkg().Scope().Lookup(n.constant).(*types.Const)
+		if !ok || c.Val().Kind() != constant.Int || !constant.Compare(number, token.EQL, c.Val()) {
+			continue
+		}
+		if n.call == "Close" {
+			return n.call, call.Args[1]
+		}
+		return n.call, nil
 	}
 	return "", nil
 }
