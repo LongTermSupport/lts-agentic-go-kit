@@ -179,6 +179,14 @@ would be a second place that holds the floor; the setting is the one place, so i
   review. Tasks 2.4 and 2.6 come first: the `mod` step on `qa` failed on the old sum lines, and
   the first scratch gate named findings in `qa` that Task 2.6 fixes.
 
+  What a whole gate with `qa` named has shown so far: in a scratch copy with `modules = ["qa"]`, at
+  the code of e3fd0353, which `main` 00ac041a carries, `go -C qa tool go-qa --root .. run --no-fix`
+  passed every step it lists: `fmt`, `record`, `suppression`, `summary`, `docs`, `ci`, `golangci`,
+  `analyzers`, `deadcode`, `go-deps`, `vuln`, `mod`, `build`, `test` and `coverage`. That shows the
+  gate passes with `qa` named; it does not itemize which step ran on `qa`, and it does not show
+  `per_package` judging the `qa` packages: that is what the second scratch gate, with the floor
+  raised to 93, is still to show.
+
 ## Success Criteria
 
 - [x] No package of the module is under the floor on its own tests, shown by Task 1.1.
