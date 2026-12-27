@@ -1,6 +1,6 @@
 # Plan 00006: a test that swaps the std descriptors is refused
 
-**Status**: Complete (`788b0587`)
+**Status**: In Progress
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -159,6 +159,16 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   parameters a function closes as an analysis fact, directly or through another function, in this
   package or another; a plant that makes the report loop over no parameter was red on exactly the
   three callee diagnostics on both architectures; the revert's tree equals the green rule's
+- [ ] ⬜ **Task 1.10**: the callee rule reads two more spellings of the same close. The callee
+  records a close only of the parameter named directly, so a function that copies its parameter
+  into a variable and closes the copy is not recorded, and a helper in a test file that closes its
+  parameter is not recorded either, since only files that are not tests are read. The first step
+  is two fixtures, each red by its own message in a forge run read by its id: a function that
+  assigns its parameter to a variable and closes that variable, called from a test with a std
+  file; and a helper in a test file that closes its parameter, called with a std file. The rule
+  then follows a variable assigned once from the parameter and reads the helpers of test files
+  too; then a plant that removes each is seen red again. Until then the analyzer's Doc names both
+  as not seen
 
 ## The sweep
 
@@ -181,4 +191,4 @@ an exemption.
 ## Delivery & Milestones
 
 - Tasks 1.1 to 1.3 are on `main` 00ac041a; Tasks 1.4 to 1.8 are on `main` f88665b4; Task 1.9 is
-  delivered by the merge that carries this plan to `main`.
+  delivered by the merge that carries this plan to `main`; Task 1.10 is open.

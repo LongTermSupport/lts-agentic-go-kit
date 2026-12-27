@@ -50,7 +50,8 @@ test is production code and is not judged here.
 
 A std file, or a variable that holds one, handed to a function of a file that is not a test that
 closes that parameter, directly or through another function, in this package or another, is
-reported at the call.
+reported at the call. Not seen: a function that copies its parameter into a variable and closes
+the copy, and a helper in a test file that closes its parameter.
 
 A std file stored in a struct field, by a composite literal or an assignment anywhere in the
 package, is ordinary and is not reported; a Close called on that field is, since it closes the
