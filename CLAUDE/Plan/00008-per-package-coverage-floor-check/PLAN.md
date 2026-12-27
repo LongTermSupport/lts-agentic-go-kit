@@ -66,7 +66,8 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 ### Phase 2: the pin and the check
 
-- [x] ✅ **Task 2.1**: the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
+- [ ] ⬜ **Task 2.1** (landed with this box open; ticked in the record once the forge's gate on
+  both architectures is green on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
   changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
   is named. Read between the two tags (a file comparison of the module at v0.14.0 and v0.15.0, and
   the changelog): the coverage code changes in three ways: the setting; the test-output reader that
@@ -86,6 +87,10 @@ would be a second place that holds the floor; the setting is the one place, so i
   any differs from the list of Task 1.1, which is a hand run: the tool's count
   settles the closeness, and a package under the floor by it is fixed first.
 - [ ] ⬜ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge.
+- [ ] ⬜ **Task 2.4**: the old `go.sum` lines of `qa` that `go mod tidy -diff` names (earlier
+  go-qa-ci versions that no longer count) are looked at: either removed with a check that keeps
+  them out, or the gate's module-files step is shown not to need it. Found on `main` before this
+  plan; its own unit if it is a change.
 
 ## Success Criteria
 
