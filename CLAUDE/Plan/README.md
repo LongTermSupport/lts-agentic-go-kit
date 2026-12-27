@@ -12,6 +12,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
 - [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
+- [00004: fake clock keeps its own record](00004-fake-clock-keeps-its-own-record/PLAN.md) — In Progress: `clock.Fake` returns the order of its arms, cancels, fires and moves, for a failed wait to print
 
 ## Completed Plans
 
@@ -19,6 +20,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 3
-- **Active**: 2
+- **Total**: 4
+- **Active**: 3
 - **Completed**: 1
