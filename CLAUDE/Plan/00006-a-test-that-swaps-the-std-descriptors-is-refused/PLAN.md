@@ -176,13 +176,19 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   The declaration form, a variable declared with the parameter as its initial value, was closed
   in the same task: its fixture was red in a forge run on both architectures, the rule reads it,
   and a plant that leaves it out was red on exactly its two lines with the fixture of a copy made
-  by one assignment of two values, read already and pinned green, untouched
+  by one assignment of two values, read already and pinned green, untouched. A variable declared
+  without a value and given the parameter later is a copy as well: a first change counted every
+  declared name as an assignment and lost it, its fixture was red in a forge run on both
+  architectures, the fix counts a declaration only when it gives values, and a plant that counts
+  every name again was red on exactly its two lines
 - [ ] ⬜ **Task 1.11**: the callee rule reads a copy made by the result of a call or inside a
   closure. A function that closes a variable which a call returned the parameter into, or a
   closure that closes the parameter it captures, is not recorded as closing it. The first step is
   a fixture of each, called from a test with a std file, red by its own message in a forge run
   read by its id; the rule then follows them; then a plant that leaves each out is seen red
-  again. Until then the analyzer's Doc names both as not seen
+  again. The same task covers a variable declared from a call with several results and given the
+  parameter once afterwards, which is read as a copy today though it first held a result of the
+  call. Until then the analyzer's Doc names these as not seen
 
 ## The sweep
 
