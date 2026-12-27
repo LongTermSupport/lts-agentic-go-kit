@@ -56,14 +56,17 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
 ### Phase 1: the detector
 
 - [ ] ⬜ **Task 1.1**: the fixture, with the first form as its red case and the allowed shapes
-  (a `Dup` that makes a copy, a close of another descriptor, a `Dup3` in a file that is not a test)
+  (a `Dup` that makes a copy, a close of a descriptor the function opened, a `Dup3` in a file that
+  is not a test)
   as its green ones, and the analysistest, shown red before any rule exists: it runs against an
   analyzer that reports nothing, and fails by the diagnostic the red case wants and does not get
 - [ ] ⬜ **Task 1.2**: the analyzer, registered with the others, the analysistest green
 - [ ] ⬜ **Task 1.3**: the sweep of the repository, and the rule blocking in the gate
 - [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a helper
-  in another package, a `fcntl`) are a named gap, and the task decides each: a second rule that
-  closes it, or a statement that it stays open, which is the owner's decision and not the agent's
+  in another package, a `fcntl`, the raw system call spelling of a duplication: `syscall.Syscall`
+  or `RawSyscall` and the `unix` equivalents with the duplication number) are a named gap, and the
+  task decides each: a second rule that closes it, or a statement that it stays open, which is the
+  owner's decision and not the agent's
 
 ## Success Criteria
 
