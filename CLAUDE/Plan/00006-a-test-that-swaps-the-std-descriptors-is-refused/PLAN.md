@@ -103,8 +103,8 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   a descriptor the function opened), come first
 - [x] ✅ **Task 1.6** (seen red with its fixtures first and with a planted fault; a local variable
   is followed when it is assigned once, anywhere in the function): the call through a function
-  value. A local variable assigned once, at its
-  declaration, `syscall.Close`, `unix.Close`, `syscall.Dup2`, `syscall.Dup3` or the `unix`
+  value. A local variable assigned once
+  `syscall.Close`, `unix.Close`, `syscall.Dup2`, `syscall.Dup3` or the `unix`
   equivalents, and never reassigned or had its address taken in the function, is read as the
   function it holds when it is called; so is a package-level variable that is only ever given
   such a function. A closure that itself calls the close is already judged by the existing rule.
