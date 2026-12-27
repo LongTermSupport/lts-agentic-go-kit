@@ -48,9 +48,9 @@ find. No hang counts as fixed because it became a named failure.
   `Poll`, red by the counting condition; after the fix `pollWithin` with a stepping clock (Task
   2.1), green at the bound, the counting guard staying so that a broken bound still cannot hang.
   Show it red on today's code, and the sweep of the repository's other waits of the same kind
-  (none are expected in the kit) before any fix. Done: the test was red in a forge run (52152294902)
-  on exactly that test, and the sweep found no other wait of the kind: the loops that yield are the
-  package's own, two bounded loops of its tests, and the text of a rule's message
+  (none are expected in the kit) before any fix. Done: the test was red in a forge run
+  (52152294902) on exactly that test, and the sweep found no other wait of the kind: the loops that
+  yield are the package's own, two bounded loops of its tests, and the text of a rule's message
 
 ### Phase 2: the bound
 
