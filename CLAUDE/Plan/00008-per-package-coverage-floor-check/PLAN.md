@@ -66,8 +66,8 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 ### Phase 2: the pin and the check
 
-- [ ] ⬜ **Task 2.1** (landed with this box open; ticked in the record once the forge's gate on
-  both architectures is green on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
+- [x] ✅ **Task 2.1** (landed on `main` 54f9c0a7; the forge's gate was green on both architectures
+  on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
   changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
   is named. Read between the two tags (a file comparison of the module at v0.14.0 and v0.15.0, and
   the changelog): the coverage code changes in three ways: the setting; the test-output reader that
@@ -85,7 +85,19 @@ would be a second place that holds the floor; the setting is the one place, so i
   own figures for the lowest packages (`fsx`, `reexec`, `testconn`, `qa/rules`) from a fresh copy
   and from the gate on both architectures of the forge (its amd64 and arm jobs), and says whether
   any differs from the list of Task 1.1, which is a hand run: the tool's count
-  settles the closeness, and a package under the floor by it is fixed first.
+  settles the closeness, and a package under the floor by it is fixed first. Shown in a fresh copy
+  of `main` 54f9c0a7 with `per_package = true` under `[coverage]` beside the floor and the coverage
+  step alone (`go-qa` with `-t coverage`): untouched, the step passes; with the test files of
+  `duration` deleted it fails naming `duration` at 0.0% on its own (whole suite 95.7%); with two
+  of the five test files of `stdinread` deleted it fails naming `stdinread` at 80.0% on its own
+  (whole suite 95.4%); each the only error, the whole-suite figure above the floor in both, so
+  only the new check caught them; each fault was planted in a copy and the copies were removed.
+  The tool prints a package's figure only when it is under the floor. The cold run with the
+  setting on took 8m43 on the dev machine under load (the slowest package alone, `qa/rules`, 194.7
+  s on its own tests), against forge go-qa jobs of about 4 and 2.5 minutes with it off: the first
+  forge run with it on is where the added time and the job's time limit (held in the shared
+  workflow of the tool) are read. To see the tool's own figures for the lowest packages the floor
+  is raised in a scratch copy only (a measurement trick, never a setting and never committed).
 - [ ] ⬜ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge.
 - [ ] ⬜ **Task 2.4**: the old `go.sum` lines of `qa` that `go mod tidy -diff` names (earlier
   go-qa-ci versions that no longer count) are looked at: either removed with a check that keeps
