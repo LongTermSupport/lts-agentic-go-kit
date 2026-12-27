@@ -49,11 +49,21 @@ func analyzers(layout rules.Layout) []*analysis.Analyzer {
 	return rules.All(layout)
 }
 
-func main() {
-	layout, err := loadLayout(layoutJSON)
+// run loads the layout from data and hands the rules built from it to drive, which is the
+// driver's Main and does not return; it returns 1, with the loader's error on stderr, when the
+// layout is refused.
+func run(data []byte, stderr io.Writer, drive func(...*analysis.Analyzer)) int {
+	layout, err := loadLayout(data)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "driver:", err)
-		os.Exit(1)
+		if _, werr := fmt.Fprintln(stderr, "driver:", err); werr != nil {
+			return 1
+		}
+		return 1
 	}
-	driver.Main(analyzers(layout)...)
+	drive(analyzers(layout)...)
+	return 0
+}
+
+func main() {
+	os.Exit(run(layoutJSON, os.Stderr, driver.Main))
 }
