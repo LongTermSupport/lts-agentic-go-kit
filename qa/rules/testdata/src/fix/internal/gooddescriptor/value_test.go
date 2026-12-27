@@ -35,3 +35,13 @@ func TestFunctionValueParameter(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+var packageAssigned = syscall.Close
+
+// A package variable that a function assigns is not followed.
+func TestFunctionValuePackageAssigned(t *testing.T) {
+	packageAssigned = noClose
+	if err := packageAssigned(1); err != nil {
+		t.Fatal(err)
+	}
+}

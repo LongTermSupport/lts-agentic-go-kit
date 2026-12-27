@@ -44,8 +44,9 @@ the call it spells.
 Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
 by a raw system call whose number is held in a variable (the numbers differ between platforms and
 a variable's value cannot be known); a call through a function value that is a parameter, comes
-from another function or is assigned more than once; a std file kept in a struct field or handed to a function that closes it; an address of a std file taken in a file
-that is not a test. A duplication in a file that is not a test is production code and is not
+from another function or is assigned more than once; a std file kept in a struct field or handed
+to a function that closes it; an address of a std file taken in a file that is not a test. A
+duplication in a file that is not a test is production code and is not
 judged here.
 
 How to fix: give the code under test the descriptor as a parameter, so the test hands it a file of
