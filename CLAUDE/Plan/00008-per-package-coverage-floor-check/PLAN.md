@@ -182,10 +182,10 @@ would be a second place that holds the floor; the setting is the one place, so i
   What a whole gate with `qa` named has shown so far: in a scratch copy with `modules = ["qa"]`, at
   the code of e3fd0353, which `main` 00ac041a carries, `go -C qa tool go-qa --root .. run --no-fix`
   passed every step it lists: `fmt`, `record`, `suppression`, `summary`, `docs`, `ci`, `golangci`,
-  `analyzers`, `deadcode`, `go-deps`, `vuln`, `mod`, `build`, `test` and `coverage`. That shows the gate passes
-  with `qa` named; it does not itemize which step ran on `qa`, and it does not show `per_package`
-  judging the `qa` packages: that is what the second scratch gate, with the floor raised to 93, is
-  still to show.
+  `analyzers`, `deadcode`, `go-deps`, `vuln`, `mod`, `build`, `test` and `coverage`. That shows the
+  gate passes with `qa` named; it does not itemize which step ran on `qa`, and it does not show
+  `per_package` judging the `qa` packages: that is what the second scratch gate, with the floor
+  raised to 93, is still to show.
 
 ## Success Criteria
 
