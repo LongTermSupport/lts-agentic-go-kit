@@ -84,8 +84,11 @@ find. No hang counts as fixed because it became a named failure.
   longest test duration among a consumer's tests that use `Poll` is a floor for the default and
   is written as a floor, not a measurement. Read so far from a consumer's passing test logs: the
   longest test that calls `Poll` directly took 3.55 s, while the longest of any of its tests took
-  92.33 s and it is not known whether that one waits in a `Poll` through a helper; so two minutes
-  is close above a figure that may be a floor, and the default stays unfixed. These figures are
+  92.33 s. That test's own body holds no `Poll` and calls no helper that holds one, but the
+  helpers its setup reaches are unread, so it may still hold one, and two minutes is only 30
+  percent above it. Among the tests in the files that call a helper holding a `Poll`, the slowest
+  other test took 12.05 s, and the two next slowest tests overall (88.9 s) hold no `Poll` as
+  read. The default stays unfixed until the setup of the 92.33 s test is read. These figures are
   from the logs held, passing runs only; a loaded host is unmeasured
 - [ ] ⬜ **Task 2.3**: the whole gate on the head
 
