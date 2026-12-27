@@ -177,7 +177,7 @@ func (f *descriptorFlow) literalCloses(
 			param := f.varOf(name)
 			if i < len(args) && held[f.varOf(args[i])] && param != nil &&
 				f.closesParam(lit.Body, param) {
-				return true
+				return false
 			}
 			i++
 		}
