@@ -37,7 +37,7 @@ type secretField struct {
 
 // secretFields are the fields a secret is held in with no source call the rule can follow
 // between: read into from a file, or encoded into a document through types it does not follow.
-var secretFields = []secretField{{pkg: "p", typ: "T", field: "f", reason: ""}}
+var secretFields = []secretField{}
 
 // secretDisplays are the functions that write a secret, and so are not judged: the secret
 // screen, which leaves no copy of it in the scrollback.
