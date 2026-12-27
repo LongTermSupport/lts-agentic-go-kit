@@ -427,6 +427,9 @@ func (f *descriptorFlow) rawSpelling(call *ast.CallExpr) (name string, target as
 	if fn == nil || len(call.Args) < 2 || !f.isDescriptorFunc(fn, swapRawCalls) {
 		return "", nil
 	}
+	if _, spelled := ast.Unparen(call.Args[0]).(*ast.SelectorExpr); !spelled {
+		return "", nil
+	}
 	number := f.pass.TypesInfo.Types[call.Args[0]].Value
 	if number == nil || number.Kind() != constant.Int {
 		return "", nil
