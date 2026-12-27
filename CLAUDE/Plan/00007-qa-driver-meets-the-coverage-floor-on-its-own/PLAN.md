@@ -1,6 +1,6 @@
 # Plan 00007: qa driver meets the coverage floor on its own
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -34,18 +34,23 @@ to the driver with every rule) are tested in the package, and the per-package fl
 
 ### Phase 1: measure and test first
 
-- [ ] ⬜ **Task 1.1**: the uncovered statements are re-measured on `main` and named, with the
-  behaviour each must be tested for; the plan is corrected if they differ from the five above.
+- [x] ✅ **Task 1.1**: the uncovered statements are re-measured on `main` (e22e0cf3: 64.3 percent)
+  and named: the three blocks of `main`, lines 53 to 58 (the layout loaded, the refusal on stderr
+  with exit 1, the hand-over to the driver), five statements, as above. Behaviour to test: the
+  refusal and the hand-over.
 - [ ] ⬜ **Task 1.2**: the tests of the entry point come first and are red because the seam is not
   there: `run(layout []byte, stderr io.Writer, drive func(...*analysis.Analyzer)) int` is what
   `main` becomes (`os.Exit(run(layoutJSON, os.Stderr, driver.Main))`). The tests assert, by name:
   a layout the loader refuses returns 1, writes the `driver:` line with the loader's error to the
   writer and does not call the driver; a good layout calls the driver once with the full rule set
   (the names and the count the registration test already holds) and returns 0; the layout the
-  driver carries (`layout.json`) is the one `run` is given by `main`'s call, held by a test of the
-  embedded bytes. Each is shown red by a planted fault (the refusal returning 0, the driver called
-  on a refused layout, the driver given the rules without the layout's aliases, the line written
-  to the wrong writer).
+  driver carries (`layout.json`) loads, held by the existing test of the embedded bytes. The layout
+  reaches one rule only: the shell-alias findings of `project_seam_commands` (the program names
+  that exist only as aliases of installed launchers, and the advice that ends the finding); that
+  the content reaches the rule is proved by that rule's own tests in `qa/rules`, so no fault is
+  planted on it here. Each test is shown red by a planted fault (the refusal returning 0, the
+  driver called on a refused layout, the driver not called on a good one, the driver given fewer
+  rules, the line written to the wrong writer).
 
 ### Phase 2: the seam and the landing
 
@@ -57,6 +62,14 @@ to the driver with every rule) are tested in the package, and the per-package fl
   `go -C qa tool go-qa --root .. run --no-fix -t golangci -p <absolute package directory>` in a
   fresh copy; the package's own coverage is at least 90 percent; the branch passes the gate on the
   landing merge.
+
+### Phase 3: the class
+
+- [ ] ⬜ **Task 3.1**: the per-package floor check that issue 63 asks for, which fails when one
+  package is under the floor on its own, is not done by this plan or by Plan 00005. It is the last
+  unit of issue 63, planned on its own, and it waits for the per-package setting of the QA
+  configuration: until then nothing but a reader's check stops another package falling under the
+  floor unseen.
 
 ## Success Criteria
 
