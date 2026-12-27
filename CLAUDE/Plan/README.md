@@ -14,6 +14,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
 - [00005: cmdmain meets the coverage floor on its own](00005-cmdmain-meets-the-coverage-floor-on-its-own/PLAN.md) — In Progress: `qakit/cmdmain` tests its closed-stdout checks in-process and each failing step of `ReplaceFile` (issue 63)
 - [00006: a test that swaps the std descriptors is refused](00006-a-test-that-swaps-the-std-descriptors-is-refused/PLAN.md) — Not Started: a project analyzer refuses a test that changes the descriptors the test runner also uses
+- [00007: qa driver meets the coverage floor on its own](00007-qa-driver-meets-the-coverage-floor-on-its-own/PLAN.md) — Not Started: `qa/driver`'s entry point takes its dependencies so the package's own tests reach it (issue 63)
 
 ## Completed Plans
 
@@ -22,6 +23,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 6
-- **Active**: 4
+- **Total**: 7
+- **Active**: 5
 - **Completed**: 2
