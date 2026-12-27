@@ -37,21 +37,32 @@ existing wait keeps its meaning, a stopped timer is still not due.
 
 ### Phase 1: the test first
 
-- [ ] ⬜ **Task 1.1**: the fake gains declared stubs, `Mark()` and `AwaitDueSince(ctx, mark, d, fn)`, whose bodies have today's behaviour (the live set), so that the package compiles and a
-  test of the new call is red by assertion and not by a compile error. The test arms a timer and
-  stops it before any wait, takes the mark first, then waits for that timer with a context that is
-  already ended: today it returns the context's error, and the test fails by name saying the arm
-  was not seen. The same test passes once the arm is remembered
+- [ ] ⬜ **Task 1.1**: the fake gains declared stubs of `Mark` and `AwaitDueSince`. Their
+  bodies have today's behaviour (the live set), so that the package compiles and a test of the
+  new call is red by assertion and not by a compile error. Four tests, each seen red on the stubs
+  by the forge run's id. A timer armed and stopped after the mark is seen, with a context that
+  is already ended: today the context's error comes back and the test fails by name saying the arm
+  was not seen. A timer armed before the mark and still armed is not seen, which the live-set
+  stub gets wrong. A timer armed after the mark by another function is not seen, which the
+  stub also gets wrong when the call names a function. A timer armed after the mark with another
+  distance is not seen, a case the stub already passes and the real wait must keep. More events
+  than the ring holds after the mark return the named error, with a bounded wait. The same tests
+  pass once the arm is remembered
 
 ### Phase 2: the wait
 
-- [ ] ⬜ **Task 2.1**: `Mark()` returns how many arms the fake has seen; `AwaitDueSince(ctx, mark, d, fn)` returns once at least one waiter was armed after the mark with distance `d` from its own
-  arming instant, armed in `fn` when `fn` is not empty, whether it is still armed or not. It is
-  answered from the event ring, so the event gains the arming function's name. The distance, not
-  the present reading, is what is compared, since the arm is in the past. A wait whose mark is
-  older than the ring remembers returns an error by name (`ErrMarkLost`) and does not wait on
+- [ ] ⬜ **Task 2.1**: `Mark` returns how many events the fake has seen. `AwaitDueSince` returns
+  once at least one waiter was armed after the mark with distance `d` from its own arming
+  instant, armed in `fn` when `fn` is not empty, whether it is still armed or not. It is answered
+  from the event ring, so the event gains the arming function's name. The distance, not the
+  present reading, is what is compared, since the arm is in the past. The mark is lost when more
+  events than the ring holds have happened since it: then the wait returns `ErrMarkLost` and
+  does not wait on. The ring is read before the context is looked at, so a context that has
+  ended does not stand in for the answer
 - [ ] ⬜ **Task 2.2**: the doc of `AwaitDue` states its limit in one sentence and points to the
-  new wait; the tests of `AwaitDue`, `AwaitDueFrom` and `Armed` stay as they are
+  new wait. The doc of the new wait says it never refuses two arms and that a caller names the
+  function, so that a test does not take another's arm for its own. The tests of `AwaitDue`,
+  `AwaitDueFrom` and `Armed` stay as they are
 - [ ] ⬜ **Task 2.3**: the whole gate on the head
 
 ### Phase 3: release
