@@ -159,7 +159,8 @@ func Poll(tb testing.TB, cond func() bool) {
 // is far above any wait of a world whose time is a fake clock, which ends once goroutines have run
 // and not once time has passed, so a slow honest run on a loaded host is not failed by it; a wait
 // that outlasts it is waiting for something no goroutine of the process will give it. A caller
-// with a longer honest wait passes its own bound to PollWithin.
+// with a longer honest wait passes its own bound to PollWithin. The value is a working figure that
+// has not been checked against every consumer's longest honest wait.
 const PollBound = 2 * time.Minute
 
 // PollWithin is Poll with the bound the caller gives.
