@@ -33,14 +33,18 @@ A test that changes one of the three descriptors changes what the test runner al
 change holds the test cannot print its own failure, and the result depends on how the runner
 connected the descriptors and on the order of the tests.
 
+A call through a function value is read as the call the value holds when the value is a local
+variable assigned once, or a package variable nothing in the package assigns again, and what it
+holds is Close, Dup2 or Dup3 of syscall or unix.
+
 A Syscall, Syscall6, RawSyscall or RawSyscall6 of syscall or unix whose number is the package's
 own SYS_DUP2, SYS_DUP3 or SYS_CLOSE constant, or a constant of any name that equals one, is read as
 the call it spells.
 
 Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
 by a raw system call whose number is held in a variable (the numbers differ between platforms and
-a variable's value cannot be known); a call through a function value; a std file kept
-in a struct field or handed to a function that closes it; an address of a std file taken in a file
+a variable's value cannot be known); a call through a function value that is a parameter, comes
+from another function or is assigned more than once; a std file kept in a struct field or handed to a function that closes it; an address of a std file taken in a file
 that is not a test. A duplication in a file that is not a test is production code and is not
 judged here.
 
@@ -71,12 +75,13 @@ var swapPipeFillers = []string{"Pipe", "Pipe2"}
 var swapDescriptorPkgs = []string{syscallPkg, unixPkg}
 
 func runDescriptorSwap(pass *analysis.Pass) {
+	held := packageFuncValues(pass)
 	for _, f := range pass.Files {
 		if !isTestFile(pass, f) {
 			continue
 		}
 		for _, decl := range f.Decls {
-			flow := traceDescriptors(pass, decl)
+			flow := traceDescriptors(pass, decl, held)
 			ast.Inspect(decl, func(n ast.Node) bool {
 				flow.judge(n)
 				return true
@@ -97,9 +102,18 @@ type descriptorFlow struct {
 	pipes       map[*types.Var]bool
 	pipeTouched map[*types.Var]bool
 	rangeOf     map[*types.Var]*types.Var
+
+	// funcValues are the local variables assigned a descriptor call, assigns how many times each
+	// local variable is assigned or has its address taken, and pkgFuncValues the package variables
+	// that only their declaration gives a descriptor call.
+	funcValues    map[*types.Var]*types.Func
+	assigns       map[*types.Var]int
+	pkgFuncValues map[*types.Var]*types.Func
 }
 
-func traceDescriptors(pass *analysis.Pass, decl ast.Decl) *descriptorFlow {
+func traceDescriptors(
+	pass *analysis.Pass, decl ast.Decl, pkgFuncValues map[*types.Var]*types.Func,
+) *descriptorFlow {
 	flow := &descriptorFlow{
 		pass:        pass,
 		opened:      map[*types.Var]bool{},
@@ -109,6 +123,10 @@ func traceDescriptors(pass *analysis.Pass, decl ast.Decl) *descriptorFlow {
 		pipes:       map[*types.Var]bool{},
 		pipeTouched: map[*types.Var]bool{},
 		rangeOf:     map[*types.Var]*types.Var{},
+
+		funcValues:    map[*types.Var]*types.Func{},
+		assigns:       map[*types.Var]int{},
+		pkgFuncValues: pkgFuncValues,
 	}
 	ast.Inspect(decl, func(n ast.Node) bool {
 		flow.trace(n)
@@ -154,6 +172,12 @@ func (f *descriptorFlow) assign(lhs, rhs []ast.Expr) {
 		v := f.varOf(l)
 		if v == nil {
 			continue
+		}
+		f.assigns[v]++
+		if len(rhs) == len(lhs) {
+			if fn := f.heldFunc(rhs[i]); fn != nil {
+				f.funcValues[v] = fn
+			}
 		}
 		switch {
 		case f.opens(i, len(lhs), rhs):
@@ -240,6 +264,7 @@ func (f *descriptorFlow) touch(e ast.Expr) {
 	if v := f.varOf(e); v != nil {
 		f.reassigned[v] = true
 		f.pipeTouched[v] = true
+		f.assigns[v] += 2
 	}
 }
 
@@ -445,7 +470,11 @@ func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
 	if f.judgeRaw(call) {
 		return
 	}
-	if fn := calledFunc(f.pass, call); fn != nil {
+	fn := calledFunc(f.pass, call)
+	if fn == nil {
+		fn = f.calledThroughValue(call)
+	}
+	if fn != nil {
 		for _, name := range swapDuplications {
 			if f.isDescriptorFunc(fn, []string{name}) {
 				f.reportDuplication(call, name)
@@ -492,4 +521,84 @@ func isFilePointerPointer(t types.Type) bool {
 	}
 	named, ok := inner.Elem().(*types.Named)
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == swapOSPkg && named.Obj().Name() == "File"
+}
+
+// swapHeldCalls are the calls a function value is followed to when it holds one.
+var swapHeldCalls = []string{"Close", "Dup2", "Dup3"}
+
+// heldFunc is the descriptor call an expression names without calling it, or nil.
+func (f *descriptorFlow) heldFunc(e ast.Expr) *types.Func {
+	var id *ast.Ident
+	switch e := ast.Unparen(e).(type) {
+	case *ast.SelectorExpr:
+		id = e.Sel
+	case *ast.Ident:
+		id = e
+	default:
+		return nil
+	}
+	fn, ok := f.pass.TypesInfo.Uses[id].(*types.Func)
+	if !ok || !f.isDescriptorFunc(fn, swapHeldCalls) {
+		return nil
+	}
+	return fn
+}
+
+// calledThroughValue is the call a function value holds when the called expression is a variable
+// assigned once, to such a call, and never changed in place: a local one of the declaration, or a
+// package variable that nothing in the package assigns again.
+func (f *descriptorFlow) calledThroughValue(call *ast.CallExpr) *types.Func {
+	v := f.varOf(call.Fun)
+	if v == nil {
+		return nil
+	}
+	if fn, ok := f.funcValues[v]; ok && f.assigns[v] == 1 {
+		return fn
+	}
+	return f.pkgFuncValues[v]
+}
+
+// packageFuncValues are the package variables whose only assignment is their declaration, with a
+// descriptor call as the value.
+func packageFuncValues(pass *analysis.Pass) map[*types.Var]*types.Func {
+	f := &descriptorFlow{pass: pass}
+	held := map[*types.Var]*types.Func{}
+	for _, file := range pass.Files {
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.VAR {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				f.holdDeclared(spec.(*ast.ValueSpec), held)
+			}
+		}
+	}
+	for _, file := range pass.Files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.AssignStmt:
+				for _, l := range n.Lhs {
+					delete(held, f.varOf(l))
+				}
+			case *ast.UnaryExpr:
+				if n.Op == token.AND {
+					delete(held, f.varOf(n.X))
+				}
+			}
+			return true
+		})
+	}
+	return held
+}
+
+func (f *descriptorFlow) holdDeclared(spec *ast.ValueSpec, held map[*types.Var]*types.Func) {
+	if len(spec.Names) != len(spec.Values) {
+		return
+	}
+	for i, name := range spec.Names {
+		if fn, v := f.heldFunc(spec.Values[i]), f.varOf(name); fn != nil && v != nil {
+			held[v] = fn
+		}
+	}
 }
