@@ -45,7 +45,13 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
   answer is held equal to the unexported function's answer for fd 1, so the test does not depend on
   how the process was started; the existing child-process tests stay and prove the exported
   functions on a really closed fd 1. This adds two unexported functions taking a descriptor and a
-  writer; nothing exported moves, so no release name. Each case is shown red by a planted fault.
+  writer; nothing exported moves, so no release name. A refusal that cannot be said (stdout closed
+  and stderr unwritable) still answers true: the branch is in the unexported function and a
+  failing-writer test proves it; the exported call with an unwritable stderr is not proved end to
+  end, because the shared child-process harness reports its exit code on stderr, so that claim
+  rests on the unexported function and the one-line exported call. Each case is shown red by a
+  planted fault; for that branch the fault makes it return false, since deleting it changes
+  nothing.
 - [x] ✅ **Task 1.1a** (superseded): the first form changed fd 1 and fd 2 of the test process, and
   its two closed-stdout cases failed on one runner without being able to say why: a test that
   closes fd 1 cannot print its own failure. It was not reproduced here and the cause is not named.
