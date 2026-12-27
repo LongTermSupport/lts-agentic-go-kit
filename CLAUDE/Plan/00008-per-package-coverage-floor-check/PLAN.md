@@ -116,7 +116,8 @@ would be a second place that holds the floor; the setting is the one place, so i
   the landing merge (amd64 4m42, arm 3m45). Until `qa` is a named module (Task 2.5) nothing guards
   `qa/go.sum` against the same drift; the `mod` step is the check that keeps them out from then on.
 
-- [ ] ⬜ **Task 2.6**: the `qa` module is clean under the steps that name it once Task 2.5 names it.
+- [x] ✅ **Task 2.6** (landed on `main` dda16348; the secret field reason test not yet seen red):
+  the `qa` module is clean under the steps that name it once Task 2.5 names it.
   The scratch gate of Task 2.5 stopped at its detector stage on 15 findings, all in `qa/rules`,
   each fixed in the code and none excused (no suppression, no exemption, no per-path exception):
 
@@ -151,8 +152,14 @@ would be a second place that holds the floor; the setting is the one place, so i
     reason it is needed, taken from the importing chain `go mod why` names, a fact and not a guess.
 
   The unit is shown by the scoped `golangci` and `deadcode` steps clean on `qa/rules` and the
-  `go-deps` step clean on `qa`, then by the gate on the forge, and by the second scratch gate of
-  Task 2.5 reaching `mod`, `build`, `test`, `coverage` and the per-package check on `qa`.
+  `go-deps` step clean on `qa` (a scratch copy with `qa` named), `TestExitAnswer` green on the new
+  fixture cases, and each of the five rows of the comparison tables (the `>=`, `>` and `==` floors,
+  the `>` and `<=` mirrors) dropped in turn, each turning a rule case red by name and green again
+  restored; the gate on the forge was green on both architectures on the landing merge. The
+  secret field reason test is the one proof not yet seen: it is unproven until a tooling answer
+  arrives and its plant is shown red then.
+  The second scratch gate of Task 2.5 shows `mod`, `build`, `test`, `coverage` and the per-package
+  check reaching `qa`.
 
 - [ ] ⬜ **Task 2.5**: the gate measures the `qa` module's packages and does not judge them: the
   tool reports the coverage of a module that holds the analyzer driver and is not named under
@@ -180,4 +187,5 @@ would be a second place that holds the floor; the setting is the one place, so i
 ## Delivery & Milestones
 
 - The pin (go-qa-ci v0.15.0) landed on `main` at 54f9c0a7 and the setting `per_package = true`
-  at 82a6f9b0; the `qa/go.sum` tidy at e932add1. Task 2.5 is open.
+  at 82a6f9b0; the `qa/go.sum` tidy at e932add1; the lint and allowlist fixes of `qa` at dda16348.
+  Task 2.5 is open.
