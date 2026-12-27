@@ -74,10 +74,10 @@ would be a second place that holds the floor; the setting is the one place, so i
   test-output reader that now also keeps each package's reported coverage; and the stage that
   gathers a module's coverage problems in one place. With the setting off that last change is
   output-only: the whole-suite judgement keeps its text and its pass or fail, and the nested
-  module is still only noted. No other verdict changes. The change is one line of `qa/go.mod` and two added lines of `qa/go.sum`
-  (the v0.14.0 lines stay), the sums the ones the public checksum database holds. The gate passes
-  with the setting still off: shown by the forge's run on the landing merge (its own unit and
-  readers).
+  module is still only noted. No other verdict changes. The change is one line of `qa/go.mod` and
+  two added lines of `qa/go.sum` (the v0.14.0 lines stay), the sums the ones the public checksum
+  database holds. The gate passes with the setting still off: shown by the forge's run on the
+  landing merge (its own unit and readers).
 
 - [x] ✅ **Task 2.2**: once Task 1.1 lists no package under the floor and Task 2.1 has landed,
   `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a package whose own tests
@@ -140,8 +140,11 @@ would be a second place that holds the floor; the setting is the one place, so i
     here;
   - `unused`, the `reason` field of the liveness allowance row and of the secret field row: each
     table gets the test that holds every other allowance table to a reason, and the test is shown
-    red once for each table (a row with an empty reason planted, the test failing by name),
-    then reverted;
+    red once for the liveness table (a row with an empty reason planted, the test failing by
+    name), then reverted; the same for the secret field table is shown after the answer on the
+    guard that refused its planting script. The rule's diagnostics do not quote a row's reason: it
+    is the table's record for the person who reads the table, and the test holds it, as for the
+    other allowance tables;
   - `unused`, the constants `newFn` and `newEnvFn` in `table.go`: deleted, no reader;
   - `go-deps`, `qa/go-deps.allowlist` is written for the `qa` module: one row for each module its
     `go.mod` requires, indirect modules included as the root allowlist has them, each with the

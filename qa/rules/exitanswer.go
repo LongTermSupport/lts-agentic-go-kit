@@ -5,6 +5,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"slices"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -186,8 +187,8 @@ func (f *exitFacts) markDeciding(pass *analysis.Pass, n ast.Node) {
 // Code field on it when every case is a constant above zero and there is no default.
 func (f *exitFacts) markSwitch(pass *analysis.Pass, s *ast.SwitchStmt) {
 	if s.Tag == nil {
-		for _, c := range s.Body.List {
-			for _, e := range c.(*ast.CaseClause).List {
+		for _, clause := range caseClauses(s.Body) {
+			for _, e := range clause.List {
 				f.mark(e)
 			}
 		}
@@ -205,8 +206,8 @@ func (f *exitFacts) markSwitch(pass *analysis.Pass, s *ast.SwitchStmt) {
 // onlyPositiveCases is whether every case of s is a constant above zero, with no default: a
 // status of -1 reaches none of them.
 func onlyPositiveCases(pass *analysis.Pass, s *ast.SwitchStmt) bool {
-	for _, c := range s.Body.List {
-		clause := c.(*ast.CaseClause)
+	clauses := caseClauses(s.Body)
+	for _, clause := range clauses {
 		if clause.List == nil {
 			return false
 		}
@@ -216,7 +217,21 @@ func onlyPositiveCases(pass *analysis.Pass, s *ast.SwitchStmt) bool {
 			}
 		}
 	}
-	return len(s.Body.List) > 0
+	return len(clauses) > 0
+}
+
+// caseClauses is the clauses of a switch body, in order. The walk stops at each clause, so a
+// switch inside one is not read as part of this body.
+func caseClauses(body *ast.BlockStmt) []*ast.CaseClause {
+	var clauses []*ast.CaseClause
+	ast.Inspect(body, func(n ast.Node) bool {
+		clause, isClause := n.(*ast.CaseClause)
+		if isClause {
+			clauses = append(clauses, clause)
+		}
+		return !isClause
+	})
+	return clauses
 }
 
 // mark records e, and the operands that decide it when it is a negation, a group or && and ||.
@@ -250,8 +265,8 @@ func (f *exitFacts) collect(pass *analysis.Pass, n ast.Node) {
 		}
 	case *ast.TypeSwitchStmt:
 		operand := typeSwitchOperand(x)
-		for _, c := range x.Body.List {
-			for _, e := range c.(*ast.CaseClause).List {
+		for _, clause := range caseClauses(x.Body) {
+			for _, e := range clause.List {
 				if isExitError(pass.TypesInfo.TypeOf(e)) {
 					f.reads = append(f.reads, exitRead{at: e, err: operand})
 				}
@@ -297,9 +312,7 @@ func (f *exitFacts) askedErrors(pass *analysis.Pass, body *ast.BlockStmt) map[st
 // Code field in a way a status of -1 cannot pass: equality with a constant above zero,
 // greater than a constant not below -1, or at least a constant that is not negative.
 func (f *exitFacts) comparesSignalOut(pass *analysis.Pass, b *ast.BinaryExpr) bool {
-	switch b.Op {
-	case token.EQL, token.NEQ, token.LSS, token.GTR, token.LEQ, token.GEQ:
-	default:
+	if !slices.Contains(comparisons, b.Op) {
 		return false
 	}
 	if f.isSignal(pass, b.X) || f.isSignal(pass, b.Y) {
@@ -312,40 +325,42 @@ func (f *exitFacts) comparesSignalOut(pass *analysis.Pass, b *ast.BinaryExpr) bo
 	if !isExitErrorFieldExpr(pass, code, codeFieldName) {
 		return false
 	}
-	switch op {
-	case token.EQL:
-		return isNonNegativeConst(pass, other, 1)
-	case token.GTR:
-		return isNonNegativeConst(pass, other, -1)
-	case token.GEQ:
-		return isNonNegativeConst(pass, other, 0)
-	}
-	return false
+	least, passes := codeComparisonFloors[op]
+	return passes && isNonNegativeConst(pass, other, least)
 }
 
-// flipComparison is op as seen from the other operand: a < b is b > a.
+// comparisons are the operators that compare two values, by equality or by order.
+var comparisons = []token.Token{token.EQL, token.NEQ, token.LSS, token.GTR, token.LEQ, token.GEQ}
+
+// codeComparisonFloors maps the operator of a comparison of the Code field to the least constant
+// it may name for a status of -1 to fail it; an operator absent from the map passes -1.
+var codeComparisonFloors = map[token.Token]int64{token.EQL: 1, token.GTR: -1, token.GEQ: 0}
+
+// mirrored maps an ordering operator to the one that reads the same comparison from the other
+// operand: a < b is b > a.
+var mirrored = map[token.Token]token.Token{
+	token.LSS: token.GTR,
+	token.GTR: token.LSS,
+	token.LEQ: token.GEQ,
+	token.GEQ: token.LEQ,
+}
+
+// flipComparison is op as seen from the other operand.
 func flipComparison(op token.Token) token.Token {
-	switch op {
-	case token.LSS:
-		return token.GTR
-	case token.GTR:
-		return token.LSS
-	case token.LEQ:
-		return token.GEQ
-	case token.GEQ:
-		return token.LEQ
+	if flipped, found := mirrored[op]; found {
+		return flipped
 	}
 	return op
 }
 
-// isNonNegativeConst is whether e is an integer constant of at least min.
-func isNonNegativeConst(pass *analysis.Pass, e ast.Expr, min int64) bool {
+// isNonNegativeConst is whether e is an integer constant of at least least.
+func isNonNegativeConst(pass *analysis.Pass, e ast.Expr, least int64) bool {
 	tv, ok := pass.TypesInfo.Types[e]
 	if !ok || tv.Value == nil || tv.Value.Kind() != constant.Int {
 		return false
 	}
 	v, exact := constant.Int64Val(tv.Value)
-	return exact && v >= min
+	return exact && v >= least
 }
 
 // readsExitError is whether call takes an *ExitError out of an error (errors.AsType[*ExitError] or
