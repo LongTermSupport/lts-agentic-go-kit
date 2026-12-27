@@ -85,5 +85,5 @@ to the driver with every rule) are tested in the package, and the per-package fl
 
 ## Delivery & Milestones
 
-- Tests first: `108c7b3c` (red: `run` undefined); the seam: the commit after it. Scoped lint
+- Tests first: `108c7b3c` (red: `run` undefined); the seam: `b07ae681`. Scoped lint
   passed; the package measures 94.1 percent with `-race` and shuffled order. Not yet landed.
