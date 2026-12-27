@@ -32,9 +32,6 @@ func exportCloseFacts(pass *analysis.Pass) {
 	for changed := true; changed; {
 		changed = false
 		for _, file := range pass.Files {
-			if isTestFile(pass, file) {
-				continue
-			}
 			for _, decl := range file.Decls {
 				if fd, ok := decl.(*ast.FuncDecl); ok && fd.Body != nil && recordCloses(pass, fd) {
 					changed = true
