@@ -32,7 +32,7 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 
 ### Phase 1: tests first
 
-- [ ] ⬜ **Task 1.1**: `StdoutWasClosed` and `RefuseClosedStdout` are tested in-process without
+- [x] ✅ **Task 1.1**: `StdoutWasClosed` and `RefuseClosedStdout` are tested in-process without
   touching a descriptor of the test process: they call unexported `stdoutWasClosed(fd int)` and
   `refuseClosedStdout(fd int, w io.Writer)` with fd 1 and `os.Stderr`, and the tests hand those two
   descriptors they own (`/dev/null` read-write, `/dev/null` write-only, `/dev/zero`, a regular
@@ -73,13 +73,13 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 
 ### Phase 2: measure and land
 
-- [ ] ⬜ **Task 2.1**: the lint of the gate runs on the package before a sha goes to readers:
+- [x] ✅ **Task 2.1**: the lint of the gate runs on the package before a sha goes to readers:
   `go -C qa tool go-qa --root .. run --no-fix -t golangci -p <absolute package directory>` in a
   fresh copy. This is how every later unit gets the linters first; the forge is the check, never
   the first lint.
 - [ ] ⬜ **Task 2.2**: the package's own coverage is at least 90 percent (measured on the first form:
-  100.0 percent with `-race`; to be measured again); the branch passes the gate (the forge's, on the
-  landing merge).
+  100.0 percent with `-race`; on the new form 100.0 percent with `-race` and shuffled order); the
+  branch passes the gate (the forge's, on the landing merge).
 
 ### Phase 3: the class
 
@@ -94,12 +94,18 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 ## Success Criteria
 
 - [ ] `go test -cover ./qakit/cmdmain` is at least 90 percent.
-- [ ] Each test named in Phase 1 fails when its behaviour is planted wrong. Of the first form: the
-  eleven faults were each red by name (a fault that removed the file-type test stayed green, being an
-  equal mutant, and was replaced by one that drops the device-number comparison); the five
-  `ReplaceFile` step faults and the real-create fault stand as they are, and the closed-stdout faults
-  are re-run on the new tests.
+- [x] Each test named in Phase 1 fails when its behaviour is planted wrong. The five `ReplaceFile`
+  step faults and the real-create fault were each red by name. The closed-stdout faults were re-run
+  on the new tests, one test run each, each red by name: the refusal that cannot be said returns
+  false; a bad descriptor is not closed; the device number is not compared; a write-only null
+  device is told as closed; read-write and write-only swapped; the refusal says it for an open
+  descriptor; the refusal line empty; the exported `StdoutWasClosed` looking at descriptor 2; the
+  exported refusal writing to stdout; the exported refusal looking at descriptor 2. A fault that
+  removed the file-type test stayed green, being an equal mutant, and was replaced by the
+  device-number one.
 
 ## Delivery & Milestones
 
-- Tests first: `88323520`; the seam and the review edits: `12fe2419`, `456de279`. Not yet landed.
+- Tests first: `88323520`; the seam and the review edits: `12fe2419`, `456de279`; the new form of
+  the closed-stdout tests and the unexported functions: `b0f2c105`, `e63eb74d`, `8ed28997`. Not yet
+  landed.
