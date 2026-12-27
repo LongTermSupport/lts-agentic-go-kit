@@ -66,9 +66,9 @@ find. No hang counts as fixed because it became a named failure.
   speed of the host; the green half of Task 1.1 is that wait, and a short real bound is never
   used in it. No rule of the kit bars a real-time read in this non-test code: the clock seam is
   the design. The bound uses no timer and no context deadline, only a comparison of two clock
-  readings, so `project_realtime_bound` has nothing to flag in it. `project_testclock` and the test half of
-  `project_realtime_bound` apply to the bound's test, which reads no wall clock and arms no real
-  timer; the gate runs both
+  readings, so `project_realtime_bound` has nothing to flag in it. `project_testclock` and the
+  test half of `project_realtime_bound` apply to the bound's test, which reads no wall clock and
+  arms no real timer; the gate runs both
 - [ ] ⬜ **Task 2.2**: the default bound's value and its reason, written in the code's comment: the
   bound is far above any honest wait of a world whose time is a fake clock, since such a wait ends
   when goroutines have run, which takes milliseconds to seconds on a loaded runner under the race
