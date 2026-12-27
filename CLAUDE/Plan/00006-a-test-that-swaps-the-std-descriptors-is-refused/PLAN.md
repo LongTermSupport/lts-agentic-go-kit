@@ -61,19 +61,18 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
 ### Phase 1: the detector
 
 - [x] ✅ **Task 1.1** (landed on `main` 00ac041a): the fixture, with the first form as its red case
-  and the allowed shapes (a `Dup` that makes a copy, a close of a descriptor the function opened, a `Dup3` in a file that
-  is not a test)
-  as its green ones, and the analysistest, shown red before any rule exists: it runs against an
+  and the allowed shapes (a `Dup` that makes a copy, a close of a descriptor the function opened,
+  a `Dup3` in a file that is not a test) as its green ones, and the analysistest, shown red before any rule exists: it runs against an
   analyzer that reports nothing, and fails by the diagnostic the red case wants and does not get
 - [x] ✅ **Task 1.2** (landed on `main` 00ac041a): the analyzer, registered with the others, the
   analysistest green
 - [x] ✅ **Task 1.3** (landed on `main` 00ac041a: the gate refuses a finding in the root module's
   tests, and in the `qa` module's once Plan 00008 Task 2.5 names `qa`): the sweep of the repository,
-  and the rule blocking in the gate; the full analyzer run over the whole repository and the tests of the whole `qa` module (which count the
-  registered rules), the steps the forge makes, are part of the proof of any new analyzer, beside
-  its own test and scoped lint: the proof of a new analyzer is the whole gate,
-  `go -C qa tool go-qa --root .. run --no-fix`, every step it lists passed, run once `qa` is named
-  under `modules`
+  and the rule blocking in the gate. The full analyzer run over the whole repository and the tests
+  of the whole `qa` module (which count the registered rules), the steps the forge makes, are part
+  of the proof of any new analyzer, beside its own test and scoped lint: the proof of a new
+  analyzer is the whole gate, `go -C qa tool go-qa --root .. run --no-fix`, every step it lists
+  passed, run once `qa` is named under `modules`
 - [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a
   function in a file that is not a test, in this package or another; a `fcntl`; the raw system call
   spelling of a duplication: `syscall.Syscall` or `RawSyscall` and the `unix` equivalents with the
@@ -93,11 +92,11 @@ At `main` 00ac041a the 176 `_test.go` files that `git ls-files '*_test.go'` list
 in the root module, and the forge's analyzer step over `main` passed; 28 are in the `qa` module
 (`qa/driver` 3, `qa/internal/fzfbind` 3, `qa/rules` 22), which `main`'s gate does not yet name, and
 they were analyzed by the whole gate in a copy in which `qa` is named, which passed. By directory:
-`clock` 3, `desktopenv` 1,
-`duration` 2, `execx` 14, `fsx` 4, `ghlogin` 2, `gitx` 26, `hostvars` 4, `internal` 2, `qa` 28,
-`qakit` 21, `reexec` 4, `release` 5, `shellword` 2, `stdinread` 4, `sudo` 4, `systemd` 3, `term`
-3, `testkit` 12, `ttyecho` 1, `ui` 31. The 46 test files under `testdata` are fixtures, not
-packages of the repository, and are read by the analysistest only. No test file has an exemption.
+`clock` 3, `desktopenv` 1, `duration` 2, `execx` 14, `fsx` 4, `ghlogin` 2, `gitx` 26, `hostvars` 4,
+`internal` 2, `qa` 28, `qakit` 21, `reexec` 4, `release` 5, `shellword` 2, `stdinread` 4, `sudo` 4,
+`systemd` 3, `term` 3, `testkit` 12, `ttyecho` 1, `ui` 31. The 46 test files under `testdata` are
+fixtures, not packages of the repository, and are read by the analysistest only. No test file has
+an exemption.
 
 ## Success Criteria
 
