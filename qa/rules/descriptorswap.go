@@ -2,6 +2,7 @@ package rules
 
 import (
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"slices"
@@ -32,11 +33,26 @@ A test that changes one of the three descriptors changes what the test runner al
 change holds the test cannot print its own failure, and the result depends on how the runner
 connected the descriptors and on the order of the tests.
 
+A call through a function value is read as the call the value holds when the value is a local
+variable assigned once, or a package variable nothing in the package assigns again, and what it
+holds is Close, Dup2 or Dup3 of syscall or unix.
+
+A Syscall, Syscall6, RawSyscall or RawSyscall6 of syscall or unix whose number is the package's
+own SYS_DUP2, SYS_DUP3 or SYS_CLOSE constant, or a constant of any name that equals one, is read as
+the call it spells.
+
 Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
-by the raw system call spelling of a duplication; a call through a function value; a std file kept
-in a struct field or handed to a function that closes it; an address of a std file taken in a file
-that is not a test. A duplication in a file that is not a test is production code and is not
-judged here.
+by a raw system call whose number is held in a variable (the numbers differ between platforms and
+a variable's value cannot be known); a call through a function value that is a parameter, comes
+from another function or is assigned more than once; a std file handed to a function that closes
+it; an address of a std file taken in a file that is not a test. A duplication in a file that is
+not a test is production code and is not judged here.
+
+A std file stored in a struct field, by a composite literal or an assignment anywhere in the
+package, is ordinary and is not reported; a Close called on that field is, since it closes the
+std file. A field closed that never holds a std file is not. The field is judged, not the value
+in it: a field that holds a std file in one place and the test's own file in another is reported
+at a close of either, a known false positive.
 
 How to fix: give the code under test the descriptor as a parameter, so the test hands it a file of
 its own and no descriptor of the process is touched.`,
@@ -65,12 +81,13 @@ var swapPipeFillers = []string{"Pipe", "Pipe2"}
 var swapDescriptorPkgs = []string{syscallPkg, unixPkg}
 
 func runDescriptorSwap(pass *analysis.Pass) {
+	facts := packageFacts{packageFuncValues(pass), stdFieldStores(pass)}
 	for _, f := range pass.Files {
 		if !isTestFile(pass, f) {
 			continue
 		}
 		for _, decl := range f.Decls {
-			flow := traceDescriptors(pass, decl)
+			flow := traceDescriptors(pass, decl, facts)
 			ast.Inspect(decl, func(n ast.Node) bool {
 				flow.judge(n)
 				return true
@@ -91,9 +108,20 @@ type descriptorFlow struct {
 	pipes       map[*types.Var]bool
 	pipeTouched map[*types.Var]bool
 	rangeOf     map[*types.Var]*types.Var
+
+	// funcValues are the local variables assigned a descriptor call, assigns how many times each
+	// local variable is assigned or has its address taken, and pkgFuncValues the package variables
+	// that only their declaration gives a descriptor call.
+	funcValues    map[*types.Var]*types.Func
+	assigns       map[*types.Var]int
+	pkgFuncValues map[*types.Var]*types.Func
+	// stdFields are the struct fields the package stores a std file in, by the name of the file.
+	stdFields map[*types.Var]string
 }
 
-func traceDescriptors(pass *analysis.Pass, decl ast.Decl) *descriptorFlow {
+func traceDescriptors(
+	pass *analysis.Pass, decl ast.Decl, facts packageFacts,
+) *descriptorFlow {
 	flow := &descriptorFlow{
 		pass:        pass,
 		opened:      map[*types.Var]bool{},
@@ -103,6 +131,11 @@ func traceDescriptors(pass *analysis.Pass, decl ast.Decl) *descriptorFlow {
 		pipes:       map[*types.Var]bool{},
 		pipeTouched: map[*types.Var]bool{},
 		rangeOf:     map[*types.Var]*types.Var{},
+
+		funcValues:    map[*types.Var]*types.Func{},
+		assigns:       map[*types.Var]int{},
+		pkgFuncValues: facts.funcValues,
+		stdFields:     facts.stdFields,
 	}
 	ast.Inspect(decl, func(n ast.Node) bool {
 		flow.trace(n)
@@ -148,6 +181,12 @@ func (f *descriptorFlow) assign(lhs, rhs []ast.Expr) {
 		v := f.varOf(l)
 		if v == nil {
 			continue
+		}
+		f.assigns[v]++
+		if len(rhs) == len(lhs) {
+			if fn := f.heldFunc(rhs[i]); fn != nil {
+				f.funcValues[v] = fn
+			}
 		}
 		switch {
 		case f.opens(i, len(lhs), rhs):
@@ -234,6 +273,7 @@ func (f *descriptorFlow) touch(e ast.Expr) {
 	if v := f.varOf(e); v != nil {
 		f.reassigned[v] = true
 		f.pipeTouched[v] = true
+		f.assigns[v] += 2
 	}
 }
 
@@ -374,16 +414,84 @@ func (f *descriptorFlow) judge(n ast.Node) {
 	}
 }
 
+// swapRawCalls are the calls that make a system call by its number.
+var swapRawCalls = []string{"Syscall", "Syscall6", "RawSyscall", "RawSyscall6"}
+
+// swapRawNumbers are the system calls a raw call is read as, by the name of the constant that
+// numbers each in the package of the called function.
+var swapRawNumbers = []struct{ constant, call string }{
+	{"SYS_DUP2", "Dup2"},
+	{"SYS_DUP3", "Dup3"},
+	{"SYS_CLOSE", "Close"},
+}
+
+// rawSpelling is the call a raw system call spells, as the name of the call (Dup2, Dup3 or Close)
+// and the expression of the descriptor it closes, or "" when the number is not the value of the
+// package's own SYS_DUP2, SYS_DUP3 or SYS_CLOSE. The number is read by value, so a constant of
+// the test's own that equals one is read too. A number held in a variable is not read: the
+// numbers differ between platforms and the value cannot be known.
+func (f *descriptorFlow) rawSpelling(call *ast.CallExpr) (name string, target ast.Expr) {
+	fn := calledFunc(f.pass, call)
+	if fn == nil || len(call.Args) < 2 || !f.isDescriptorFunc(fn, swapRawCalls) {
+		return "", nil
+	}
+	number := f.pass.TypesInfo.Types[call.Args[0]].Value
+	if number == nil || number.Kind() != constant.Int {
+		return "", nil
+	}
+	for _, n := range swapRawNumbers {
+		c, ok := fn.Pkg().Scope().Lookup(n.constant).(*types.Const)
+		if !ok || c.Val().Kind() != constant.Int || !constant.Compare(number, token.EQL, c.Val()) {
+			continue
+		}
+		if n.call == "Close" {
+			return n.call, call.Args[1]
+		}
+		return n.call, nil
+	}
+	return "", nil
+}
+
+func (f *descriptorFlow) reportDuplication(call *ast.CallExpr, name string) {
+	f.pass.Reportf(call.Pos(), "%s in a test points a descriptor of the whole process at another "+
+		"file, and the runner that prints a failure uses it too: %s", name, swapRemedy)
+}
+
+func (f *descriptorFlow) reportClose(call *ast.CallExpr) {
+	f.pass.Reportf(call.Pos(), "Close in a test of a descriptor the test did not open itself "+
+		"(a parameter, a constant or a package variable is the process's): %s", swapRemedy)
+}
+
+func (f *descriptorFlow) judgeRaw(call *ast.CallExpr) bool {
+	name, target := f.rawSpelling(call)
+	switch {
+	case name == "Dup2" || name == "Dup3":
+		f.reportDuplication(call, name)
+	case name == "Close" && !f.isOpened(f.unconvert(target)):
+		f.reportClose(call)
+	default:
+		return name != ""
+	}
+	return true
+}
+
 func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
-	if fn := calledFunc(f.pass, call); fn != nil {
+	if f.judgeRaw(call) {
+		return
+	}
+	fn := calledFunc(f.pass, call)
+	if fn == nil {
+		fn = f.calledThroughValue(call)
+	}
+	if fn != nil {
 		for _, name := range swapDuplications {
 			if f.isDescriptorFunc(fn, []string{name}) {
-				f.pass.Reportf(call.Pos(), "%s in a test points a descriptor of the whole process at another file, and the runner that prints a failure uses it too: %s", name, swapRemedy)
+				f.reportDuplication(call, name)
 				return
 			}
 		}
 		if f.isDescriptorFunc(fn, []string{"Close"}) && len(call.Args) == 1 && !f.isOpened(call.Args[0]) {
-			f.pass.Reportf(call.Pos(), "Close in a test of a descriptor the test did not open itself (a parameter, a constant or a package variable is the process's): %s", swapRemedy)
+			f.reportClose(call)
 			return
 		}
 	}
@@ -393,6 +501,11 @@ func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
 	}
 	if name := f.stdOrAlias(sel.X); name != "" {
 		f.pass.Reportf(call.Pos(), "Close of os.%s in a test closes a file of the whole process: %s", name, swapRemedy)
+		return
+	}
+	if name := f.stdFields[f.fieldOf(sel.X)]; name != "" {
+		f.pass.Reportf(call.Pos(), "Close of a field that holds os.%s in a test closes a file of the "+
+			"whole process: %s", name, swapRemedy)
 		return
 	}
 	if f.foreignNewFile(sel.X) {
@@ -422,4 +535,144 @@ func isFilePointerPointer(t types.Type) bool {
 	}
 	named, ok := inner.Elem().(*types.Named)
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == swapOSPkg && named.Obj().Name() == "File"
+}
+
+// swapHeldCalls are the calls a function value is followed to when it holds one.
+var swapHeldCalls = []string{"Close", "Dup2", "Dup3"}
+
+// heldFunc is the descriptor call an expression names without calling it, or nil.
+func (f *descriptorFlow) heldFunc(e ast.Expr) *types.Func {
+	var id *ast.Ident
+	switch e := ast.Unparen(e).(type) {
+	case *ast.SelectorExpr:
+		id = e.Sel
+	case *ast.Ident:
+		id = e
+	default:
+		return nil
+	}
+	fn, ok := f.pass.TypesInfo.Uses[id].(*types.Func)
+	if !ok || !f.isDescriptorFunc(fn, swapHeldCalls) {
+		return nil
+	}
+	return fn
+}
+
+// calledThroughValue is the call a function value holds when the called expression is a variable
+// assigned once, to such a call, and never changed in place: a local one of the declaration, or a
+// package variable that nothing in the package assigns again.
+func (f *descriptorFlow) calledThroughValue(call *ast.CallExpr) *types.Func {
+	v := f.varOf(call.Fun)
+	if v == nil {
+		return nil
+	}
+	if fn, ok := f.funcValues[v]; ok && f.assigns[v] == 1 {
+		return fn
+	}
+	return f.pkgFuncValues[v]
+}
+
+// packageFuncValues are the package variables whose only assignment is their declaration, with a
+// descriptor call as the value.
+func packageFuncValues(pass *analysis.Pass) map[*types.Var]*types.Func {
+	f := &descriptorFlow{pass: pass}
+	held := map[*types.Var]*types.Func{}
+	for _, file := range pass.Files {
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.VAR {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				if values, isValues := spec.(*ast.ValueSpec); isValues {
+					f.holdDeclared(values, held)
+				}
+			}
+		}
+	}
+	for _, file := range pass.Files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.AssignStmt:
+				for _, l := range n.Lhs {
+					delete(held, f.varOf(l))
+				}
+			case *ast.UnaryExpr:
+				if n.Op == token.AND {
+					delete(held, f.varOf(n.X))
+				}
+			}
+			return true
+		})
+	}
+	return held
+}
+
+func (f *descriptorFlow) holdDeclared(spec *ast.ValueSpec, held map[*types.Var]*types.Func) {
+	if len(spec.Names) != len(spec.Values) {
+		return
+	}
+	for i, name := range spec.Names {
+		if fn, v := f.heldFunc(spec.Values[i]), f.varOf(name); fn != nil && v != nil {
+			held[v] = fn
+		}
+	}
+}
+
+// packageFacts are what the whole package says about variables and fields, which a declaration
+// alone cannot know.
+type packageFacts struct {
+	funcValues map[*types.Var]*types.Func
+	stdFields  map[*types.Var]string
+}
+
+// stdFieldStores are the struct fields the package stores a std file in, by a composite literal
+// or an assignment, with the name of the file. The store alone is ordinary; the close through the
+// field is what the rule reports.
+func stdFieldStores(pass *analysis.Pass) map[*types.Var]string {
+	f := &descriptorFlow{pass: pass}
+	stored := map[*types.Var]string{}
+	for _, file := range pass.Files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.KeyValueExpr:
+				f.storeStd(n.Key, n.Value, stored)
+			case *ast.AssignStmt:
+				if len(n.Lhs) == len(n.Rhs) {
+					for i, l := range n.Lhs {
+						f.storeStd(l, n.Rhs[i], stored)
+					}
+				}
+			}
+			return true
+		})
+	}
+	return stored
+}
+
+func (f *descriptorFlow) storeStd(target, value ast.Expr, stored map[*types.Var]string) {
+	name := f.stdName(value)
+	if name == "" {
+		return
+	}
+	if field := f.fieldOf(target); field != nil {
+		stored[field] = name
+	}
+}
+
+// fieldOf is the struct field a key of a composite literal or a selector names, or nil.
+func (f *descriptorFlow) fieldOf(e ast.Expr) *types.Var {
+	var id *ast.Ident
+	switch e := ast.Unparen(e).(type) {
+	case *ast.SelectorExpr:
+		id = e.Sel
+	case *ast.Ident:
+		id = e
+	default:
+		return nil
+	}
+	if v, ok := f.pass.TypesInfo.Uses[id].(*types.Var); ok && v.IsField() {
+		return v
+	}
+	return nil
 }

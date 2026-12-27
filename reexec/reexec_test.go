@@ -36,6 +36,32 @@ var helpers = Helpers{
 		return 0
 	},
 	"early": func(*Helper) int { return 3 },
+	// inherits exits 0 only when the variable the parent set for its own process is also the
+	// child's, beside the count of given files the parent adds.
+	"inherits": func(h *Helper) int {
+		if os.Getenv(inheritedEnv) != "yes" || os.Getenv(givenEnv) != "0" {
+			return 7
+		}
+		if err := h.Ready(); err != nil {
+			return 2
+		}
+		return 0
+	},
+	// givenrefuses exits 0 only when Given refuses the index it is told to try, as an index past
+	// the files it was given is.
+	"givenrefuses": func(h *Helper) int {
+		i, err := strconv.Atoi(h.Args[0])
+		if err != nil {
+			return 2
+		}
+		if f, err := h.Given(i); err == nil || f != nil {
+			return 7
+		}
+		if err := h.Ready(); err != nil {
+			return 2
+		}
+		return 0
+	},
 	// skips finds its environment unable to do what it is for, and says so.
 	"skips": func(*Helper) int {
 		if _, err := fmt.Fprintln(os.Stderr, "no mount here"); err != nil {
@@ -99,7 +125,7 @@ func TestGivenIsTheDescriptorAfterTheStdOnesPlusItsIndex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := (&Helper{}).Given(opened - firstGivenFd)
+	got, err := (&Helper{given: opened - firstGivenFd + 1}).Given(opened - firstGivenFd)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,6 +142,48 @@ func TestGivenRefusesAnIndexThatNamesAStdDescriptor(t *testing.T) {
 		if f, err := (&Helper{}).Given(i); err == nil || f != nil {
 			t.Errorf("Given(%d) = %v, %v, want a refusal and no file", i, f, err)
 		}
+	}
+}
+
+// wronglyGiven keeps a file that Given should have refused, so that its finalizer never closes a
+// descriptor of this process that the test does not own.
+var wronglyGiven []*os.File
+
+func TestGivenRefusesAnIndexPastTheFilesGiven(t *testing.T) {
+	opened, err := unix.Open(t.TempDir(), unix.O_RDONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owned := opened - firstGivenFd
+	for _, tc := range []struct{ given, i int }{{owned, owned}, {0, owned}, {owned - 1, owned}} {
+		f, err := (&Helper{given: tc.given}).Given(tc.i)
+		if err == nil || f != nil {
+			wronglyGiven = append(wronglyGiven, f)
+			t.Errorf("Given(%d) of %d files = %v, %v, want a refusal and no file", tc.i, tc.given, f, err)
+		}
+	}
+	if err := unix.Close(opened); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// inheritedEnv is a variable the parent sets and the child must still see.
+const inheritedEnv = "REEXEC_TEST_INHERITED"
+
+func TestTheCountOfGivenFilesIsAddedToTheEnvironmentTheChildInherits(t *testing.T) {
+	t.Setenv(inheritedEnv, "yes")
+	Start(t, "inherits").Release()
+}
+
+func TestTheHelperKnowsHowManyFilesItWasGiven(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	StartFiles(t, []*os.File{w}, "givenrefuses", "1").Release()
+	Start(t, "givenrefuses", "0").Release()
+	if err = errors.Join(r.Close(), w.Close()); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -458,6 +526,40 @@ func TestMainRunsTheNamedHelperWithTheArgumentsAfterTheMark(t *testing.T) {
 	code := mainWith(fakeM(7), env("args"), helpers, in, &out, &bytes.Buffer{}, argv)
 	if code != 0 || !strings.HasPrefix(out.String(), readyWord+" ") {
 		t.Fatalf("code %d out %q", code, out.String())
+	}
+}
+
+// withGiven is the child's environment for a named helper and a count of given files.
+func withGiven(name, count string) func(string) string {
+	return func(key string) string {
+		switch key {
+		case helperEnv:
+			return name
+		case givenEnv:
+			return count
+		}
+		return ""
+	}
+}
+
+func TestMainRefusesACountOfGivenFilesThatIsNotACount(t *testing.T) {
+	for _, count := range []string{"x", "-1", "1.5"} {
+		var errOut bytes.Buffer
+		code := mainWith(fakeM(7), withGiven("args", count), helpers, nil, &bytes.Buffer{}, &errOut, nil)
+		if code != badGivenCount || !strings.Contains(errOut.String(), count) {
+			t.Errorf("count %q: code %d stderr %q", count, code, errOut.String())
+		}
+	}
+	if code := mainWith(fakeM(7), withGiven("args", "x"), helpers, nil, &bytes.Buffer{}, failWriter{}, nil); code != badGivenCount {
+		t.Fatalf("code %d with an unwritable stderr", code)
+	}
+}
+
+func TestMainHandsTheHelperTheCountOfGivenFiles(t *testing.T) {
+	var got int
+	hs := Helpers{"count": func(h *Helper) int { got = h.given; return 0 }}
+	if code := mainWith(fakeM(7), withGiven("count", "3"), hs, nil, &bytes.Buffer{}, &bytes.Buffer{}, nil); code != 0 || got != 3 {
+		t.Fatalf("code %d, count %d", code, got)
 	}
 }
 
