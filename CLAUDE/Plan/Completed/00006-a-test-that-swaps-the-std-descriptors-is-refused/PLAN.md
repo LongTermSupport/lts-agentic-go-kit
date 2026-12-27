@@ -1,6 +1,6 @@
 # Plan 00006: a test that swaps the std descriptors is refused
 
-**Status**: Complete (`ca3aaa66`)
+**Status**: Complete (`49942228`)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -190,8 +190,17 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   the two forms. The rule records the functions that return a parameter and follows a variable
   given such a call's result, and reads a literal called with a held variable. A plant of each was
   red on exactly its own lines on both architectures, and the revert's tree equals the green
-  rule's. Not seen, and named in the analyzer's Doc: a variable first declared from a call with
-  several results and given the parameter once afterwards, which is read as a copy
+  rule's
+- [x] ✅ **Task 1.12**: a variable declared from a call with several results is not a copy of a
+  parameter it is given later. The declaration was skipped by the count of assignments, so a
+  later assignment of the parameter was the variable's first and the function that closed the
+  variable was read as closing the parameter, though it closed the file the call opened. Its
+  fixture, a function that closes the file it opened and then holds the parameter in the same
+  variable, was red in a forge run on both architectures by exactly the fact and the diagnostic
+  of that function. The count now includes every name of a declaration that gives values, and a
+  name declared without a value is still not an assignment, which the earlier fixture pins. A
+  plant of the old condition was red on exactly the same two lines on both architectures, and the
+  revert's tree equals the green rule's
 
 ## The sweep
 
@@ -214,5 +223,5 @@ an exemption.
 ## Delivery & Milestones
 
 - Tasks 1.1 to 1.3 are on `main` 00ac041a; Tasks 1.4 to 1.8 are on `main` f88665b4; Task 1.9 is
-  on `main` 3af5a271; Task 1.10 is on `main` 99b62964; Task 1.11 is delivered by the merge that
-  carries it to `main`.
+  on `main` 3af5a271; Task 1.10 is on `main` 99b62964; Tasks 1.11 and 1.12 are delivered by the
+  merge that carries them to `main`.
