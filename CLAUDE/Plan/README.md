@@ -19,8 +19,8 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00002: tui frame for every tool](Completed/00002-tui-frame-for-every-tool/PLAN.md) — Complete (`70de472`, `v0.4.0`): the shared title band, step bar and footer of actions (issue 11)
 - [00004: fake clock keeps its own record](Completed/00004-fake-clock-keeps-its-own-record/PLAN.md) — Complete (`5fe90b4`, `v0.19.0`): `clock.Fake.Trace` returns the order of the fake's arms, cancels, fires and moves
 - [00005: cmdmain meets the coverage floor on its own](Completed/00005-cmdmain-meets-the-coverage-floor-on-its-own/PLAN.md) — Complete (`e22e0cf3`): `qakit/cmdmain` tests its closed-stdout checks in-process and each failing step of `ReplaceFile` (issue 63)
-- [00008: per package coverage floor check](Completed/00008-per-package-coverage-floor-check/PLAN.md) — Complete (`e9e00327`): the gate judges each package on its own tests (issue 63), through go-qa-ci's per-package setting
 - [00007: qa driver meets the coverage floor on its own](Completed/00007-qa-driver-meets-the-coverage-floor-on-its-own/PLAN.md) — Complete (`7be3d646`): `qa/driver`'s entry point takes its dependencies so the package's own tests reach it (issue 63)
+- [00008: per package coverage floor check](Completed/00008-per-package-coverage-floor-check/PLAN.md) — Complete (`e9e00327`): the gate judges each package on its own tests (issue 63), through go-qa-ci's per-package setting
 
 ## Statistics
 
