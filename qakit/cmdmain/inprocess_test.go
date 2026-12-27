@@ -44,33 +44,34 @@ func swapFd(t *testing.T, fd int, path string, flags int) {
 // stdoutCases are the ways fd 1 can stand when a command starts, and whether each is a closed
 // stdout: a descriptor that is not open at all, one the runtime would have reopened read-write
 // on /dev/null, and the ones that deliver a verdict (a file, another device, /dev/null write-only).
-func stdoutCases(t *testing.T) []struct {
-	name   string
-	closed bool
-	swap   func(*testing.T)
-} {
+func stdoutCases(t *testing.T) []stdoutCase {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "out")
 	if err := os.WriteFile(file, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return []struct {
-		name   string
-		closed bool
-		swap   func(*testing.T)
-	}{
-		{"not open", true, func(t *testing.T) { swapFd(t, syscall.Stdout, "", 0) }},
-		{"null device read-write", true, func(t *testing.T) { swapFd(t, syscall.Stdout, "/dev/null", syscall.O_RDWR) }},
-		{"null device write-only", false, func(t *testing.T) { swapFd(t, syscall.Stdout, "/dev/null", syscall.O_WRONLY) }},
-		{"another character device", false, func(t *testing.T) { swapFd(t, syscall.Stdout, "/dev/zero", syscall.O_RDWR) }},
-		{"a regular file", false, func(t *testing.T) { swapFd(t, syscall.Stdout, file, syscall.O_WRONLY) }},
+	return []stdoutCase{
+		{"not open", true, "", 0},
+		{"null device read-write", true, "/dev/null", syscall.O_RDWR},
+		{"null device write-only", false, "/dev/null", syscall.O_WRONLY},
+		{"another character device", false, "/dev/zero", syscall.O_RDWR},
+		{"a regular file", false, file, syscall.O_WRONLY},
 	}
+}
+
+// stdoutCase is one way fd 1 stands: the file it is made to refer to (none: it is closed) and how
+// that file is opened.
+type stdoutCase struct {
+	name   string
+	closed bool
+	path   string
+	flags  int
 }
 
 func TestStdoutWasClosedTellsEachWayStdoutCanStand(t *testing.T) {
 	for _, c := range stdoutCases(t) {
 		t.Run(c.name, func(t *testing.T) {
-			c.swap(t)
+			swapFd(t, syscall.Stdout, c.path, c.flags)
 			if got := StdoutWasClosed(); got != c.closed {
 				t.Fatalf("StdoutWasClosed() = %v, want %v", got, c.closed)
 			}
@@ -86,7 +87,7 @@ func TestRefuseClosedStdoutSaysSoOnStderrOnlyWhenClosed(t *testing.T) {
 				t.Fatal(err)
 			}
 			swapFd(t, syscall.Stderr, errFile, syscall.O_WRONLY)
-			c.swap(t)
+			swapFd(t, syscall.Stdout, c.path, c.flags)
 			if got := RefuseClosedStdout(); got != c.closed {
 				t.Fatalf("RefuseClosedStdout() = %v, want %v", got, c.closed)
 			}
