@@ -127,6 +127,12 @@ func atMostFive(err error) bool {
 	return ok && exit.Code <= 5
 }
 
+// minusOneAtMost is atLeastMinusOne written the other way round.
+func minusOneAtMost(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok && -1 <= exit.Code
+}
+
 // fiveAbove is lessThan written the other way round.
 func fiveAbove(err error) bool {
 	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"

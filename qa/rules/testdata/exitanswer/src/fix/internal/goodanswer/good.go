@@ -58,6 +58,12 @@ func aboveMinusOne(err error) bool {
 	return ok && exit.Code > -1
 }
 
+// zeroAtMost is atLeastZero written the other way round.
+func zeroAtMost(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	return ok && 0 <= exit.Code
+}
+
 // zeroBelow is aboveZero written the other way round.
 func zeroBelow(err error) bool {
 	exit, ok := errors.AsType[*execx.ExitError](err)
