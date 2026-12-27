@@ -32,8 +32,12 @@ A test that changes one of the three descriptors changes what the test runner al
 change holds the test cannot print its own failure, and the result depends on how the runner
 connected the descriptors and on the order of the tests.
 
+A Syscall, Syscall6, RawSyscall or RawSyscall6 of syscall or unix whose number is the package's
+own SYS_DUP2, SYS_DUP3 or SYS_CLOSE constant is read as the call it spells.
+
 Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
-by the raw system call spelling of a duplication; a call through a function value; a std file kept
+by a raw system call whose number is not one of those constants (a variable, a computed value: the
+numbers differ between platforms); a call through a function value; a std file kept
 in a struct field or handed to a function that closes it; an address of a std file taken in a file
 that is not a test. A duplication in a file that is not a test is production code and is not
 judged here.
@@ -374,16 +378,78 @@ func (f *descriptorFlow) judge(n ast.Node) {
 	}
 }
 
+// swapRawCalls are the calls that make a system call by its number.
+var swapRawCalls = []string{"Syscall", "Syscall6", "RawSyscall", "RawSyscall6"}
+
+// rawSpelling is the call a raw system call spells, as the name of the call (Dup2, Dup3 or Close)
+// and the expression of the descriptor it closes, or "" when the number is not one of the
+// package's own SYS_ constants for those calls. A number held in a variable is not read: the
+// numbers differ between platforms and the value cannot be known.
+func (f *descriptorFlow) rawSpelling(call *ast.CallExpr) (name string, target ast.Expr) {
+	fn := calledFunc(f.pass, call)
+	if fn == nil || len(call.Args) < 2 || !f.isDescriptorFunc(fn, swapRawCalls) {
+		return "", nil
+	}
+	var id *ast.Ident
+	switch n := ast.Unparen(call.Args[0]).(type) {
+	case *ast.SelectorExpr:
+		id = n.Sel
+	case *ast.Ident:
+		id = n
+	default:
+		return "", nil
+	}
+	c, ok := f.pass.TypesInfo.Uses[id].(*types.Const)
+	if !ok || c.Pkg() == nil || !slices.Contains(swapDescriptorPkgs, c.Pkg().Path()) {
+		return "", nil
+	}
+	switch c.Name() {
+	case "SYS_DUP2":
+		return "Dup2", nil
+	case "SYS_DUP3":
+		return "Dup3", nil
+	case "SYS_CLOSE":
+		return "Close", call.Args[1]
+	}
+	return "", nil
+}
+
+func (f *descriptorFlow) reportDuplication(call *ast.CallExpr, name string) {
+	f.pass.Reportf(call.Pos(), "%s in a test points a descriptor of the whole process at another "+
+		"file, and the runner that prints a failure uses it too: %s", name, swapRemedy)
+}
+
+func (f *descriptorFlow) reportClose(call *ast.CallExpr) {
+	f.pass.Reportf(call.Pos(), "Close in a test of a descriptor the test did not open itself "+
+		"(a parameter, a constant or a package variable is the process's): %s", swapRemedy)
+}
+
+func (f *descriptorFlow) judgeRaw(call *ast.CallExpr) bool {
+	name, target := f.rawSpelling(call)
+	switch {
+	case name == "Dup2" || name == "Dup3":
+		f.reportDuplication(call, name)
+	case name == "Close" && !f.isOpened(f.unconvert(target)):
+		f.reportClose(call)
+	default:
+		return name != ""
+	}
+	return true
+}
+
 func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
+	if f.judgeRaw(call) {
+		return
+	}
 	if fn := calledFunc(f.pass, call); fn != nil {
 		for _, name := range swapDuplications {
 			if f.isDescriptorFunc(fn, []string{name}) {
-				f.pass.Reportf(call.Pos(), "%s in a test points a descriptor of the whole process at another file, and the runner that prints a failure uses it too: %s", name, swapRemedy)
+				f.reportDuplication(call, name)
 				return
 			}
 		}
 		if f.isDescriptorFunc(fn, []string{"Close"}) && len(call.Args) == 1 && !f.isOpened(call.Args[0]) {
-			f.pass.Reportf(call.Pos(), "Close in a test of a descriptor the test did not open itself (a parameter, a constant or a package variable is the process's): %s", swapRemedy)
+			f.reportClose(call)
 			return
 		}
 	}
