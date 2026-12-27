@@ -116,8 +116,8 @@ would be a second place that holds the floor; the setting is the one place, so i
   the landing merge (amd64 4m42, arm 3m45). Until `qa` is a named module (Task 2.5) nothing guards
   `qa/go.sum` against the same drift; the `mod` step is the check that keeps them out from then on.
 
-- [x] ✅ **Task 2.6** (landed on `main` dda16348; the secret field reason test is seen red in Task 2.7):
-  the `qa` module is clean under the steps that name it once Task 2.5 names it.
+- [x] ✅ **Task 2.6** (landed on `main` dda16348; its secret field reason test is seen red in
+  Task 2.7): the `qa` module is clean under the steps that name it once Task 2.5 names it.
   The scratch gate of Task 2.5 stopped at its detector stage on 15 findings, all in `qa/rules`,
   each fixed in the code and none excused (no suppression, no exemption, no per-path exception):
 
