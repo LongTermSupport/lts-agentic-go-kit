@@ -46,6 +46,24 @@ func aboveZero(err error) bool {
 	return ok && exit.Code > 0
 }
 
+// atLeastZero compares the code for being at least zero: a signal's -1 is not.
+func atLeastZero(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	return ok && exit.Code >= 0
+}
+
+// aboveMinusOne compares the code for being above -1: a signal's -1 is not.
+func aboveMinusOne(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	return ok && exit.Code > -1
+}
+
+// zeroBelow is aboveZero written the other way round.
+func zeroBelow(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err)
+	return ok && 0 < exit.Code
+}
+
 // switchedOnCode switches on the code with documented statuses only and no default.
 func switchedOnCode(err error) string {
 	exit, ok := errors.AsType[*execx.ExitError](err)

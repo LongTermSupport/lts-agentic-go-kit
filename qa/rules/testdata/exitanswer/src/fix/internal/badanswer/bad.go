@@ -109,6 +109,30 @@ func lessThan(err error) bool {
 	return ok && exit.Code < 5
 }
 
+// atLeastMinusOne compares the code for being at least -1, which a signal's -1 is.
+func atLeastMinusOne(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok && exit.Code >= -1
+}
+
+// aboveMinusTwo compares the code for being above -2, which a signal's -1 is.
+func aboveMinusTwo(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok && exit.Code > -2
+}
+
+// atMostFive compares the code for being at most a constant: a signal's -1 is below it.
+func atMostFive(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok && exit.Code <= 5
+}
+
+// fiveAbove is lessThan written the other way round.
+func fiveAbove(err error) bool {
+	exit, ok := errors.AsType[*execx.ExitError](err) // want "reads a command's exit status as an answer"
+	return ok && 5 > exit.Code
+}
+
 // textOnly decides on what the command printed.
 func textOnly(err error) bool {
 	if exit, ok := errors.AsType[*execx.ExitError](err); ok { // want "reads a command's exit status as an answer"
