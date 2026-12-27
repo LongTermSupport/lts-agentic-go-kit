@@ -15,6 +15,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00005: cmdmain meets the coverage floor on its own](00005-cmdmain-meets-the-coverage-floor-on-its-own/PLAN.md) — In Progress: `qakit/cmdmain` tests its closed-stdout checks in-process and each failing step of `ReplaceFile` (issue 63)
 - [00006: a test that swaps the std descriptors is refused](00006-a-test-that-swaps-the-std-descriptors-is-refused/PLAN.md) — Not Started: a project analyzer refuses a test that changes the descriptors the test runner also uses
 - [00007: qa driver meets the coverage floor on its own](00007-qa-driver-meets-the-coverage-floor-on-its-own/PLAN.md) — In Progress: `qa/driver`'s entry point takes its dependencies so the package's own tests reach it (issue 63)
+- [00008: per package coverage floor check](00008-per-package-coverage-floor-check/PLAN.md) — Not Started: the gate judges each package on its own tests (issue 63), through go-qa-ci's per-package setting
 
 ## Completed Plans
 
@@ -23,6 +24,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 7
-- **Active**: 5
+- **Total**: 8
+- **Active**: 6
 - **Completed**: 2
