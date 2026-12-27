@@ -36,6 +36,17 @@ var helpers = Helpers{
 		return 0
 	},
 	"early": func(*Helper) int { return 3 },
+	// inherits exits 0 only when the variable the parent set for its own process is also the
+	// child's, beside the count of given files the parent adds.
+	"inherits": func(h *Helper) int {
+		if os.Getenv(inheritedEnv) != "yes" || os.Getenv(givenEnv) != "0" {
+			return 7
+		}
+		if err := h.Ready(); err != nil {
+			return 2
+		}
+		return 0
+	},
 	// givenrefuses exits 0 only when Given refuses the index it is told to try, as an index past
 	// the files it was given is.
 	"givenrefuses": func(h *Helper) int {
@@ -154,6 +165,14 @@ func TestGivenRefusesAnIndexPastTheFilesGiven(t *testing.T) {
 	if err := unix.Close(opened); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// inheritedEnv is a variable the parent sets and the child must still see.
+const inheritedEnv = "REEXEC_TEST_INHERITED"
+
+func TestTheCountOfGivenFilesIsAddedToTheEnvironmentTheChildInherits(t *testing.T) {
+	t.Setenv(inheritedEnv, "yes")
+	Start(t, "inherits").Release()
 }
 
 func TestTheHelperKnowsHowManyFilesItWasGiven(t *testing.T) {
