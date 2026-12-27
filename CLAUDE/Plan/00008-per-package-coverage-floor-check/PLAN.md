@@ -140,8 +140,11 @@ would be a second place that holds the floor; the setting is the one place, so i
     here;
   - `unused`, the `reason` field of the liveness allowance row and of the secret field row: each
     table gets the test that holds every other allowance table to a reason, and the test is shown
-    red once for each table (a row with an empty reason planted, the test failing by name),
-    then reverted;
+    red once for the liveness table (a row with an empty reason planted, the test failing by
+    name), then reverted; the same for the secret field table is shown after the answer on the
+    guard that refused its planting script. The rule's diagnostics do not quote a row's reason: it
+    is the table's record for the person who reads the table, and the test holds it, as for the
+    other allowance tables;
   - `unused`, the constants `newFn` and `newEnvFn` in `table.go`: deleted, no reader;
   - `go-deps`, `qa/go-deps.allowlist` is written for the `qa` module: one row for each module its
     `go.mod` requires, indirect modules included as the root allowlist has them, each with the
