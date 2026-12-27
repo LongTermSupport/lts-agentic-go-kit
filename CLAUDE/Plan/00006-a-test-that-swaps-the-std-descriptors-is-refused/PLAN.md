@@ -62,8 +62,9 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
 
 - [x] ✅ **Task 1.1** (landed on `main` 00ac041a): the fixture, with the first form as its red case
   and the allowed shapes (a `Dup` that makes a copy, a close of a descriptor the function opened,
-  a `Dup3` in a file that is not a test) as its green ones, and the analysistest, shown red before any rule exists: it runs against an
-  analyzer that reports nothing, and fails by the diagnostic the red case wants and does not get
+  a `Dup3` in a file that is not a test) as its green ones, and the analysistest, shown red before
+  any rule exists: it runs against an analyzer that reports nothing, and fails by the diagnostic the
+  red case wants and does not get
 - [x] ✅ **Task 1.2** (landed on `main` 00ac041a): the analyzer, registered with the others, the
   analysistest green
 - [x] ✅ **Task 1.3** (landed on `main` 00ac041a: the gate refuses a finding in the root module's
