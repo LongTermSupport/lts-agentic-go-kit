@@ -648,9 +648,11 @@ func stdFieldStores(pass *analysis.Pass) map[*types.Var]string {
 	return stored
 }
 
+var readFields = false
+
 func (f *descriptorFlow) storeStd(target, value ast.Expr, stored map[*types.Var]string) {
 	name := f.stdName(value)
-	if name == "" {
+	if name == "" || !readFields {
 		return
 	}
 	if field := f.fieldOf(target); field != nil {
