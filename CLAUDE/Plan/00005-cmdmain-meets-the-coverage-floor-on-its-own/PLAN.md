@@ -37,25 +37,25 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
   `refuseClosedStdout(fd int, w io.Writer)` with fd 1 and `os.Stderr`, and the tests hand those two
   descriptors they own (`/dev/null` read-write, `/dev/null` write-only, `/dev/zero`, a regular
   file, a pipe, each closed in a cleanup; and -1 for "not open": a number opened and closed could be
-  taken by another goroutine in between, -1 is always the bad-descriptor error) and a buffer. The
-  refusal line is asserted from the buffer and nothing is said for an open stdout. The two exported
-  functions are also called as they are in the test process (fd 1 is open there, so they read and
-  write nothing), which covers their one-line bodies; the existing child-process tests stay and
-  prove the exported functions on the real, closed fd 1. This adds two unexported functions taking
-  a descriptor and a writer; nothing exported moves, so no release name. Each case is shown red by
-  a planted fault.
-- [x] ✅ **Task 1.1a** (superseded): the first form swapped fd 1 and fd 2 of the test process. On the
-  forge its two closed-stdout cases failed and could not say why, because a test that closes fd 1
-  cannot print its own failure. Not reproduced locally: the first form, in file order, and both
-  forms with the forge's shuffle seed, pass here; the cause is not named. Known of the forge: Go
-  1.26.12, the amd64 and the arm job both red, the test stage uncached and shuffled with other
-  packages' tests running at once. The unexported-fd form above removes the class (a test that
-  changes the descriptors the runner also uses), so a failure cannot depend on it; a green forge run
-  shows the class gone, not the cause found.
+  taken by another goroutine in between, -1 is always the bad-descriptor error) and a buffer.
+  `stdoutWasClosed` answers closed for -1 and for `/dev/null` opened read-write, and not closed for
+  `/dev/null` opened write-only, `/dev/zero`, a regular file and a pipe. `refuseClosedStdout` writes
+  the refusal line to the buffer and reports true only for a closed one; for any other it writes
+  nothing. The two exported functions are also called as they are in the test process, and each
+  answer is held equal to the unexported function's answer for fd 1, so the test does not depend on
+  how the process was started; the existing child-process tests stay and prove the exported
+  functions on a really closed fd 1. This adds two unexported functions taking a descriptor and a
+  writer; nothing exported moves, so no release name. Each case is shown red by a planted fault.
+- [x] ✅ **Task 1.1a** (superseded): the first form changed fd 1 and fd 2 of the test process, and
+  its two closed-stdout cases failed on one runner without being able to say why: a test that
+  closes fd 1 cannot print its own failure. It was not reproduced here and the cause is not named.
+  The fd-parameter form above removes the class (a test that changes the descriptors the runner
+  also uses), so a failure cannot depend on it; a green run shows the class gone, not the cause
+  found.
 - [x] ✅ **Task 1.2**: `ReplaceFile` fails with the error of the step that failed, names it, and
   leaves the old report as it was with no sibling beside it, for each of create, write, chmod,
-  sync, close and rename. Create and rename fail by real faults (a missing directory; a non-empty directory at the path). Write,
-  chmod, sync and close cannot be made to fail by a real fault on a regular file, so the steps are
+  sync, close and rename. Create and rename fail by real faults (a missing directory; a non-empty
+  directory at the path). Write, chmod, sync and close cannot be made to fail by a real fault on a regular file, so the steps are
   taken through a small unexported seam: the temp file as an interface that a test fake fails at a
   chosen step. Decided: the seam, not a loop over the steps, because a covered line is not a proved
   step. The seam is the plain `*os.File` behind an interface with no logic of its own, so the real
@@ -67,12 +67,20 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 ### Phase 2: measure and land
 
 - [ ] ⬜ **Task 2.1**: the lint of the gate runs on the package before a sha goes to readers:
-  `go -C qa tool go-qa --root .. run --no-fix -t golangci -p <absolute package directory>` in a fresh
-  copy (11 seconds), on the coordinator's word each time. This is how every later unit gets the
-  linters first; the forge is the check, never the first lint.
+  `go -C qa tool go-qa --root .. run --no-fix -t golangci -p <absolute package directory>` in a
+  fresh copy. This is how every later unit gets the linters first; the forge is the check, never
+  the first lint.
 - [ ] ⬜ **Task 2.2**: the package's own coverage is at least 90 percent (measured on the first form:
   100.0 percent with `-race`; to be measured again); the branch passes the gate (the forge's, on the
   landing merge).
+
+### Phase 3: the class
+
+- [ ] ⬜ **Task 3.1**: a detector for the class, a test that changes the descriptors the test
+  runner also uses (a `Dup2` or `Dup3` call, a close of descriptor 0 to 2, an assignment to
+  `os.Stdin`, `os.Stdout` or `os.Stderr`, in a test file), is Plan 00006, the next unit after this
+  one. Its red case is the first form of this package's tests (`88323520` and `036d1de1`). Until it
+  lands, nothing but review stops the class coming back.
 
 ## Success Criteria
 
