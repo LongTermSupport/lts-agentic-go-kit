@@ -36,13 +36,20 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
   (and restored) for a closed descriptor, a pipe, a character device that is not the null device,
   `/dev/null` write-only and `/dev/null` read-write; `RefuseClosedStdout` shows its stderr line
   (fd 2 swapped to a file) and says nothing when stdout is open. Each case is shown red by a planted
-  fault.
+  fault. The tests swap descriptors for the whole process, so none runs in parallel and each puts
+  its descriptor back in a cleanup, even on failure; one test is shown red with the restore dropped
+  (a later test then sees the wrong stdout).
 - [ ] ⬜ **Task 1.2**: `ReplaceFile` fails with the error of the step that failed, names it, and
   leaves no sibling file behind, for each of create, write, chmod, sync, close and rename. Create
   and rename fail by real faults (a missing directory; a non-empty directory at the path). Write,
   chmod, sync and close cannot be made to fail by a real fault on a regular file, so the steps are
   taken through a small unexported seam: the temp file as an interface that a test fake fails at a
-  chosen step. Decision needed from the owner of the design: the seam, or a smaller floor gain.
+  chosen step. Decided: the seam, not a loop over the steps, because a covered line is not a proved
+  step. The seam is the plain `*os.File` behind an interface with no logic of its own, so the real
+  path makes the same calls it makes today, and one existing test runs the real path end to end.
+  Each fake-step test asserts three things: the error names the step, it is the step's own error,
+  and no sibling file is left. For each step one fault (that step's return removed) is planted,
+  seen red and reverted.
 
 ### Phase 2: measure and land
 
