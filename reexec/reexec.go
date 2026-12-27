@@ -259,6 +259,7 @@ func start(name string, args []string, files []*os.File, userNamespace bool) (*P
 	}
 	cmd.UserNamespace = userNamespace
 	cmd.Env = append(cmd.Env, givenEnv+"="+strconv.Itoa(len(files)))
+	cmd.CleanEnv = true
 	given, err := dupAll(files)
 	if err != nil {
 		return nil, err
