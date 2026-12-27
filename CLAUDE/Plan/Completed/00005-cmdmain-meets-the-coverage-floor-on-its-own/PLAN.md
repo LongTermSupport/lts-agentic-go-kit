@@ -85,19 +85,21 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 ### Phase 3: the class
 
 - [x] ✅ **Task 3.1** (landed on `main` 00ac041a, Plan 00006 Tasks 1.1 to 1.3; the routes it does
-  not see are Plan 00006 Task 1.4, open there): a detector for the class, a test that changes the descriptors the test
-  runner also uses (a `Dup2` or `Dup3` call, a close of descriptor 0 to 2, an assignment to
-  `os.Stdin`, `os.Stdout` or `os.Stderr`, in a test file), is Plan 00006, the next unit after this
-  one. Its red case is the first form of this package's tests (`88323520` and `036d1de1`). Until it
-  lands, nothing but review stops the class coming back. Fixing this instance before the detector
-  exists departs from the repository's rule of the detector first; that order is the coordinator's
-  direction for this unit only, and it is recorded here.
+  not see are Plan 00006 Task 1.4, open there): a detector for the class, a test that changes the
+  descriptors the test runner also uses (a `Dup2` or `Dup3` call, a close of descriptor 0 to 2, an
+  assignment to `os.Stdin`, `os.Stdout` or `os.Stderr`, in a test file), was Plan 00006, the next
+  unit after this one. Its red case is the first form of this package's tests (`88323520` and
+  `036d1de1`). It landed at 00ac041a; the routes it does not see are the one named gap, Plan 00006
+  Task 1.4. Until it landed, nothing but review stopped the class coming back. Fixing this instance
+  before the detector existed departed from the repository's rule of the detector first; that order
+  was the coordinator's direction for this unit only, and it is recorded here.
 
 ## Success Criteria
 
 - [x] `go test -cover ./qakit/cmdmain` is at least 90 percent: 100.0 on `main` 7be3d646 (Plan 00008
-  Task 1.1), and the per-package check of the gate judges it on the forge (CI run 52085110925 on
-  `main` 5ee2a320 green).
+  Task 1.1), the gate runs per package on the forge (CI run 52085110925 on `main` 5ee2a320 green),
+  and the per-package check named root and `qa` packages by name at floor 93 (Plan 00008, f360
+  runs A and B), which shows the check bites.
 - [x] Each test named in Phase 1 fails when its behaviour is planted wrong. The five `ReplaceFile`
   step faults and the real-create fault were each red by name. The closed-stdout faults were re-run
   on the new tests, one test run each, each red by name: the refusal that cannot be said returns

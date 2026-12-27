@@ -70,19 +70,21 @@ to the driver with every rule) are tested in the package, and the per-package fl
 
 - [x] ✅ **Task 3.1** (done by Plan 00008: the check landed on `main` at 54f9c0a7 (the pin) and
   82a6f9b0 (the setting on), and the `qa` module is judged by it since `main` 5ee2a320): the
-  per-package floor check that issue 63 asks for, which fails when one
-  package is under the floor on its own, is not done by this plan or by Plan 00005. It is the last
-  unit of issue 63, planned on its own, and it waits for the per-package setting of the QA
-  configuration, which is the owner's to turn on, so this plan alone cannot finish it: until then nothing but a reader's check stops another package falling under the
-  floor unseen. Fixing this instance before that check exists departs from the repository's rule
-  of the guard first; that order is the coordinator's direction for this unit only, and it is
-  recorded here.
+  per-package floor check that issue 63 asks for, which fails when one package is under the floor
+  on its own, was not done by this plan or by Plan 00005: it was the last unit of issue 63,
+  planned on its own as Plan 00008, and it waited for the per-package setting of the QA
+  configuration, which was the owner's to turn on. Until it landed, only a reader's check stopped
+  another package falling under the floor unseen. Fixing this instance before that check existed
+  departed from the repository's rule of the guard first; that order was the coordinator's
+  direction for this unit only, and it is recorded here.
 
 ## Success Criteria
 
 - [x] `go test -cover ./qa/driver` is at least 90 percent: 94.1 on its own tests (the whole gate
   with `qa` named and `go test -cover` of the three `qa` packages, Plan 00008 Task 2.5), and the
-  gate judges it per package on the forge (CI run 52085110925 on `main` 5ee2a320 green).
+  gate runs per package on the forge (CI run 52085110925 on `main` 5ee2a320 green), and the
+  per-package check named root and `qa` packages by name at floor 93 (Plan 00008, f360 runs A and
+  B), which shows the check bites.
 - [x] Each test named in Phase 1 fails when its behaviour is planted wrong, each red by name: a
   refused layout going on to the driver, the driver not called on a good layout, the driver given
   fewer rules, the refusal line on the wrong writer, a good layout returning 1, and a refusal that
