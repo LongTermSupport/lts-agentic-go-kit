@@ -44,9 +44,14 @@ the call it spells.
 Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
 by a raw system call whose number is held in a variable (the numbers differ between platforms and
 a variable's value cannot be known); a call through a function value that is a parameter, comes
-from another function or is assigned more than once; a std file handed to a function that closes
-it; an address of a std file taken in a file that is not a test. A duplication in a file that is
-not a test is production code and is not judged here.
+from another function or is assigned more than once; a std file handed to a function value; an
+address of a std file taken in a file that is not a test. A duplication in a file that is not a
+test is production code and is not judged here.
+
+A std file, or a variable that holds one, handed to a function of a file that is not a test that
+closes that parameter, directly or through another function, in this package or another, is
+reported at the call. Not seen: a function that copies its parameter into a variable and closes
+the copy, and a helper in a test file that closes its parameter.
 
 A std file stored in a struct field, by a composite literal or an assignment anywhere in the
 package, is ordinary and is not reported; a Close called on that field is, since it closes the
@@ -57,6 +62,7 @@ at a close of either, a known false positive.
 How to fix: give the code under test the descriptor as a parameter, so the test hands it a file of
 its own and no descriptor of the process is touched.`,
 	Run:        perPass(runDescriptorSwap),
+	FactTypes:  []analysis.Fact{new(closesParamFact)},
 	ResultType: noResultType,
 }
 
@@ -81,6 +87,7 @@ var swapPipeFillers = []string{"Pipe", "Pipe2"}
 var swapDescriptorPkgs = []string{syscallPkg, unixPkg}
 
 func runDescriptorSwap(pass *analysis.Pass) {
+	exportCloseFacts(pass)
 	facts := packageFacts{packageFuncValues(pass), stdFieldStores(pass)}
 	for _, f := range pass.Files {
 		if !isTestFile(pass, f) {
@@ -492,6 +499,9 @@ func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
 		}
 		if f.isDescriptorFunc(fn, []string{"Close"}) && len(call.Args) == 1 && !f.isOpened(call.Args[0]) {
 			f.reportClose(call)
+			return
+		}
+		if f.judgeCallee(call, fn) {
 			return
 		}
 	}
