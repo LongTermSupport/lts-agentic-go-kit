@@ -105,11 +105,23 @@ func (f *descriptorFlow) closesParam(body *ast.BlockStmt, param *types.Var) bool
 // copiesOf is the parameter and every variable of the body that is assigned once, from the
 // parameter or from another such copy: closing the copy closes the parameter.
 func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*types.Var]bool {
+	var inits []copyInit
 	assigned := map[*types.Var]int{}
 	ast.Inspect(body, func(n ast.Node) bool {
-		if as, ok := n.(*ast.AssignStmt); ok {
-			for _, l := range as.Lhs {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			for i, l := range n.Lhs {
 				assigned[f.varOf(l)]++
+				if len(n.Lhs) == len(n.Rhs) {
+					inits = append(inits, copyInit{f.varOf(l), f.varOf(n.Rhs[i])})
+				}
+			}
+		case *ast.ValueSpec:
+			for i, name := range n.Names {
+				assigned[f.varOf(name)]++
+				if len(n.Names) == len(n.Values) {
+					inits = append(inits, copyInit{f.varOf(name), f.varOf(n.Values[i])})
+				}
 			}
 		}
 		return true
@@ -117,23 +129,18 @@ func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*ty
 	held := map[*types.Var]bool{param: true}
 	for changed := true; changed; {
 		changed = false
-		ast.Inspect(body, func(n ast.Node) bool {
-			as, ok := n.(*ast.AssignStmt)
-			if !ok || len(as.Lhs) != len(as.Rhs) {
-				return true
+		for _, in := range inits {
+			if in.to != nil && assigned[in.to] == 1 && !held[in.to] && held[in.from] {
+				held[in.to] = true
+				changed = true
 			}
-			for i, l := range as.Lhs {
-				v := f.varOf(l)
-				if v != nil && assigned[v] == 1 && !held[v] && held[f.varOf(as.Rhs[i])] {
-					held[v] = true
-					changed = true
-				}
-			}
-			return true
-		})
+		}
 	}
 	return held
 }
+
+// copyInit is one variable given the value of another by an assignment or a declaration.
+type copyInit struct{ to, from *types.Var }
 
 // judgeCallee reports a call that hands a std file to a function that closes that parameter.
 func (f *descriptorFlow) judgeCallee(call *ast.CallExpr, fn *types.Func) bool {

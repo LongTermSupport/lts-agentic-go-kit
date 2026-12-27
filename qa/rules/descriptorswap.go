@@ -48,10 +48,11 @@ from another function or is assigned more than once; a std file handed to a func
 address of a std file taken in a file that is not a test. A duplication in a file that is not a
 test is production code and is not judged here.
 
-A std file, or a variable that holds one, handed to a function of a file that is not a test that
-closes that parameter, directly or through another function, in this package or another, is
-reported at the call. The function may be a helper of a test file, and a copy of the parameter in
-a variable assigned once is the parameter.
+A std file, or a variable that holds one, handed to a function that closes that parameter,
+directly or through another function, in this package or another, is reported at the call. The
+function may be a helper of a test file, and a copy of the parameter in a variable assigned once,
+by an assignment or a declaration, is the parameter. Not seen: a copy made by the result of a call
+or inside a closure.
 
 A std file stored in a struct field, by a composite literal or an assignment anywhere in the
 package, is ordinary and is not reported; a Close called on that field is, since it closes the
