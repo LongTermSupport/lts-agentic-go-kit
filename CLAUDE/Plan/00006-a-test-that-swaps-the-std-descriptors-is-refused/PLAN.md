@@ -45,8 +45,8 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   function did not open is reported, and so is a `Close` of a variable that is assigned
   `os.Stdout`, `os.Stdin` or `os.Stderr` anywhere in the function.
 - What it sees is exactly the shapes above, including a variable descriptor in a close or a
-  duplication; a descriptor changed by a route not named (Task 1.4) is not seen, and the fixture
-  and the sweep claim no more than that.
+  duplication; a descriptor changed by a route not named (Tasks 1.4 to 1.8) is not seen, and the
+  fixture and the sweep claim no more than that.
 - The repository is swept once with it on the final tests of Plan 00005 and found clean: there is
   no assignment to `os.Stdout` or the other two, and no `Dup2`, `Dup3` or std close, left in any
   test file; the files swept are named.
@@ -74,17 +74,37 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   of the proof of any new analyzer, beside its own test and scoped lint: the proof of a new
   analyzer is the whole gate, `go -C qa tool go-qa --root .. run --no-fix`, every step it lists
   passed, run once `qa` is named under `modules`
-- [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a
-  function in a file that is not a test, in this package or another; a `fcntl`; the raw system call
-  spelling of a duplication: `syscall.Syscall` or `RawSyscall` and the `unix` equivalents with the
-  duplication number; a call through a function value, as `closeFd := syscall.Close`; a std file
-  kept in a struct field or handed to a function that closes it; an address of a std file taken in
-  a file that is not a test; an `os.NewFile` file kept in a struct field and closed there) are a
-  named gap, and the task decides each: a second rule that closes it, or a statement that it stays
-  open, which is the owner's decision and not the agent's. The known example is the `reexec`
-  package: the close of the file a helper process is given sits in `Helper.Given`, a file that is
-  not a test, where this rule does not look; `Given` refuses a negative index and does not know
-  how many files it was given, so an index past them is also named here
+- [ ] ⬜ **Task 1.4**: the file a helper process is given. `Helper.Given` in `reexec` returns a
+  file made from descriptor 3 plus an index, and the helper closes it. It refuses a negative index
+  and does not know how many files it was given, so an index past them names a descriptor that
+  belongs to something else in the helper, and closing it is the hazard this plan exists for. The
+  rule cannot see it: the call is in a file that is not a test and the count is known only when
+  the helper runs. No detector can express it, so it is fixed conventionally and the class is
+  said so: the parent tells the helper how many files it gave, `Given` refuses an index outside
+  them, and the test that calls it with an index past them is red first, by the refusal it wants
+  and does not get. A caller that passes a constant index is not judged, since the count is not
+  known to the rule
+- [ ] ⬜ **Task 1.5**: the raw system call spelling. A `Syscall`, `Syscall6` or `RawSyscall` of
+  `syscall` or `unix` whose number is the duplication or the close number is read as the call it
+  spells, by the same rule: a duplication is reported whatever its arguments, and a close whose
+  descriptor is not one the function opened is reported. A fixture red case and a green case (a
+  raw close of a descriptor the function opened) come first
+- [ ] ⬜ **Task 1.6**: the call through a function value. A local variable assigned only
+  `syscall.Close`, `unix.Close`, `syscall.Dup2`, `syscall.Dup3` or the `unix` equivalents, and
+  then called, is read as the function it holds. A function value that arrives as a parameter or
+  from another function is not followed, and the task says so as the part left open
+- [ ] ⬜ **Task 1.7**: a std file kept in a struct field or handed on. A composite literal or an
+  assignment that stores `os.Stdin`, `os.Stdout`, `os.Stderr` or the address of one in a field,
+  in a test file, is reported, since the file can then be closed or replaced through the field.
+  What the rule cannot follow is a std file handed to a function in another file that closes it,
+  and the task decides that part: a rule on the callee that records, for each function of the
+  module, that it closes its parameter, or a statement that it stays open
+- [ ] ⬜ **Task 1.8**: the routes decided without a rule: `fcntl` and an address of a std file
+  taken in a file that is not a test. Each is read against the system's behaviour and the code:
+  `fcntl` does not move a descriptor onto 0, 1 or 2 except after a close, which the rule already
+  reports, and a file that is not a test is production code that this plan does not judge. What
+  is found is written here, and a route that cannot be closed soundly goes to the owner as a
+  statement that it stays open, with the reason; no allowance and no exemption stands in for it
 
 ## The sweep
 
@@ -106,4 +126,4 @@ an exemption.
 
 ## Delivery & Milestones
 
-- Tasks 1.1 to 1.3 are on `main` 00ac041a; Task 1.4 is open.
+- Tasks 1.1 to 1.3 are on `main` 00ac041a; Tasks 1.4 to 1.8 are open.
