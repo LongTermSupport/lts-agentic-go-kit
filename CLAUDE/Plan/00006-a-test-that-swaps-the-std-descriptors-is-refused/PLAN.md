@@ -14,6 +14,10 @@ runner connected the descriptors and on the order of the tests. Plan 00005 remov
 in this repository by giving the code under test a descriptor parameter. This plan makes a later
 test of the same shape refused by the gate.
 
+The root problem is a test taking over a resource of the whole process, which it did not create and
+cannot give back atomically. What stops it coming back is the blocking rule, with the design that
+makes it unnecessary: the code under test is given the descriptor, never the process's own.
+
 ## Goals
 
 - A project analyzer under `qa/rules`, run by the gate over the repository, reports in a test file:
@@ -53,9 +57,13 @@ test of the same shape refused by the gate.
 
 - [ ] ⬜ **Task 1.1**: the fixture, with the first form as its red case and the allowed shapes
   (a `Dup` that makes a copy, a close of another descriptor, a `Dup3` in a file that is not a test)
-  as its green ones, and the failing analysistest
-- [ ] ⬜ **Task 1.2**: the analyzer, registered with the others
+  as its green ones, and the analysistest, shown red before any rule exists: it runs against an
+  analyzer that reports nothing, and fails by the diagnostic the red case wants and does not get
+- [ ] ⬜ **Task 1.2**: the analyzer, registered with the others, the analysistest green
 - [ ] ⬜ **Task 1.3**: the sweep of the repository, and the rule blocking in the gate
+- [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a helper
+  in another package, a `fcntl`) are a named gap, and the task decides each: a second rule that
+  closes it, or a statement that it stays open, which is the owner's decision and not the agent's
 
 ## Success Criteria
 
