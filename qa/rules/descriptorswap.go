@@ -44,9 +44,13 @@ the call it spells.
 Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
 by a raw system call whose number is held in a variable (the numbers differ between platforms and
 a variable's value cannot be known); a call through a function value that is a parameter, comes
-from another function or is assigned more than once; a std file handed to a function that closes
-it; an address of a std file taken in a file that is not a test. A duplication in a file that is
-not a test is production code and is not judged here.
+from another function or is assigned more than once; a std file handed to a function value; an
+address of a std file taken in a file that is not a test. A duplication in a file that is not a
+test is production code and is not judged here.
+
+A std file, or a variable that holds one, handed to a function of a file that is not a test that
+closes that parameter, directly or through another function, in this package or another, is
+reported at the call.
 
 A std file stored in a struct field, by a composite literal or an assignment anywhere in the
 package, is ordinary and is not reported; a Close called on that field is, since it closes the
