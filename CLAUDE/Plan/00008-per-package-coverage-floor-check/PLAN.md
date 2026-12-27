@@ -78,7 +78,7 @@ would be a second place that holds the floor; the setting is the one place, so i
   (the v0.14.0 lines stay), the sums the ones the public checksum database holds. The gate passes
   with the setting still off: shown by the forge's run on the landing merge (its own unit and
   readers).
-- [ ] ⬜ **Task 2.2**: once Task 1.1 lists no package under the floor and Task 2.1 has landed,
+- [x] ✅ **Task 2.2**: once Task 1.1 lists no package under the floor and Task 2.1 has landed,
   `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a
   package whose own tests are cut down (a planted fault in a fresh copy, seen failing with that
   package named), then reverted. The first run with the pin and the setting on records the tool's
@@ -94,11 +94,25 @@ would be a second place that holds the floor; the setting is the one place, so i
   only the new check caught them; each fault was planted in a copy and the copies were removed.
   The tool prints a package's figure only when it is under the floor. The cold run with the
   setting on took 8m43 on the dev machine under load (the slowest package alone, `qa/rules`, 194.7
-  s on its own tests), against forge go-qa jobs of about 4 and 2.5 minutes with it off: the first
-  forge run with it on is where the added time and the job's time limit (held in the shared
-  workflow of the tool) are read. To see the tool's own figures for the lowest packages the floor
-  is raised in a scratch copy only (a measurement trick, never a setting and never committed).
-- [ ] ⬜ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge.
+  s on its own tests). On the forge the go-qa jobs with the setting on took 3m51 on amd64 and 3m54
+  on arm, against 4m04 and 2m29 with it off; the coverage stage alone took 34.4 s on amd64 with
+  it on and 0 s with it off (read as the stage reusing the test step's run), so the setting costs about half a
+  minute there and no job came near a limit. To see the tool's own figures for the lowest packages
+  the floor was raised to 93 in a scratch copy of `main` 54f9c0a7 only (a measurement trick, never
+  a setting and never committed): the tool named `fsx` 90.2, `reexec` 91.8, `testconn` 92.3 and
+  `ttyecho` 92.7 on their own tests, the whole suite at 95.8, the same figures as the hand list of
+  Task 1.1, so none differs. Landed on `main` 82a6f9b0.
+- [x] ✅ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge: the
+  go-qa jobs of both architectures were green on the landing merge 82a6f9b0.
+- [ ] ⬜ **Task 2.5**: the gate measures the `qa` module's packages and does not judge them: the
+  tool treats a nested module as the tests of a project's analyzers and reports its coverage as a
+  note ("outside the threshold"). The kit's `qa` module holds the rule library and the driver it
+  ships, so that assumption does not hold here. The `qa` packages stand at `qa/rules` 92.6,
+  `qa/driver` 94.1 and `qa/internal/fzfbind` 100.0 on their own tests (Task 1.1 lists all three),
+  none under the floor. A setting that judges a nested module is planned in the tool (the release
+  is named here once it is cut); the kit then moves its pin to it as its own unit and turns the
+  setting on, once the `qa` packages are measured again and none is under the floor. Until then
+  the floor of that module is kept by review.
 - [ ] ⬜ **Task 2.4**: the old `go.sum` lines of `qa` that `go mod tidy -diff` names (earlier
   go-qa-ci versions that no longer count) are looked at: either removed with a check that keeps
   them out, or the gate's module-files step is shown not to need it. Found on `main` before this
@@ -107,8 +121,9 @@ would be a second place that holds the floor; the setting is the one place, so i
 ## Success Criteria
 
 - [x] No package of the module is under the floor on its own tests, shown by Task 1.1.
-- [ ] The gate fails, naming the package, when one is; shown by the planted fault of Task 2.2.
+- [x] The gate fails, naming the package, when one is; shown by the planted fault of Task 2.2.
 
 ## Delivery & Milestones
 
-- Not yet delivered.
+- The pin (go-qa-ci v0.15.0) landed on `main` at 54f9c0a7 and the setting `per_package = true`
+  at 82a6f9b0. Tasks 2.4 and 2.5 are open.
