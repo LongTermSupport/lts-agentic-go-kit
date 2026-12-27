@@ -34,14 +34,19 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   itself, `syscall.Dup` (a copy, not onto a descriptor), a `Dup3` in a file that is not a test, and
   the in-process tests of Plan 00005, so the two plans cannot disagree.
 - "A descriptor the function itself opened" is decided by data flow inside one function and its
-  closures: the argument is a variable assigned from a result of `syscall.Open`, `syscall.Dup`,
-  `syscall.Socket` or the `unix` equivalents, or an element of an array or slice that the same
-  function fills with `syscall.Pipe`, whether read by index or by a range variable. The helpers of
-  Plan 00005's tests (a descriptor closed in a cleanup after `syscall.Open`, the two ends of a pipe
-  closed in a range loop) are that shape and stay green.
+  closures: the argument is a local variable only ever assigned from the descriptor result of
+  `Open`, `Openat`, `Creat`, `Dup`, `Socket`, `Accept` or `Accept4` of `syscall` or `unix`, or an
+  element of an array or slice that the same function fills with `Pipe` or `Pipe2`, whether read by
+  index or by a range variable; an increment, a compound assignment, an assigned element or an
+  address taken ends it. The helpers of Plan 00005's tests (a descriptor closed in a cleanup after
+  `syscall.Open`, the two ends of a pipe closed in a range loop) are that shape and stay green.
+  A `Dup2` or `Dup3` is reported whatever its arguments, on purpose: the call alone does not say
+  which descriptors the test owns. A `Close` of a file `os.NewFile` made from a descriptor the
+  function did not open is reported, and so is a `Close` of a variable that is assigned
+  `os.Stdout`, `os.Stdin` or `os.Stderr` anywhere in the function.
 - What it sees is exactly the shapes above, including a variable descriptor in a close or a
-  duplication; a descriptor changed by a route not named (a call into a helper in another package,
-  a `fcntl`) is not seen, and the fixture and the sweep claim no more than that.
+  duplication; a descriptor changed by a route not named (Task 1.4) is not seen, and the fixture
+  and the sweep claim no more than that.
 - The repository is swept once with it on the final tests of Plan 00005 and found clean: there is
   no assignment to `os.Stdout` or the other two, and no `Dup2`, `Dup3` or std close, left in any
   test file; the files swept are named.
@@ -61,12 +66,23 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   as its green ones, and the analysistest, shown red before any rule exists: it runs against an
   analyzer that reports nothing, and fails by the diagnostic the red case wants and does not get
 - [ ] ⬜ **Task 1.2**: the analyzer, registered with the others, the analysistest green
-- [ ] ⬜ **Task 1.3**: the sweep of the repository, and the rule blocking in the gate
-- [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a helper
-  in another package, a `fcntl`, the raw system call spelling of a duplication: `syscall.Syscall`
-  or `RawSyscall` and the `unix` equivalents with the duplication number) are a named gap, and the
-  task decides each: a second rule that closes it, or a statement that it stays open, which is the
-  owner's decision and not the agent's
+- [ ] ⬜ **Task 1.3**: the sweep of the repository, and the rule blocking in the gate; the full
+  analyzer run over the whole repository and the tests of the whole `qa` module (which count the
+  registered rules), the steps the forge makes, are part of the proof of any new analyzer, beside
+  its own test and scoped lint: the proof of a new analyzer is the whole gate,
+  `go -C qa tool go-qa --root .. run --no-fix`, every step it lists passed, run once `qa` is named
+  under `modules`
+- [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a
+  function in a file that is not a test, in this package or another; a `fcntl`; the raw system call
+  spelling of a duplication: `syscall.Syscall` or `RawSyscall` and the `unix` equivalents with the
+  duplication number; a call through a function value, as `closeFd := syscall.Close`; a std file
+  kept in a struct field or handed to a function that closes it; an address of a std file taken in
+  a file that is not a test; an `os.NewFile` file kept in a struct field and closed there) are a
+  named gap, and the task decides each: a second rule that closes it, or a statement that it stays
+  open, which is the owner's decision and not the agent's. The known example is the `reexec`
+  package: the close of the file a helper process is given sits in `Helper.Given`, a file that is
+  not a test, where this rule does not look; `Given` refuses a negative index and does not know
+  how many files it was given, so an index past them is also named here
 
 ## Success Criteria
 

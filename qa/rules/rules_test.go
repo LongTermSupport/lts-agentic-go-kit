@@ -148,12 +148,13 @@ func TestRawConnProbe(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), RawConnProbe, "fix/internal/badraw")
 }
 
+// TestAllIsValid holds the count only; the driver's test names every rule.
 func TestAllIsValid(t *testing.T) {
 	if err := analysis.Validate(All(Layout{})); err != nil {
 		t.Fatal(err)
 	}
-	if got := len(All(Layout{})); got != 42 {
-		t.Fatalf("want 42 rules, got %d", got)
+	if got := len(All(Layout{})); got != 43 {
+		t.Fatalf("want 43 rules, got %d", got)
 	}
 }
 

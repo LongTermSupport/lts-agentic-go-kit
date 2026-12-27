@@ -53,7 +53,10 @@ var helpers = Helpers{
 		return 0
 	},
 	"files": func(h *Helper) int {
-		f := os.NewFile(3, "given")
+		f, err := h.Given(0)
+		if err != nil {
+			return 2
+		}
 		if _, err := f.WriteString("from the helper\n"); err != nil {
 			return 5
 		}
@@ -90,6 +93,31 @@ var helpers = Helpers{
 // The leak check holds that every Start's run of its helper has ended once its test has, on
 // each path a test takes: ready, ended early, a first line that is not ready, released, killed.
 func TestMain(m *testing.M) { os.Exit(Main(leakcheck.Tests(m), helpers)) }
+
+func TestGivenIsTheDescriptorAfterTheStdOnesPlusItsIndex(t *testing.T) {
+	opened, err := unix.Open(t.TempDir(), unix.O_RDONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := (&Helper{}).Given(opened - firstGivenFd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if int(got.Fd()) != opened {
+		t.Errorf("Given(%d) is descriptor %d, want %d", opened-firstGivenFd, got.Fd(), opened)
+	}
+	if err := got.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestGivenRefusesAnIndexThatNamesAStdDescriptor(t *testing.T) {
+	for _, i := range []int{-1, -2, -3} {
+		if f, err := (&Helper{}).Given(i); err == nil || f != nil {
+			t.Errorf("Given(%d) = %v, %v, want a refusal and no file", i, f, err)
+		}
+	}
+}
 
 func TestStartRunsTheHelperAsASecondProcess(t *testing.T) {
 	p := Start(t, "hold")

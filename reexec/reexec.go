@@ -84,6 +84,19 @@ func (h *Helper) Ready() error {
 	return nil
 }
 
+// firstGivenFd is the descriptor of the first file StartFiles gave: after stdin, stdout and stderr.
+const firstGivenFd = 3
+
+// Given is the i'th file StartFiles gave the helper, counted from zero. The file is the child's
+// own, so the helper closes it when it is done with it. A negative index is refused, since it
+// would name stdin, stdout or stderr; an index past the files given is the caller's to avoid.
+func (h *Helper) Given(i int) (*os.File, error) {
+	if i < 0 {
+		return nil, fmt.Errorf("reexec: no given file %d", i)
+	}
+	return os.NewFile(uintptr(firstGivenFd+i), "given"), nil
+}
+
 // Runner is what Main needs of testing.M (a leak check may wrap it).
 type Runner interface{ Run() int }
 
