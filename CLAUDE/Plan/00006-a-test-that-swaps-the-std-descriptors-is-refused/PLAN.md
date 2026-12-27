@@ -1,6 +1,6 @@
 # Plan 00006: a test that swaps the std descriptors is refused
 
-**Status**: Complete (`87dd5cdc`)
+**Status**: In Progress
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -172,7 +172,17 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   files and follows a variable assigned once from the parameter; a plant of each was red on
   exactly its own lines on both architectures (the copy form: the callee diagnostic and its fact;
   the test-file form: the diagnostic and three facts); the revert's tree equals the green rule's;
-  the two helpers of the earlier fixtures that close their parameter carry the fact they export
+  the two helpers of the earlier fixtures that close their parameter carry the fact they export.
+  The declaration form, a variable declared with the parameter as its initial value, was closed
+  in the same task: its fixture was red in a forge run on both architectures, the rule reads it,
+  and a plant that leaves it out was red on exactly its two lines with the fixture of a copy made
+  by one assignment of two values, read already and pinned green, untouched
+- [ ] ⬜ **Task 1.11**: the callee rule reads a copy made by the result of a call or inside a
+  closure. A function that closes a variable which a call returned the parameter into, or a
+  closure that closes the parameter it captures, is not recorded as closing it. The first step is
+  a fixture of each, called from a test with a std file, red by its own message in a forge run
+  read by its id; the rule then follows them; then a plant that leaves each out is seen red
+  again. Until then the analyzer's Doc names both as not seen
 
 ## The sweep
 
@@ -195,4 +205,4 @@ an exemption.
 ## Delivery & Milestones
 
 - Tasks 1.1 to 1.3 are on `main` 00ac041a; Tasks 1.4 to 1.8 are on `main` f88665b4; Task 1.9 is
-  on `main` 3af5a271; Task 1.10 is delivered by the merge that carries it to `main`.
+  on `main` 3af5a271; Task 1.10 is delivered by the merge that carries it to `main`; Task 1.11 is open.
