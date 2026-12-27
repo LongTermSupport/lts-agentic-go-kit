@@ -66,14 +66,18 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 ### Phase 2: the pin and the check
 
-- [ ] ⬜ **Task 2.1**: the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
+- [ ] ⬜ **Task 2.1** (landed with this box open; ticked in the record once the forge's gate on
+  both architectures is green on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
   changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
   is named. Read between the two tags (a file comparison of the module at v0.14.0 and v0.15.0, and
   the changelog): the coverage code changes in three ways: the setting; the test-output reader that
   now also keeps each package's reported coverage; and the stage that gathers a module's coverage
   problems in one place. With the setting off that last change is output-only: the whole-suite
   judgement keeps its text and its pass or fail, and the nested module is still only noted. No
-  other verdict changes. The gate passes with the setting still off (its own unit and readers).
+  other verdict changes. The change is one line of `qa/go.mod` and two added lines of `qa/go.sum`
+  (the v0.14.0 lines stay), the sums the ones the public checksum database holds. The gate passes
+  with the setting still off: shown by the forge's run on the landing merge (its own unit and
+  readers).
 - [ ] ⬜ **Task 2.2**: once Task 1.1 lists no package under the floor and Task 2.1 has landed,
   `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a
   package whose own tests are cut down (a planted fault in a fresh copy, seen failing with that
@@ -83,10 +87,14 @@ would be a second place that holds the floor; the setting is the one place, so i
   any differs from the list of Task 1.1, which is a hand run: the tool's count
   settles the closeness, and a package under the floor by it is fixed first.
 - [ ] ⬜ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge.
+- [ ] ⬜ **Task 2.4**: the old `go.sum` lines of `qa` that `go mod tidy -diff` names (earlier
+  go-qa-ci versions that no longer count) are looked at: either removed with a check that keeps
+  them out, or the gate's module-files step is shown not to need it. Found on `main` before this
+  plan; its own unit if it is a change.
 
 ## Success Criteria
 
-- [ ] No package of the module is under the floor on its own tests, shown by Task 1.1.
+- [x] No package of the module is under the floor on its own tests, shown by Task 1.1.
 - [ ] The gate fails, naming the package, when one is; shown by the planted fault of Task 2.2.
 
 ## Delivery & Milestones
