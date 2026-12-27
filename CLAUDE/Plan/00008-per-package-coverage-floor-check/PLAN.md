@@ -43,8 +43,11 @@ such setting. So the check needs two things:
 - the pin moved to v0.15.0, which is its own unit with its own readers (a change of the pinned
   tool, its `go.sum` lines, and the gate run on it); and
 - `per_package = true` in the `[coverage]` table of `qa/go-qa.toml`, at the floor already there (90).
-  The setting is the owner's to turn on, and any further change to it needs go-qa-ci's reader's
-  agreement on the exact setting.
+  Turning it on tightens the gate and loosens nothing, so it needs no exemption and the readers'
+  agreement on the exact setting; it is turned on only once no package is under the floor, so it
+  carries no exemption list. The kit's CI does
+  not shard its test run (`.github/workflows` holds no shard), so the check is judged there; over
+  merged shard profiles go-qa-ci would not judge it and say so in a note.
 
 A kit command under `qa/` that measures each package itself would run the tests a second time and
 would be a second place that holds the floor; the setting is the one place, so it is the plan.
@@ -55,14 +58,17 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 - [ ] ⬜ **Task 1.1**: every package of both modules is measured on its own tests (`go test -cover`
   of each package, no `-coverpkg`, one process, packages one at a time) on `main`, and the plan
-  lists the packages under the floor, so the first run of the check is not a surprise. A package
-  under it is fixed first, one package per branch, plan first, test first.
+  names the list of packages under the floor (expected: none after Plans 00005 and 00007), so the
+  first run of the check is not a surprise. A package found under it is fixed first, on its own
+  branch, plan first, test first.
 
 ### Phase 2: the pin and the check
 
-- [ ] ⬜ **Task 2.1**: the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`, the gate
-  passes unchanged with the setting still off (its own unit and readers).
-- [ ] ⬜ **Task 2.2**: `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a
+- [ ] ⬜ **Task 2.1**: the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
+  changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
+  is named; the gate passes with the setting still off (its own unit and readers).
+- [ ] ⬜ **Task 2.2**: once Task 1.1 lists no package under the floor and Task 2.1 has landed,
+  `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a
   package whose own tests are cut down (a planted fault in a fresh copy, seen failing with that
   package named), then reverted.
 - [ ] ⬜ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge.
@@ -70,7 +76,7 @@ would be a second place that holds the floor; the setting is the one place, so i
 ## Success Criteria
 
 - [ ] No package of the module is under the floor on its own tests, shown by Task 1.1.
-- [ ] The gate fails, naming the package, when one is; shown by the planted fault of Task 2.1.
+- [ ] The gate fails, naming the package, when one is; shown by the planted fault of Task 2.2.
 
 ## Delivery & Milestones
 
