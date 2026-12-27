@@ -68,11 +68,16 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 - [ ] ⬜ **Task 2.1**: the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
   changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
-  is named; the gate passes with the setting still off (its own unit and readers).
+  is named (read at the v0.15.0 tag: the release adds the setting and nothing else, off by default,
+  so no other verdict changes); the gate passes with the setting still off (its own unit and
+  readers).
 - [ ] ⬜ **Task 2.2**: once Task 1.1 lists no package under the floor and Task 2.1 has landed,
   `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a
   package whose own tests are cut down (a planted fault in a fresh copy, seen failing with that
-  package named), then reverted.
+  package named), then reverted. The first run with the pin and the setting on records the tool's
+  own figures for the lowest packages (`fsx`, `reexec`, `testconn`, `qa/rules`) from a fresh copy
+  and says whether any differs from the list of Task 1.1, which is a hand run: the tool's count
+  settles the closeness, and a package under the floor by it is fixed first.
 - [ ] ⬜ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge.
 
 ## Success Criteria
