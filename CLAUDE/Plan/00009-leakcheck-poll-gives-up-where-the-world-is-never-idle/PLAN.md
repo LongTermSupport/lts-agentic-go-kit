@@ -82,7 +82,11 @@ find. No hang counts as fixed because it became a named failure.
   own, and a consumer with a longer honest wait passes its bound through `PollWithin`. The
   duration of a test bounds the waits inside it from above, which is the safe direction, so the
   longest test duration among a consumer's tests that use `Poll` is a floor for the default and
-  is written as a floor, not a measurement
+  is written as a floor, not a measurement. Read so far from a consumer's passing test logs: the
+  longest test that calls `Poll` directly took 3.55 s, while the longest of any of its tests took
+  92.33 s and it is not known whether that one waits in a `Poll` through a helper; so two minutes
+  is close above a figure that may be a floor, and the default stays unfixed. These figures are
+  from the logs held, passing runs only; a loaded host is unmeasured
 - [ ] ⬜ **Task 2.3**: the whole gate on the head
 
 ### Phase 3: release
