@@ -156,8 +156,8 @@ would be a second place that holds the floor; the setting is the one place, so i
   fixture cases, and each of the five rows of the comparison tables (the `>=`, `>` and `==` floors,
   the `>` and `<=` mirrors) dropped in turn, each turning a rule case red by name and green again
   restored; the gate on the forge was green on both architectures on the landing merge. The
-  secret field reason test is the one proof not yet seen: its planting script was refused by a
-  guard, so that test is unproven until the guard's answer arrives and the plant is shown then.
+  secret field reason test is the one proof not yet seen: it is unproven until a tooling answer
+  arrives and its plant is shown red then.
   The second scratch gate of Task 2.5 shows `mod`, `build`, `test`, `coverage` and the per-package
   check reaching `qa`.
 
