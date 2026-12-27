@@ -496,6 +496,9 @@ func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
 			f.reportClose(call)
 			return
 		}
+		if f.judgeCallee(call, fn) {
+			return
+		}
 	}
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok || sel.Sel.Name != "Close" {
