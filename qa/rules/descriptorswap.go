@@ -16,21 +16,27 @@ var DescriptorSwap = &analysis.Analyzer{
 descriptor 0, 1 or 2 of the test process: a Dup2 or Dup3 call of syscall or golang.org/x/sys/unix; a
 Close of syscall or unix whose argument is not a descriptor the same function opened (a parameter,
 a constant, a package variable and a copy of one are the process's); Close of os.Stdin, os.Stdout or
-os.Stderr, or of a local variable that holds one; an assignment to os.Stdin, os.Stdout or os.Stderr;
-the address of one taken with &; and an assignment through a pointer to a file variable.
+os.Stderr, or of a local variable that may hold one (any assignment of one to it); Close of a file
+os.NewFile made from a descriptor the function did not open; an assignment to os.Stdin, os.Stdout
+or os.Stderr; the address of one taken with &; and an assignment through a pointer to a file
+variable.
 
 A descriptor is opened by the function when it is a local variable only ever assigned from the
-descriptor result of syscall or unix Open, Dup or Socket, or an element of an array or slice that
-the function fills with Pipe, read by index or by a range variable. The function includes its
-closures.
+descriptor result of syscall or unix Open, Openat, Creat, Dup, Socket, Accept or Accept4, or an
+element of an array or slice that the function fills with Pipe or Pipe2, read by index or by a
+range variable. A change in place (an increment, a compound assignment, an element assigned, an
+address taken) ends it. The function includes its closures. A Dup2 or Dup3 is reported whatever its
+arguments, on purpose: a rule cannot tell which descriptors the test owns from the call alone.
 
 A test that changes one of the three descriptors changes what the test runner also uses: while the
 change holds the test cannot print its own failure, and the result depends on how the runner
 connected the descriptors and on the order of the tests.
 
-Not seen: a descriptor changed by a call into a helper in another package, by fcntl, or by the raw
-system call spelling of a duplication; an address of a std file taken in a file that is not a test.
-A duplication in a file that is not a test is production code and is not judged here.
+Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
+by the raw system call spelling of a duplication; a call through a function value; a std file kept
+in a struct field or handed to a function that closes it; an address of a std file taken in a file
+that is not a test. A duplication in a file that is not a test is production code and is not
+judged here.
 
 How to fix: give the code under test the descriptor as a parameter, so the test hands it a file of
 its own and no descriptor of the process is touched.`,
@@ -50,7 +56,10 @@ var swapStdFiles = []string{"Stdin", "Stdout", "Stderr"}
 var swapDuplications = []string{"Dup2", "Dup3"}
 
 // swapOpeners are the calls whose first result is a descriptor the caller then owns.
-var swapOpeners = []string{"Open", "Dup", "Socket"}
+var swapOpeners = []string{"Open", "Openat", "Creat", "Dup", "Socket", "Accept", "Accept4"}
+
+// swapPipeFillers are the calls that fill a slice with the two ends of a new pipe.
+var swapPipeFillers = []string{"Pipe", "Pipe2"}
 
 // swapDescriptorPkgs are the packages whose descriptor calls the rule reads.
 var swapDescriptorPkgs = []string{syscallPkg, unixPkg}
@@ -71,12 +80,14 @@ func runDescriptorSwap(pass *analysis.Pass) {
 }
 
 // descriptorFlow is what one declaration does with its local variables: which hold a descriptor
-// the declaration opened, which hold a std file, and which arrays or slices a Pipe call fills.
+// the declaration opened, which may hold a std file or a file os.NewFile made, and which arrays or
+// slices a Pipe call fills.
 type descriptorFlow struct {
 	pass        *analysis.Pass
 	opened      map[*types.Var]bool
 	reassigned  map[*types.Var]bool
 	stdAlias    map[*types.Var]string
+	newFiles    map[*types.Var]*ast.CallExpr
 	pipes       map[*types.Var]bool
 	pipeTouched map[*types.Var]bool
 	rangeOf     map[*types.Var]*types.Var
@@ -88,6 +99,7 @@ func traceDescriptors(pass *analysis.Pass, decl ast.Decl) *descriptorFlow {
 		opened:      map[*types.Var]bool{},
 		reassigned:  map[*types.Var]bool{},
 		stdAlias:    map[*types.Var]string{},
+		newFiles:    map[*types.Var]*ast.CallExpr{},
 		pipes:       map[*types.Var]bool{},
 		pipeTouched: map[*types.Var]bool{},
 		rangeOf:     map[*types.Var]*types.Var{},
@@ -144,6 +156,8 @@ func (f *descriptorFlow) assign(lhs, rhs []ast.Expr, compound bool) {
 			f.opened[v] = true
 		case f.stdSource(i, len(lhs), rhs) != "":
 			f.stdAlias[v] = f.stdSource(i, len(lhs), rhs)
+		case f.newFileSource(i, len(lhs), rhs) != nil:
+			f.newFiles[v] = f.newFileSource(i, len(lhs), rhs)
 		default:
 			f.reassigned[v] = true
 		}
@@ -171,6 +185,21 @@ func (f *descriptorFlow) stdSource(i, n int, rhs []ast.Expr) string {
 	return f.stdName(rhs[i])
 }
 
+// newFileSource is the os.NewFile call assigned value i of n is, or nil.
+func (f *descriptorFlow) newFileSource(i, n int, rhs []ast.Expr) *ast.CallExpr {
+	if len(rhs) != n {
+		return nil
+	}
+	call, ok := ast.Unparen(rhs[i]).(*ast.CallExpr)
+	if !ok || len(call.Args) != 2 {
+		return nil
+	}
+	if fn := calledFunc(f.pass, call); fn == nil || !isPkgFunc(fn, swapOSPkg, "NewFile") {
+		return nil
+	}
+	return call
+}
+
 func (f *descriptorFlow) traceRange(r *ast.RangeStmt) {
 	if r.Tok != token.DEFINE {
 		f.touch(r.Key)
@@ -187,7 +216,7 @@ func (f *descriptorFlow) traceRange(r *ast.RangeStmt) {
 // tracePipe records the array or slice a Pipe call fills.
 func (f *descriptorFlow) tracePipe(call *ast.CallExpr) {
 	fn := calledFunc(f.pass, call)
-	if fn == nil || len(call.Args) != 1 || !f.isDescriptorFunc(fn, []string{"Pipe"}) {
+	if fn == nil || len(call.Args) == 0 || !f.isDescriptorFunc(fn, swapPipeFillers) {
 		return
 	}
 	if root := f.varOf(unslice(call.Args[0])); root != nil {
@@ -294,16 +323,41 @@ func (f *descriptorFlow) stdName(e ast.Expr) string {
 	return v.Name()
 }
 
-// stdOrAlias is the std file an expression is, or a local variable only ever assigned from.
+// stdOrAlias is the std file an expression is, or a local variable that is assigned one anywhere
+// in the declaration: a variable that may hold os.Stdout is closed as os.Stdout is.
 func (f *descriptorFlow) stdOrAlias(e ast.Expr) string {
 	if name := f.stdName(e); name != "" {
 		return name
 	}
-	v := f.varOf(e)
-	if v == nil || f.reassigned[v] {
-		return ""
+	if v := f.varOf(e); v != nil {
+		return f.stdAlias[v]
 	}
-	return f.stdAlias[v]
+	return ""
+}
+
+// foreignNewFile is whether an expression is a file os.NewFile made, directly or through a local
+// variable only assigned that, from a descriptor the declaration did not open.
+func (f *descriptorFlow) foreignNewFile(e ast.Expr) bool {
+	call, direct := ast.Unparen(e).(*ast.CallExpr)
+	if !direct {
+		v := f.varOf(e)
+		if v == nil || f.reassigned[v] {
+			return false
+		}
+		call = f.newFiles[v]
+	} else if f.newFileSource(0, 1, []ast.Expr{call}) == nil {
+		return false
+	}
+	return call != nil && !f.isOpened(f.unconvert(call.Args[0]))
+}
+
+// unconvert is the operand of a conversion, or the expression itself: uintptr(fd) is fd.
+func (f *descriptorFlow) unconvert(e ast.Expr) ast.Expr {
+	call, ok := ast.Unparen(e).(*ast.CallExpr)
+	if ok && len(call.Args) == 1 && f.pass.TypesInfo.Types[call.Fun].IsType() {
+		return call.Args[0]
+	}
+	return e
 }
 
 func (f *descriptorFlow) judge(n ast.Node) {
@@ -340,6 +394,10 @@ func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
 	}
 	if name := f.stdOrAlias(sel.X); name != "" {
 		f.pass.Reportf(call.Pos(), "Close of os.%s in a test closes a file of the whole process: %s", name, swapRemedy)
+		return
+	}
+	if f.foreignNewFile(sel.X) {
+		f.pass.Reportf(call.Pos(), "Close in a test of a file os.NewFile made from a descriptor the test did not open closes a descriptor of the whole process: %s", swapRemedy)
 	}
 }
 

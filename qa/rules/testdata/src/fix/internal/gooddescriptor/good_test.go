@@ -60,6 +60,48 @@ func TestSocket(t *testing.T) {
 	}
 }
 
+// The other calls that open a descriptor, a connection taken and the second kind of pipe, and a
+// file made from a descriptor the test opened.
+func TestOtherOpeners(t *testing.T) {
+	dir, err := unix.Openat(-100, t.TempDir(), 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := unix.Creat(t.TempDir(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, _, err := unix.Accept(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fd := range []int{dir, created, conn} {
+		if err := unix.Close(fd); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestSecondPipe(t *testing.T) {
+	var ends [2]int
+	if err := unix.Pipe2(ends[:], 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := unix.Close(ends[0]); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWrappedOwnDescriptor(t *testing.T) {
+	fd, err := syscall.Open(t.TempDir(), syscall.O_RDONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.NewFile(uintptr(fd), "own").Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Reading the std files, writing to them and asking about them changes none of them.
 func TestUseStd(t *testing.T) {
 	if _, err := os.Stdout.WriteString(""); err != nil {

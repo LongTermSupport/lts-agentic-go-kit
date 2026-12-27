@@ -5,6 +5,27 @@ package unix
 // Open opens the file at path and returns its descriptor.
 func Open(_ string, _ int, _ uint32) (int, error) { return 3, nil }
 
+// Openat opens the file at path relative to the directory dirfd.
+func Openat(_ int, _ string, _ int, _ uint32) (int, error) { return 3, nil }
+
+// Creat creates the file at path and returns its descriptor.
+func Creat(_ string, _ uint32) (int, error) { return 3, nil }
+
+// Sockaddr is the address of a socket.
+type Sockaddr interface{}
+
+// Accept takes a connection on a listening socket and returns its descriptor.
+func Accept(_ int) (int, Sockaddr, error) { return 3, nil, nil }
+
+// Accept4 is Accept with flags.
+func Accept4(_, _ int) (int, Sockaddr, error) { return 3, nil, nil }
+
+// Pipe2 is Pipe with flags.
+func Pipe2(p []int, _ int) error {
+	p[0], p[1] = 3, 4
+	return nil
+}
+
 // Dup returns a new descriptor for the same open file.
 func Dup(oldfd int) (int, error) { return oldfd + 1, nil }
 
