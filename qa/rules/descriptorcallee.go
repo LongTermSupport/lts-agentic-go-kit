@@ -25,20 +25,79 @@ func (c *closesParamFact) String() string {
 	return "closes parameter " + strings.Join(names, ", ")
 }
 
-// exportCloseFacts records, for every function of the package, the parameters it closes. A
-// function that passes its parameter to one that closes it closes it too, so the recording
-// repeats until nothing is added.
+// returnsParamFact says a function with one result returns, as that result, the parameters at
+// these indexes or a copy of them: a variable given its result is a copy of the argument.
+type returnsParamFact struct{ Params []int }
+
+// AFact marks returnsParamFact as an analysis fact.
+func (*returnsParamFact) AFact() {}
+
+func (r *returnsParamFact) String() string {
+	names := make([]string, len(r.Params))
+	for i, p := range r.Params {
+		names[i] = strconv.Itoa(p)
+	}
+	return "returns parameter " + strings.Join(names, ", ")
+}
+
+// exportCloseFacts records, for every function of the package, the parameters it closes and the
+// ones it returns. A function that passes its parameter to one that closes it closes it too, and
+// a function that closes the result of a call that returns it closes it as well, so the
+// recording repeats until nothing is added.
 func exportCloseFacts(pass *analysis.Pass) {
 	for changed := true; changed; {
 		changed = false
 		for _, file := range pass.Files {
 			for _, decl := range file.Decls {
-				if fd, ok := decl.(*ast.FuncDecl); ok && fd.Body != nil && recordCloses(pass, fd) {
-					changed = true
+				fd, ok := decl.(*ast.FuncDecl)
+				if !ok || fd.Body == nil {
+					continue
 				}
+				closed := recordCloses(pass, fd)
+				returned := recordReturns(pass, fd)
+				changed = changed || closed || returned
 			}
 		}
 	}
+}
+
+// recordReturns exports the returnsParamFact of one function and reports whether it grew.
+func recordReturns(pass *analysis.Pass, fd *ast.FuncDecl) bool {
+	fn, ok := pass.TypesInfo.Defs[fd.Name].(*types.Func)
+	if !ok {
+		return false
+	}
+	sig, ok := fn.Type().(*types.Signature)
+	if !ok || sig.Results().Len() != 1 {
+		return false
+	}
+	flow := &descriptorFlow{pass: pass}
+	var known returnsParamFact
+	pass.ImportObjectFact(fn, &known)
+	var returned []int
+	for i := range sig.Params().Len() {
+		held := flow.copiesOf(fd.Body, sig.Params().At(i))
+		if flow.returnsHeld(fd.Body, held) {
+			returned = append(returned, i)
+		}
+	}
+	if len(returned) == 0 || slices.Equal(returned, known.Params) {
+		return false
+	}
+	pass.ExportObjectFact(fn, &returnsParamFact{Params: returned})
+	return true
+}
+
+// returnsHeld is whether a return statement of the body returns one of the held variables.
+func (f *descriptorFlow) returnsHeld(body *ast.BlockStmt, held map[*types.Var]bool) bool {
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		if ret, ok := n.(*ast.ReturnStmt); ok && len(ret.Results) == 1 && held[f.varOf(ret.Results[0])] {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // recordCloses exports the fact of one function and reports whether it grew.
@@ -83,6 +142,10 @@ func (f *descriptorFlow) closesParam(body *ast.BlockStmt, param *types.Var) bool
 			found = true
 			return false
 		}
+		if lit, isLit := call.Fun.(*ast.FuncLit); isLit {
+			found = f.literalCloses(lit, call.Args, held)
+			return !found
+		}
 		fn := calledFunc(f.pass, call)
 		if fn == nil {
 			return true
@@ -102,27 +165,41 @@ func (f *descriptorFlow) closesParam(body *ast.BlockStmt, param *types.Var) bool
 	return found
 }
 
+// literalCloses is whether a function literal, called with these arguments, closes the parameter
+// it is given a held variable as. A held variable the literal captures is read in the body of the
+// function that holds the literal, since the walk of that body goes into the literal too.
+func (f *descriptorFlow) literalCloses(
+	lit *ast.FuncLit, args []ast.Expr, held map[*types.Var]bool,
+) bool {
+	i := 0
+	for _, field := range lit.Type.Params.List {
+		for _, name := range field.Names {
+			param := f.varOf(name)
+			if i < len(args) && held[f.varOf(args[i])] && param != nil &&
+				f.closesParam(lit.Body, param) {
+				return true
+			}
+			i++
+		}
+	}
+	return false
+}
+
 // copiesOf is the parameter and every variable of the body that is assigned once, from the
 // parameter or from another such copy: closing the copy closes the parameter.
 func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*types.Var]bool {
-	var inits []copyInit
-	assigned := map[*types.Var]int{}
+	scan := &copyScan{flow: f, assigned: map[*types.Var]int{}}
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.AssignStmt:
-			for i, l := range n.Lhs {
-				assigned[f.varOf(l)]++
-				if len(n.Lhs) == len(n.Rhs) {
-					inits = append(inits, copyInit{f.varOf(l), f.varOf(n.Rhs[i])})
-				}
-			}
+			scan.give(n.Lhs, n.Rhs)
 		case *ast.ValueSpec:
-			if len(n.Names) != len(n.Values) {
-				return true
-			}
-			for i, name := range n.Names {
-				assigned[f.varOf(name)]++
-				inits = append(inits, copyInit{f.varOf(name), f.varOf(n.Values[i])})
+			if len(n.Values) > 0 {
+				names := make([]ast.Expr, len(n.Names))
+				for i, name := range n.Names {
+					names[i] = name
+				}
+				scan.give(names, n.Values)
 			}
 		}
 		return true
@@ -130,14 +207,60 @@ func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*ty
 	held := map[*types.Var]bool{param: true}
 	for changed := true; changed; {
 		changed = false
-		for _, in := range inits {
-			if in.to != nil && assigned[in.to] == 1 && !held[in.to] && held[in.from] {
+		for _, in := range scan.inits {
+			if in.to != nil && scan.assigned[in.to] == 1 && !held[in.to] && held[in.from] {
 				held[in.to] = true
 				changed = true
 			}
 		}
 	}
 	return held
+}
+
+// sourcesOf is the variables an expression takes its value from: the variable it names, or the
+// arguments of a call to a function that returns the parameter they are given as.
+func (f *descriptorFlow) sourcesOf(e ast.Expr) []*types.Var {
+	call, ok := ast.Unparen(e).(*ast.CallExpr)
+	if !ok {
+		return []*types.Var{f.varOf(e)}
+	}
+	fn := calledFunc(f.pass, call)
+	if fn == nil {
+		return nil
+	}
+	var fact returnsParamFact
+	if !f.pass.ImportObjectFact(fn, &fact) {
+		return nil
+	}
+	var from []*types.Var
+	for _, i := range fact.Params {
+		if i < len(call.Args) {
+			from = append(from, f.varOf(call.Args[i]))
+		}
+	}
+	return from
+}
+
+// copyScan counts the assignments to each variable of a body and keeps the ones that give a
+// variable the value of another.
+type copyScan struct {
+	flow     *descriptorFlow
+	inits    []copyInit
+	assigned map[*types.Var]int
+}
+
+// give records that each of the targets is assigned, and where the two sides have the same length
+// that each is given the value of the expression opposite it.
+func (s *copyScan) give(targets, values []ast.Expr) {
+	for i, target := range targets {
+		s.assigned[s.flow.varOf(target)]++
+		if len(targets) != len(values) {
+			continue
+		}
+		for _, from := range s.flow.sourcesOf(values[i]) {
+			s.inits = append(s.inits, copyInit{s.flow.varOf(target), from})
+		}
+	}
 }
 
 // copyInit is one variable given the value of another by an assignment or a declaration.

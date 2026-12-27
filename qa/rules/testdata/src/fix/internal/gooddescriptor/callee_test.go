@@ -22,3 +22,9 @@ func TestCalleeLeavesOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCalleeClosesOnlyItsOwnFile(t *testing.T) {
+	if err := closeOpened(os.Stdout, os.DevNull); err != nil {
+		t.Fatal(err)
+	}
+}

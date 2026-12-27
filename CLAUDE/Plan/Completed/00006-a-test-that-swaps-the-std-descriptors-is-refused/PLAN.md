@@ -1,6 +1,6 @@
 # Plan 00006: a test that swaps the std descriptors is refused
 
-**Status**: In Progress
+**Status**: Complete (`49942228`)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -181,14 +181,26 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   declared name as an assignment and lost it, its fixture was red in a forge run on both
   architectures, the fix counts a declaration only when it gives values, and a plant that counts
   every name again was red on exactly its two lines
-- [ ] ⬜ **Task 1.11**: the callee rule reads a copy made by the result of a call or inside a
-  closure. A function that closes a variable which a call returned the parameter into, or a
-  closure that closes the parameter it captures, is not recorded as closing it. The first step is
-  a fixture of each, called from a test with a std file, red by its own message in a forge run
-  read by its id; the rule then follows them; then a plant that leaves each out is seen red
-  again. The same task covers a variable declared from a call with several results and given the
-  parameter once afterwards, which is read as a copy today though it first held a result of the
-  call. Until then the analyzer's Doc names these as not seen
+- [x] ✅ **Task 1.11**: the callee rule reads a copy made by the result of a call and a function
+  literal called with the parameter. Of five forms tried, three were read already and are pinned
+  green: a closure that captures the parameter, a copy made inside a closure and a closure held in
+  a variable. Two were not: a function that closes a variable which a call returned the parameter
+  into, and a function that hands the parameter to a literal that closes its own parameter. Their
+  fixtures were red in a forge run on both architectures, by exactly the facts and diagnostics of
+  the two forms. The rule records the functions that return a parameter and follows a variable
+  given such a call's result, and reads a literal called with a held variable. A plant of each was
+  red on exactly its own lines on both architectures, and the revert's tree equals the green
+  rule's
+- [x] ✅ **Task 1.12**: a variable declared from a call with several results is not a copy of a
+  parameter it is given later. The declaration was skipped by the count of assignments, so a
+  later assignment of the parameter was the variable's first and the function that closed the
+  variable was read as closing the parameter, though it closed the file the call opened. Its
+  fixture, a function that closes the file it opened and then holds the parameter in the same
+  variable, was red in a forge run on both architectures by exactly the fact and the diagnostic
+  of that function. The count now includes every name of a declaration that gives values, and a
+  name declared without a value is still not an assignment, which the earlier fixture pins. A
+  plant of the old condition was red on exactly the same two lines on both architectures, and the
+  revert's tree equals the green rule's
 
 ## The sweep
 
@@ -211,4 +223,5 @@ an exemption.
 ## Delivery & Milestones
 
 - Tasks 1.1 to 1.3 are on `main` 00ac041a; Tasks 1.4 to 1.8 are on `main` f88665b4; Task 1.9 is
-  on `main` 3af5a271; Task 1.10 is delivered by the merge that carries it to `main`; Task 1.11 is open.
+  on `main` 3af5a271; Task 1.10 is on `main` 99b62964; Tasks 1.11 and 1.12 are delivered by the
+  merge that carries them to `main`.
