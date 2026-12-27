@@ -165,9 +165,10 @@ would be a second place that holds the floor; the setting is the one place, so i
   tool reports the coverage of a module that holds the analyzer driver and is not named under
   `modules` as a note ("outside the threshold"). The kit's `qa` module holds the rule library and
   the driver it ships, so that note leaves it unjudged. The `qa` packages stand at `qa/rules` 92.8,
-  `qa/driver` 94.1 and `qa/internal/fzfbind` 100.0 on their own tests (the whole gate with `qa`
-  named and `go test -cover` of the three; Task 1.1 listed `qa/rules` at 92.6 before tests were
-  added), none under the floor. The tool already judges a module that is named under `modules` (the
+  `qa/driver` 94.1 and `qa/internal/fzfbind` 100.0 on their own tests (`go test -cover` of the
+  three, the gate printing no per-package line when `qa` is named at floor 90; Task 1.1 listed
+  `qa/rules` at 92.6 and `reexec` at 91.8 before tests were added; `reexec` stands at 91.9 now),
+  none under the floor. The tool already judges a module that is named under `modules` (the
   top-level key of `qa/go-qa.toml`, `modules = []` by default, a list of module directories
   relative to the root), so no new setting is built: the kit names `qa` there, one home for the
   rule. That brings every step that loops the modules (`golangci`, `build`, `mod`, the scans, the
@@ -193,9 +194,10 @@ would be a second place that holds the floor; the setting is the one place, so i
 
   Two further runs of the whole gate in a copy of that `main` with the floor at 93:
 
-  - With `qa` named, `coverage` failed. It named `qa/rules` (92.8 on its own, 93.0 for the whole
-    `qa` suite) and did not name `qa/driver` or `qa/internal/fzfbind`. So `per_package` judges the
-    `qa` packages by name once `qa` is named.
+  - With `qa` named, `coverage` failed. Of the `qa` packages it named `qa/rules` (92.8 on its own,
+    93.0 for the whole `qa` suite) and not `qa/driver` or `qa/internal/fzfbind`; it named the four
+    root packages below as well. So `per_package` judges the `qa` packages by name once `qa` is
+    named.
   - With `qa` not named, `coverage` failed on the root module's packages alone and printed
     `qa/rules` as a note, "not judged: outside the threshold". So the `modules` line is what moves
     `qa` into the judged set.
@@ -204,8 +206,8 @@ would be a second place that holds the floor; the setting is the one place, so i
   the floor. That was wrong: the floor is one number for every package, and four root packages
   stand below 93 on their own tests: `fsx` 90.2, `reexec` 91.9, `testkit/testconn` 92.3 and
   `ttyecho` 92.7 (the root suite as a whole 95.8). No clean pass at 93 was shown and none is
-  proposed; the floor stays 90. `fsx` stands 0.2 above that floor, so removing a test there fails
-  the gate.
+  proposed; the floor stays 90. `fsx` stands 0.2 above that floor, so removing a test there may
+  fail the gate.
 
 ## Success Criteria
 
