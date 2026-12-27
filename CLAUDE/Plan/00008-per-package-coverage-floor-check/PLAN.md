@@ -76,7 +76,7 @@ would be a second place that holds the floor; the setting is the one place, so i
   package whose own tests are cut down (a planted fault in a fresh copy, seen failing with that
   package named), then reverted. The first run with the pin and the setting on records the tool's
   own figures for the lowest packages (`fsx`, `reexec`, `testconn`, `qa/rules`) from a fresh copy
-  and says whether any differs from the list of Task 1.1, which is a hand run: the tool's count
+  and from the gate on both architectures of the forge, and says whether any differs from the list of Task 1.1, which is a hand run: the tool's count
   settles the closeness, and a package under the floor by it is fixed first.
 - [ ] ⬜ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge.
 
