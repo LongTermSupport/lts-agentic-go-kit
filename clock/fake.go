@@ -30,6 +30,35 @@ type Fake struct {
 	waiters []*waiter
 	// changed is closed and replaced whenever the waiters change, for AwaitDue.
 	changed chan struct{}
+	// events is a ring of the last traceCap things that happened to the fake; seen is how many
+	// have happened in all.
+	events [traceCap]event
+	seen   uint64
+}
+
+// traceCap is how many events the fake remembers, so a long test holds a fixed amount.
+const traceCap = 256
+
+type eventKind uint8
+
+const (
+	eventArmed eventKind = iota
+	eventCancelled
+	eventFired
+	eventAdvance
+	eventSuspend
+	eventWallStep
+)
+
+// event is one thing that happened to the fake. due is the waiter's due time for an arm, a cancel
+// and a fire; for the others it is the amount moved. mono is the fake's reading when it happened.
+type event struct {
+	kind eventKind
+	due  time.Duration
+	mono time.Duration
+	d    time.Duration // an arm's distance from mono
+	at   string        // where an arm was armed
+	ms   int64         // a wall step
 }
 
 type waiter struct {
@@ -93,6 +122,7 @@ func (f *Fake) AfterFunc(d time.Duration, fn func()) func() bool {
 	at, by := armedAt()
 	w := &waiter{due: f.mono + d, seq: f.seq, fire: fn, at: at, fn: by}
 	f.waiters = append(f.waiters, w)
+	f.record(event{kind: eventArmed, due: w.due, mono: f.mono, d: d, at: at})
 	f.signal()
 	return func() bool { return f.disarm(w) }
 }
@@ -186,6 +216,7 @@ var thisPackage = func() string {
 func (f *Fake) Advance(d time.Duration) {
 	f.mu.Lock()
 	end := f.mono + d
+	f.record(event{kind: eventAdvance, due: d, mono: f.mono})
 	f.mu.Unlock()
 	for {
 		f.mu.Lock()
@@ -197,6 +228,7 @@ func (f *Fake) Advance(d time.Duration) {
 		}
 		f.move(w.due - f.mono)
 		f.remove(w)
+		f.record(event{kind: eventFired, due: w.due, mono: f.mono})
 		f.mu.Unlock()
 		w.fire()
 	}
@@ -206,6 +238,7 @@ func (f *Fake) Advance(d time.Duration) {
 func (f *Fake) Suspend(d time.Duration) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.record(event{kind: eventSuspend, due: d, mono: f.mono})
 	f.boot += d
 	f.wall += d.Milliseconds()
 }
@@ -214,6 +247,7 @@ func (f *Fake) Suspend(d time.Duration) {
 func (f *Fake) StepWall(ms int64) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.record(event{kind: eventWallStep, mono: f.mono, ms: ms})
 	f.wall += ms
 }
 
@@ -254,7 +288,50 @@ func (f *Fake) next(end time.Duration) *waiter {
 func (f *Fake) disarm(w *waiter) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.remove(w)
+	if !f.remove(w) {
+		return false
+	}
+	f.record(event{kind: eventCancelled, due: w.due, mono: f.mono})
+	return true
+}
+
+// record remembers e, and forgets the oldest event when traceCap are held; the caller holds mu.
+func (f *Fake) record(e event) {
+	f.events[f.seen%traceCap] = e
+	f.seen++
+}
+
+// Trace is the last n things that happened to the fake, oldest first, one line each: each timer
+// armed (its due time and where it was armed), cancelled or fired, and each move of the clock, in the
+// order the fake saw them under its own lock. A test that failed waiting for a timer prints it to show
+// the order in which the code under test and the test armed, fired and moved. The fake remembers the
+// last 256, so a long test holds a fixed amount; fewer than n come back when fewer happened.
+func (f *Fake) Trace(n int) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	n = int(min(uint64(max(n, 0)), f.seen, traceCap))
+	lines := make([]string, 0, n)
+	for i := f.seen - uint64(n); i < f.seen; i++ {
+		lines = append(lines, f.events[i%traceCap].String())
+	}
+	return lines
+}
+
+func (e event) String() string {
+	switch e.kind {
+	case eventArmed:
+		return fmt.Sprintf("armed due %v (in %v) at %s, the fake at %v", e.due, e.d, e.at, e.mono)
+	case eventCancelled:
+		return fmt.Sprintf("cancelled due %v, the fake at %v", e.due, e.mono)
+	case eventFired:
+		return fmt.Sprintf("fired due %v, the fake at %v", e.due, e.mono)
+	case eventAdvance:
+		return fmt.Sprintf("advance by %v from %v", e.due, e.mono)
+	case eventSuspend:
+		return fmt.Sprintf("suspend by %v, the fake at %v", e.due, e.mono)
+	default:
+		return fmt.Sprintf("wall step by %dms, the fake at %v", e.ms, e.mono)
+	}
 }
 
 // remove takes w from the armed waiters, false when it was not armed; the caller holds mu.
