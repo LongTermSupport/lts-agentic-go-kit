@@ -73,23 +73,26 @@ find. No hang counts as fixed because it became a named failure.
   bound is far above any honest wait of a world whose time is a fake clock, since such a wait ends
   when goroutines have run, which takes milliseconds to seconds on a loaded runner under the race
   detector, so a slow honest run is not made red; a run that waits longer than the bound is
-  waiting for something no goroutine of the process will give it. The value is not chosen yet.
-  Two minutes is the working figure, and it is fixed only after the longest honest `Poll` is
-  measured across every consumer that uses it: the kit's own tests and each repository that takes
-  the kit, found by a search of each. A consumer with an honest wait above the default goes red
-  on upgrade, so that reach is part of the value. The kit is public, so a consumer outside the
+  waiting for something no goroutine of the process will give it. The value is a
+  working figure of two minutes, set against the longest honest `Poll` read in every consumer
+  that uses it: the kit's own tests and each repository that takes the kit, found by a search of
+  each. A consumer with an honest wait above the default goes red on upgrade, so that reach is
+  part of the value. The kit is public, so a consumer outside the
   organisation cannot be searched: its reach is unknown, the default's reason must stand on its
-  own, and a consumer with a longer honest wait passes its bound through `PollWithin`. The
-  duration of a test bounds the waits inside it from above, which is the safe direction, so the
-  longest test duration among a consumer's tests that use `Poll` is a floor for the default and
-  is written as a floor, not a measurement. Read so far from a consumer's passing test logs: the
-  longest test that calls `Poll` directly took 3.55 s, while the longest of any of its tests took
-  92.33 s. That test's own body holds no `Poll` and calls no helper that holds one, but the
-  helpers its setup reaches are unread, so it may still hold one, and two minutes is only 30
-  percent above it. Among the tests in the files that call a helper holding a `Poll`, the slowest
-  other test took 12.05 s, and the two next slowest tests overall (88.9 s) hold no `Poll` as
-  read. The default stays unfixed until the setup of the 92.33 s test is read. These figures are
-  from the logs held, passing runs only; a loaded host is unmeasured
+  own, and a consumer with a longer honest wait passes its bound through `PollWithin`. The bound
+  counts from the call of one `Poll`, and a `Poll` lasts no longer than the test it sits in, so
+  the longest whole test among a consumer's tests is an upper bound on every `Poll` in them. The
+  reason for two minutes is that it is above the longest whole test that holds a `Poll` in the
+  passing forge job logs of the one consumer that uses it (92.33 s, over 33 logs on both
+  architectures; no passing test in them reached 120 s), so no `Poll` of those tests can reach it. The margin of that whole test is about
+  1.3 times, the worst case, since the `Poll` is only a part of its test. A bound is judged only
+  while the world is not idle, so a bound reached is a named failure and never the package's
+  watchdog. The longest test that calls `Poll` directly took 3.55 s and the
+  slowest other test in the files that call a helper holding a `Poll` took 12.05 s, so the real
+  margin is likely far wider, but the time of that long test's setup is unmeasured and no
+  measurement aid is added for a figure the argument does not need. The reach is the logs held,
+  passing runs only; a loaded host is unmeasured, and a consumer outside the organisation is
+  unknown. The value stays a working figure, and a longer test found in any later read moves it
 - [ ] ⬜ **Task 2.3**: the whole gate on the head
 
 ### Phase 3: release
@@ -98,11 +101,16 @@ find. No hang counts as fixed because it became a named failure.
   new minor version, `v0.20.0` unless another change lands first, with the name written here once
   it is known. The new exported identifiers are `PollWithin`, `PollSeenWithin` and `PollBound`
 
+- [ ] ⬜ **Task 3.2**: after the release, close the gap the default leaves: measure the time the
+  setup `Poll`s of the longest test take by their own, and the longest `Poll` on a host more
+  loaded than the forge's, in the consumer's runs on both architectures. If a `Poll` is found
+  within reach of the default, the default moves in an additive release
+
 ## Success Criteria
 
 - [ ] The test of Task 1.1 is seen red on today's code and green with the bound
 - [ ] A consumer can pass its own bound, and the default's reason is written in the code's comment
-- [ ] The default bound is not fixed until it is measured across every consumer of `Poll`
+- [ ] The default bound is above the longest whole test read in every consumer of `Poll`
 - [ ] No existing test of `Poll` changes its meaning
 - [ ] The whole gate passes, every step
 
