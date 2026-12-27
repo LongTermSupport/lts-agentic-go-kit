@@ -1,6 +1,30 @@
 // Package unix is the fixtures' stand-in for golang.org/x/sys/unix: the calls that change an
-// owner, with the real signatures.
+// owner and the calls that open, copy, redirect and close a descriptor, with the real signatures.
 package unix
+
+// Open opens the file at path and returns its descriptor.
+func Open(_ string, _ int, _ uint32) (int, error) { return 3, nil }
+
+// Dup returns a new descriptor for the same open file.
+func Dup(oldfd int) (int, error) { return oldfd + 1, nil }
+
+// Dup2 makes newfd refer to the open file of oldfd, closing newfd first.
+func Dup2(_, _ int) error { return nil }
+
+// Dup3 is Dup2 with flags.
+func Dup3(_, _, _ int) error { return nil }
+
+// Socket opens a socket and returns its descriptor.
+func Socket(_, _, _ int) (int, error) { return 3, nil }
+
+// Pipe fills p with the two ends of a new pipe.
+func Pipe(p []int) error {
+	p[0], p[1] = 3, 4
+	return nil
+}
+
+// Close closes a descriptor.
+func Close(_ int) error { return nil }
 
 // Chown changes the owner of path.
 func Chown(_ string, _, _ int) error { return nil }
