@@ -2,6 +2,7 @@ package cmdmain
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -77,7 +78,11 @@ func TestRefuseClosedStdoutSaysSoOnlyWhenClosed(t *testing.T) {
 	for _, c := range stdoutCases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			var said bytes.Buffer
-			if got := refuseClosedStdout(c.fd, &said); got != c.closed {
+			got, err := refuseClosedStdout(c.fd, &said)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != c.closed {
 				t.Fatalf("refuseClosedStdout = %v, want %v", got, c.closed)
 			}
 			want := ""
@@ -88,6 +93,19 @@ func TestRefuseClosedStdoutSaysSoOnlyWhenClosed(t *testing.T) {
 				t.Fatalf("said %q, want %q", said.String(), want)
 			}
 		})
+	}
+}
+
+type brokenWriter struct{ err error }
+
+func (b brokenWriter) Write([]byte) (int, error) { return 0, b.err }
+
+// A refusal that cannot be said is returned, not dropped.
+func TestRefuseClosedStdoutReturnsTheErrorOfSayingIt(t *testing.T) {
+	broken := errors.New("broken writer")
+	closed, err := refuseClosedStdout(-1, brokenWriter{broken})
+	if !closed || !errors.Is(err, broken) {
+		t.Fatalf("refuseClosedStdout = %v, %v, want true and the writer's error", closed, err)
 	}
 }
 
