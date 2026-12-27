@@ -105,18 +105,29 @@ would be a second place that holds the floor; the setting is the one place, so i
 - [x] ✅ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge: the
   go-qa jobs of both architectures were green on the landing merge 82a6f9b0.
 - [ ] ⬜ **Task 2.5**: the gate measures the `qa` module's packages and does not judge them: the
-  tool treats a nested module as the tests of a project's analyzers and reports its coverage as a
-  note ("outside the threshold"). The kit's `qa` module holds the rule library and the driver it
-  ships, so that assumption does not hold here. The `qa` packages stand at `qa/rules` 92.6,
+  tool reports the coverage of a module that holds the analyzer driver and is not named under
+  `modules` as a note ("outside the threshold"). The kit's `qa` module holds the rule library and
+  the driver it ships, so that note leaves it unjudged. The `qa` packages stand at `qa/rules` 92.6,
   `qa/driver` 94.1 and `qa/internal/fzfbind` 100.0 on their own tests (Task 1.1 lists all three),
-  none under the floor. A setting that judges a nested module is planned in the tool (the release
-  is named here once it is cut); the kit then moves its pin to it as its own unit and turns the
-  setting on, once the `qa` packages are measured again and none is under the floor. Until then
-  the floor of that module is kept by review.
-- [ ] ⬜ **Task 2.4**: the old `go.sum` lines of `qa` that `go mod tidy -diff` names (earlier
-  go-qa-ci versions that no longer count) are looked at: either removed with a check that keeps
-  them out, or the gate's module-files step is shown not to need it. Found on `main` before this
-  plan; its own unit if it is a change.
+  none under the floor. The tool already judges a module that is named under `modules` (the
+  top-level key of `qa/go-qa.toml`, `modules = []` by default, a list of module directories
+  relative to the root), so no new setting is built: the kit names `qa` there, one home for the
+  rule. That brings every step that loops the modules (`golangci`, `build`, `mod`, the scans, the
+  analyzers) to `qa` as well as the coverage step, so the unit shows first, in one scratch copy of
+  `main` with `modules = ["qa"]` added and nothing committed, one full gate in one process: which
+  steps ran on `qa`; every finding by name, each fixed first; and that `per_package` judges
+  `qa/rules`, `qa/driver` and `qa/internal/fzfbind` (shown by the floor raised to 93 in that
+  copy: `qa/rules` at 92.6 then fails by name instead of being noted). Only then does the line
+  land, as its own unit with its own readers. Until then the floor of that module is kept by
+  review. Task 2.4 comes first, because the `mod` step on `qa` fails on the old sum lines.
+- [ ] ⬜ **Task 2.4**: the `go.sum` of `qa` still holds the sum lines of go-qa-ci v0.11.0, v0.13.0
+  and v0.14.0, which no module in the build needs and `go mod tidy -diff` names; the `mod` step
+  never saw them because it runs on the root module only. `go mod tidy` in `qa` removes exactly
+  six lines, the two sum lines each of v0.11.0, v0.13.0 and v0.14.0 (nothing added; the two lines
+  of v0.15.0 stay; `qa/go.mod` is unchanged), and `go mod tidy -diff` and `go mod verify` are then
+  clean in `qa`; the gate green on the forge is the last proof. Until `qa` is a named module
+  (Task 2.5) nothing guards `qa/go.sum` against the same drift; the `mod` step is the check that
+  keeps them out from then on.
 
 ## Success Criteria
 
