@@ -7,6 +7,7 @@ package cmdmain
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -19,14 +20,20 @@ const devNullDevice = 1<<8 | 3
 // closed standard descriptor on /dev/null opened read-write, so a write would succeed and the
 // verdict vanish; a shell's `>/dev/null` opens it write-only, which is how the two are told apart.
 func StdoutWasClosed() bool {
+	return stdoutWasClosed(syscall.Stdout)
+}
+
+// stdoutWasClosed is StdoutWasClosed for the descriptor fd, so a test can hand it descriptors of its
+// own and leave the ones of the test process alone.
+func stdoutWasClosed(fd int) bool {
 	var st syscall.Stat_t
-	if err := syscall.Fstat(syscall.Stdout, &st); err != nil {
+	if err := syscall.Fstat(fd, &st); err != nil {
 		return true
 	}
 	if st.Mode&syscall.S_IFMT != syscall.S_IFCHR || st.Rdev != devNullDevice {
 		return false
 	}
-	flags, _, errno := syscall.Syscall(syscall.SYS_FCNTL, uintptr(syscall.Stdout), syscall.F_GETFL, 0)
+	flags, _, errno := syscall.Syscall(syscall.SYS_FCNTL, uintptr(fd), syscall.F_GETFL, 0)
 	return errno == 0 && int(flags)&syscall.O_ACCMODE == syscall.O_RDWR
 }
 
@@ -36,10 +43,15 @@ const closedStdoutMessage = "ERROR: stdout is closed (>&-): the verdict cannot b
 // RefuseClosedStdout says on stderr that the command cannot run when stdout was closed at start,
 // and reports whether it did; the caller then exits with its cannot-run code.
 func RefuseClosedStdout() bool {
-	if !StdoutWasClosed() {
+	return refuseClosedStdout(syscall.Stdout, os.Stderr)
+}
+
+// refuseClosedStdout is RefuseClosedStdout for the descriptor fd, saying it on w.
+func refuseClosedStdout(fd int, w io.Writer) bool {
+	if !stdoutWasClosed(fd) {
 		return false
 	}
-	fmt.Fprintln(os.Stderr, closedStdoutMessage)
+	fmt.Fprintln(w, closedStdoutMessage)
 	return true
 }
 
