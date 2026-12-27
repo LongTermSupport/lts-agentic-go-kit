@@ -69,7 +69,7 @@ would be a second place that holds the floor; the setting is the one place, so i
 - [ ] ⬜ **Task 2.1**: the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
   changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
   is named. Read between the two tags (a file comparison of the module at v0.14.0 and v0.15.0, and
-  the changelog): the coverage code changes in three ways, the setting; the test-output reader that
+  the changelog): the coverage code changes in three ways: the setting; the test-output reader that
   now also keeps each package's reported coverage; and the stage that gathers a module's coverage
   problems in one place. With the setting off that last change is output-only: the whole-suite
   judgement keeps its text and its pass or fail, and the nested module is still only noted. No
