@@ -29,6 +29,12 @@ test of the same shape refused by the gate.
   (commits `88323520` and `036d1de1`), and whose green cases are closing a file the test opened
   itself, `syscall.Dup` (a copy, not onto a descriptor), a `Dup3` in a file that is not a test, and
   the in-process tests of Plan 00005, so the two plans cannot disagree.
+- "A descriptor the function itself opened" is decided by data flow inside one function and its
+  closures: the argument is a variable assigned from a result of `syscall.Open`, `syscall.Dup`,
+  `syscall.Socket` or the `unix` equivalents, or an element of an array or slice that the same
+  function fills with `syscall.Pipe`, whether read by index or by a range variable. The helpers of
+  Plan 00005's tests (a descriptor closed in a cleanup after `syscall.Open`, the two ends of a pipe
+  closed in a range loop) are that shape and stay green.
 - What it sees is exactly the shapes above, including a variable descriptor in a close or a
   duplication; a descriptor changed by a route not named (a call into a helper in another package,
   a `fcntl`) is not seen, and the fixture and the sweep claim no more than that.

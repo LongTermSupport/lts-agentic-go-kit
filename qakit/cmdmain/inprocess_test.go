@@ -107,7 +107,8 @@ func TestRefuseClosedStdoutStillRefusesWhenTheLineCannotBeSaid(t *testing.T) {
 // The exported functions look at fd 1. Their answers are held to the unexported ones for fd 1
 // whatever way the test process was started, so this test does not depend on it; the child-process
 // tests prove them on a really closed fd 1. (If the runner had closed stdout, the refusal line goes
-// to the real stderr, which is what the function is for.)
+// to the real stderr, which is what the function is for: it then shows as one line in the test
+// output, and is not a failure.)
 func TestTheExportedFunctionsLookAtDescriptorOne(t *testing.T) {
 	want := stdoutWasClosed(syscall.Stdout)
 	if got := StdoutWasClosed(); got != want {
