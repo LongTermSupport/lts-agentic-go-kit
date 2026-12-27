@@ -12,18 +12,18 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
 - [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
-- [00005: cmdmain meets the coverage floor on its own](00005-cmdmain-meets-the-coverage-floor-on-its-own/PLAN.md) — In Progress: `qakit/cmdmain` tests its closed-stdout checks in-process and each failing step of `ReplaceFile` (issue 63)
-- [00006: a test that swaps the std descriptors is refused](00006-a-test-that-swaps-the-std-descriptors-is-refused/PLAN.md) — Not Started: a project analyzer refuses a test that changes the descriptors the test runner also uses
-- [00007: qa driver meets the coverage floor on its own](00007-qa-driver-meets-the-coverage-floor-on-its-own/PLAN.md) — In Progress: `qa/driver`'s entry point takes its dependencies so the package's own tests reach it (issue 63)
-- [00008: per package coverage floor check](00008-per-package-coverage-floor-check/PLAN.md) — Not Started: the gate judges each package on its own tests (issue 63), through go-qa-ci's per-package setting
+- [00006: a test that swaps the std descriptors is refused](00006-a-test-that-swaps-the-std-descriptors-is-refused/PLAN.md) — In Progress: a project analyzer refuses a test that changes the descriptors the test runner also uses
+- [00008: per package coverage floor check](00008-per-package-coverage-floor-check/PLAN.md) — In Progress: the gate judges each package on its own tests (issue 63), through go-qa-ci's per-package setting
 
 ## Completed Plans
 
 - [00002: tui frame for every tool](Completed/00002-tui-frame-for-every-tool/PLAN.md) — Complete (`70de472`, `v0.4.0`): the shared title band, step bar and footer of actions (issue 11)
 - [00004: fake clock keeps its own record](Completed/00004-fake-clock-keeps-its-own-record/PLAN.md) — Complete (`5fe90b4`, `v0.19.0`): `clock.Fake.Trace` returns the order of the fake's arms, cancels, fires and moves
+- [00005: cmdmain meets the coverage floor on its own](Completed/00005-cmdmain-meets-the-coverage-floor-on-its-own/PLAN.md) — Complete (`e22e0cf3`): `qakit/cmdmain` tests its closed-stdout checks in-process and each failing step of `ReplaceFile` (issue 63)
+- [00007: qa driver meets the coverage floor on its own](Completed/00007-qa-driver-meets-the-coverage-floor-on-its-own/PLAN.md) — Complete (`7be3d646`): `qa/driver`'s entry point takes its dependencies so the package's own tests reach it (issue 63)
 
 ## Statistics
 
 - **Total**: 8
-- **Active**: 6
-- **Completed**: 2
+- **Active**: 4
+- **Completed**: 4

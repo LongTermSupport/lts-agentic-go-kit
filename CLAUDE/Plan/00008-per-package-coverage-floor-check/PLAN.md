@@ -158,10 +158,14 @@ would be a second place that holds the floor; the setting is the one place, so i
   restored; the gate on the forge was green on both architectures on the landing merge. The
   secret field reason test is the one proof not yet seen: it is unproven until a tooling answer
   arrives and its plant is shown red then.
-  The second scratch gate of Task 2.5 shows `mod`, `build`, `test`, `coverage` and the per-package
-  check reaching `qa`.
+  Task 2.5's whole gate with `qa` named passed every step, and its run at floor 93 named
+  `qa/rules` by name: the per-package check reaches `qa`.
 
-- [ ] ⬜ **Task 2.5**: the gate measures the `qa` module's packages and does not judge them: the
+- [x] ✅ **Task 2.5** (landed on `main` 5ee2a320, the `modules = ["qa"]` line of `qa/go-qa.toml`;
+  proofs: the whole gate with `qa` named in a scratch copy, every step passed (f355); the floor at
+  93 with and without `qa` named (f360 runs A and B); the whole gate on the line's own head,
+  every step passed (f365); and the forge's CI run 52085110925 on the landing merge, green on
+  every job): the gate measures the `qa` module's packages and does not judge them: the
   tool reports the coverage of a module that holds the analyzer driver and is not named under
   `modules` as a note ("outside the threshold"). The kit's `qa` module holds the rule library and
   the driver it ships, so that note leaves it unjudged. The `qa` packages stand at `qa/rules` 92.8,
@@ -209,6 +213,11 @@ would be a second place that holds the floor; the setting is the one place, so i
   proposed; the floor stays 90. `fsx` stands 0.2 above that floor, so removing a test there may
   fail the gate.
 
+- [ ] ⬜ **Task 2.7**: the test that holds a reason on every row of the secret field allowance
+  table of `qa/rules` is shown red once, by a planted row with an empty reason, as the same test
+  was for the liveness table (Task 2.6). It is open until that plant is made and seen red; the
+  row is then reverted and this task ticked with the run.
+
 ## Success Criteria
 
 - [x] No package of the module is under the floor on its own tests, shown by Task 1.1.
@@ -218,4 +227,4 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 - The pin (go-qa-ci v0.15.0) landed on `main` at 54f9c0a7 and the setting `per_package = true`
   at 82a6f9b0; the `qa/go.sum` tidy at e932add1; the lint and allowlist fixes of `qa` at dda16348.
-  Task 2.5 is open.
+  The `qa` module is named under `modules` at 5ee2a320 (Task 2.5). Task 2.7 is open.
