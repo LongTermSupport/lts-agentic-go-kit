@@ -111,7 +111,7 @@ func (f *descriptorFlow) judgeCallee(call *ast.CallExpr, fn *types.Func) bool {
 		return false
 	}
 	reported := false
-	for _, i := range fact.Params[:0] {
+	for _, i := range fact.Params {
 		if i >= len(call.Args) {
 			continue
 		}
