@@ -23,10 +23,10 @@ it to whoever prints a failure: exact, with no sampler and no lock of the code u
 ## Goals
 
 - `(*Fake).Trace(n)` returns the last n events the fake saw, oldest first, each a line: an arm
-  (its due time and where it was armed), a cancel, a fire, an advance (from and to), a suspend, a
-  wall step.
-- The record is bounded, so a long test holds a fixed amount, and costs one append per event under
-  the lock the event already holds; nothing is formatted until `Trace` is called.
+  (its due time, its distance from the fake's reading and where it was armed), a cancel, a fire, an
+  advance (by how much, from which reading), a suspend, a wall step.
+- The record holds the last 256 events, so a long test holds a fixed amount, and costs one store
+  per event under the lock the event already holds; nothing is formatted until `Trace` is called.
 - No behaviour of the fake, and no error text of `AwaitDue` or `Armed`, changes.
 
 ## Non-Goals
@@ -50,14 +50,14 @@ it to whoever prints a failure: exact, with no sampler and no lock of the code u
 - [ ] ⬜ **Task 1.1**: the order of an arm, a cancel, a fire and an advance comes back as it happened,
   with due times and the fake's reading
 - [ ] ⬜ **Task 1.2**: `Trace(n)` returns the last n of a longer record, and fewer when fewer exist
-- [ ] ⬜ **Task 1.3**: the record holds a fixed number of events however many happen
+- [ ] ⬜ **Task 1.3**: after 10,000 events `Trace` returns exactly the last 256, consecutive and oldest
+  first, and `Trace(10)` the last ten
 - [ ] ⬜ **Task 1.4**: concurrent arms and a concurrent `Trace` are race-free (`go test -race`)
 
 ### Phase 2: fix
 
 - [ ] ⬜ **Task 2.1**: the record and `Trace`, red then green by the Phase 1 tests
-- [ ] ⬜ **Task 2.2**: readers by sha, the gate, the landing, then the release name on go-qa-ci's
-  written word
+- [ ] ⬜ **Task 2.2**: the tests above pass, and the change is released as a new minor version
 
 ## Success Criteria
 

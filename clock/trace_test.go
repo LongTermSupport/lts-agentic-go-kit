@@ -1,6 +1,7 @@
 package clock_test
 
 import (
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -100,13 +101,32 @@ func TestTheRecordHoldsAFixedNumberOfEventsHoweverManyHappen(t *testing.T) {
 		f.AfterFunc(time.Duration(i)*time.Second, noop)
 	}
 
-	got := f.Trace(events)
-	if len(got) == 0 || len(got) >= events {
-		t.Fatalf("the record holds %d of %d events, want a fixed number between", len(got), events)
+	const held = 256
+
+	armed := func(i int) string {
+		return fmt.Sprintf("armed due %v (in", time.Duration(i)*time.Second)
 	}
 
-	if last := got[len(got)-1]; !strings.Contains(last, "armed due 10000s") {
-		t.Fatalf("the newest event is not the last: %q", last)
+	all := f.Trace(events)
+	if len(all) != held {
+		t.Fatalf("the record holds %d of %d events, want %d", len(all), events, held)
+	}
+
+	for i, line := range all {
+		if want := armed(events - held + 1 + i); !strings.Contains(line, want) {
+			t.Fatalf("line %d is %q, want the consecutive window to say %q", i, line, want)
+		}
+	}
+
+	last := f.Trace(10)
+	if len(last) != 10 {
+		t.Fatalf("asked for 10, got %d", len(last))
+	}
+
+	for i, line := range last {
+		if want := armed(events - 10 + 1 + i); !strings.Contains(line, want) {
+			t.Fatalf("line %d of the last ten is %q, want %q", i, line, want)
+		}
 	}
 }
 
