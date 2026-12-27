@@ -113,15 +113,6 @@ func TestRefuseClosedStdoutNamesTheReasonWhenClosed(t *testing.T) {
 	}
 }
 
-// With stdout closed and stderr unable to take the line, RefuseClosedStdout still returns true, so
-// the caller exits with its code and does not stop on a panic.
-func TestRefuseClosedStdoutStillRefusesWhenStderrCannotTakeTheLine(t *testing.T) {
-	res := cmdmaintest.Child(t, ">&- 2>/dev/full", func() int { return codeIf(RefuseClosedStdout()) })
-	if res.Code != closedCode {
-		t.Fatalf("exit code %d, want %d", res.Code, closedCode)
-	}
-}
-
 func TestRefuseClosedStdoutIsSilentForDevNull(t *testing.T) {
 	res := cmdmaintest.Child(t, ">/dev/null", func() int { return codeIf(RefuseClosedStdout()) })
 	if res.Code != 0 || res.Stderr != "" {

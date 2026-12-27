@@ -78,11 +78,7 @@ func TestRefuseClosedStdoutSaysSoOnlyWhenClosed(t *testing.T) {
 	for _, c := range stdoutCases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			var said bytes.Buffer
-			got, err := refuseClosedStdout(c.fd, &said)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got != c.closed {
+			if got := refuseClosedStdout(c.fd, &said); got != c.closed {
 				t.Fatalf("refuseClosedStdout = %v, want %v", got, c.closed)
 			}
 			want := ""
@@ -100,12 +96,11 @@ type brokenWriter struct{ err error }
 
 func (b brokenWriter) Write([]byte) (int, error) { return 0, b.err }
 
-// A refusal that cannot be said is returned, not dropped.
-func TestRefuseClosedStdoutReturnsTheErrorOfSayingIt(t *testing.T) {
-	broken := errors.New("broken writer")
-	closed, err := refuseClosedStdout(-1, brokenWriter{broken})
-	if !closed || !errors.Is(err, broken) {
-		t.Fatalf("refuseClosedStdout = %v, %v, want true and the writer's error", closed, err)
+// A closed stdout whose refusal cannot be said anywhere is still refused: the caller exits with its
+// code and nothing stops on the failed write.
+func TestRefuseClosedStdoutStillRefusesWhenTheLineCannotBeSaid(t *testing.T) {
+	if !refuseClosedStdout(-1, brokenWriter{errors.New("broken writer")}) {
+		t.Fatal("a closed stdout was not refused when stderr could not take the line")
 	}
 }
 

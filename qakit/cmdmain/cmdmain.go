@@ -43,23 +43,20 @@ const closedStdoutMessage = "ERROR: stdout is closed (>&-): the verdict cannot b
 // RefuseClosedStdout says on stderr that the command cannot run when stdout was closed at start,
 // and reports whether it did; the caller then exits with its cannot-run code.
 func RefuseClosedStdout() bool {
-	closed, err := refuseClosedStdout(syscall.Stdout, os.Stderr)
-	if err != nil {
-		// Stdout is closed and stderr cannot take the line: there is nowhere left to say it, and the
-		// caller still has to exit with its code, so the answer stays true.
-		return true
-	}
-	return closed
+	return refuseClosedStdout(syscall.Stdout, os.Stderr)
 }
 
-// refuseClosedStdout is RefuseClosedStdout for the descriptor fd, saying it on w; it returns the
-// error of that write.
-func refuseClosedStdout(fd int, w io.Writer) (bool, error) {
+// refuseClosedStdout is RefuseClosedStdout for the descriptor fd, saying it on w.
+func refuseClosedStdout(fd int, w io.Writer) bool {
 	if !stdoutWasClosed(fd) {
-		return false, nil
+		return false
 	}
-	_, err := fmt.Fprintln(w, closedStdoutMessage)
-	return true, err
+	if _, err := fmt.Fprintln(w, closedStdoutMessage); err != nil {
+		// The line cannot be said anywhere else, and the caller still has to exit with its code: the
+		// answer stays true.
+		return true
+	}
+	return true
 }
 
 // privateReportMode is the permission of a report that only its writer reads back.
