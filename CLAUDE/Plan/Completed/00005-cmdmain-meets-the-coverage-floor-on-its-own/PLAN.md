@@ -1,6 +1,6 @@
 # Plan 00005: cmdmain meets the coverage floor on its own
 
-**Status**: In Progress
+**Status**: Complete (e22e0cf3)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -77,13 +77,15 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
   `go -C qa tool go-qa --root .. run --no-fix -t golangci -p <absolute package directory>` in a
   fresh copy. This is how every later unit gets the linters first; the forge is the check, never
   the first lint.
-- [ ] ⬜ **Task 2.2**: the package's own coverage is at least 90 percent (measured on the first form:
-  100.0 percent with `-race`; on the new form 100.0 percent with `-race` and shuffled order); the
+- [x] ✅ **Task 2.2** (landed on `main` e22e0cf3, forge CI green on it): the package's own coverage
+  is at least 90 percent (measured on the first form: 100.0 percent with `-race`; on the new form
+  100.0 percent with `-race` and shuffled order; 100.0 on `main` 7be3d646, Plan 00008 Task 1.1); the
   branch passes the gate (the forge's, on the landing merge).
 
 ### Phase 3: the class
 
-- [ ] ⬜ **Task 3.1**: a detector for the class, a test that changes the descriptors the test
+- [x] ✅ **Task 3.1** (landed on `main` 00ac041a, Plan 00006 Tasks 1.1 to 1.3; the routes it does
+  not see are Plan 00006 Task 1.4, open there): a detector for the class, a test that changes the descriptors the test
   runner also uses (a `Dup2` or `Dup3` call, a close of descriptor 0 to 2, an assignment to
   `os.Stdin`, `os.Stdout` or `os.Stderr`, in a test file), is Plan 00006, the next unit after this
   one. Its red case is the first form of this package's tests (`88323520` and `036d1de1`). Until it
@@ -93,7 +95,9 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 
 ## Success Criteria
 
-- [ ] `go test -cover ./qakit/cmdmain` is at least 90 percent.
+- [x] `go test -cover ./qakit/cmdmain` is at least 90 percent: 100.0 on `main` 7be3d646 (Plan 00008
+  Task 1.1), and the per-package check of the gate judges it on the forge (CI run 52085110925 on
+  `main` 5ee2a320 green).
 - [x] Each test named in Phase 1 fails when its behaviour is planted wrong. The five `ReplaceFile`
   step faults and the real-create fault were each red by name. The closed-stdout faults were re-run
   on the new tests, one test run each, each red by name: the refusal that cannot be said returns
@@ -107,5 +111,5 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 ## Delivery & Milestones
 
 - Tests first: `88323520`; the seam and the review edits: `12fe2419`, `456de279`; the new form of
-  the closed-stdout tests and the unexported functions: `b0f2c105`, `e63eb74d`, `8ed28997`. Not yet
-  landed.
+  the closed-stdout tests and the unexported functions: `b0f2c105`, `e63eb74d`, `8ed28997`. Landed
+  on `main` at e22e0cf3.
