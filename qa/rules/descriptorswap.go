@@ -524,8 +524,6 @@ func isFilePointerPointer(t types.Type) bool {
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == swapOSPkg && named.Obj().Name() == "File"
 }
 
-var followValues = false
-
 // swapHeldCalls are the calls a function value is followed to when it holds one.
 var swapHeldCalls = []string{"Close", "Dup2", "Dup3"}
 
@@ -552,7 +550,7 @@ func (f *descriptorFlow) heldFunc(e ast.Expr) *types.Func {
 // package variable that nothing in the package assigns again.
 func (f *descriptorFlow) calledThroughValue(call *ast.CallExpr) *types.Func {
 	v := f.varOf(call.Fun)
-	if v == nil || !followValues {
+	if v == nil {
 		return nil
 	}
 	if fn, ok := f.funcValues[v]; ok && f.assigns[v] == 1 {
