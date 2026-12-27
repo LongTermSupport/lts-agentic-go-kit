@@ -1,6 +1,6 @@
 # Plan 00006: a test that swaps the std descriptors is refused
 
-**Status**: In Progress
+**Status**: Complete (`87dd5cdc`)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -159,7 +159,7 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   parameters a function closes as an analysis fact, directly or through another function, in this
   package or another; a plant that makes the report loop over no parameter was red on exactly the
   three callee diagnostics on both architectures; the revert's tree equals the green rule's
-- [ ] ⬜ **Task 1.10**: the callee rule reads two more spellings of the same close. The callee
+- [x] ✅ **Task 1.10**: the callee rule reads two more spellings of the same close. The callee
   records a close only of the parameter named directly, so a function that copies its parameter
   into a variable and closes the copy is not recorded, and a helper in a test file that closes its
   parameter is not recorded either, since only files that are not tests are read. The first step
@@ -167,8 +167,12 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   assigns its parameter to a variable and closes that variable, called from a test with a std
   file; and a helper in a test file that closes its parameter, called with a std file. The rule
   then follows a variable assigned once from the parameter and reads the helpers of test files
-  too; then a plant that removes each is seen red again. Until then the analyzer's Doc names both
-  as not seen
+  too; then a plant that removes each is seen red again. Done: the two fixtures were red in a
+  forge run on both architectures (four lines missing); the rule records the functions of test
+  files and follows a variable assigned once from the parameter; a plant of each was red on
+  exactly its own lines on both architectures (the copy form: the callee diagnostic and its fact;
+  the test-file form: the diagnostic and three facts); the revert's tree equals the green rule's;
+  the two helpers of the earlier fixtures that close their parameter carry the fact they export
 
 ## The sweep
 
@@ -191,4 +195,4 @@ an exemption.
 ## Delivery & Milestones
 
 - Tasks 1.1 to 1.3 are on `main` 00ac041a; Tasks 1.4 to 1.8 are on `main` f88665b4; Task 1.9 is
-  delivered by the merge that carries this plan to `main`; Task 1.10 is open.
+  on `main` 3af5a271; Task 1.10 is delivered by the merge that carries it to `main`.
