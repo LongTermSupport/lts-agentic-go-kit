@@ -34,3 +34,9 @@ func TestCalleeClosesOneOfTwoCopies(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCalleeClosesACopyDeclaredBefore(t *testing.T) {
+	if err := shutLater(os.Stderr); err != nil { // want `Close of os.Stderr through shutLater`
+		t.Fatal(err)
+	}
+}

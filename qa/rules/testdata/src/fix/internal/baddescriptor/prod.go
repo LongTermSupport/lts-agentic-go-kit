@@ -31,3 +31,10 @@ func shutPair(f *os.File) error { // want shutPair:`closes parameter 0`
 	_ = h
 	return g.Close()
 }
+
+// shutLater declares a variable without a value, then gives it the file it is given and closes it.
+func shutLater(f *os.File) error { // want shutLater:`closes parameter 0`
+	var g *os.File
+	g = f
+	return g.Close()
+}
