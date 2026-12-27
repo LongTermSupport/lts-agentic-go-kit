@@ -15,7 +15,7 @@ func TestDup2(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Dup2(int(file.Fd()), syscall.Stdout); err != nil { // want `Dup2 in a test points a descriptor of the whole process at another file`
+	if err := syscall.Dup3(int(file.Fd()), syscall.Stdout, 0); err != nil { // want `Dup3 in a test points a descriptor of the whole process at another file`
 		t.Fatal(err)
 	}
 	if err := unix.Dup2(int(file.Fd()), 2); err != nil { // want `Dup2 in a test points a descriptor of the whole process at another file`
