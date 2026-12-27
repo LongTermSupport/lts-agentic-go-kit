@@ -45,8 +45,8 @@ find. No hang counts as fixed because it became a named failure.
   so without the assertion a result would say nothing about the defect. The condition counts its
   reads and fails the test by name after a count far above any honest wait, so that on today's
   code the test is red and does not hang. It is the same wait before and after the fix: today
-  `Poll`, red by the counting condition; after the fix `PollWithin` with a short bound, green at
-  the bound, the counting guard staying so that a broken bound still cannot hang. Show it red on
+  `Poll`, red by the counting condition; after the fix `pollWithin` with a stepping clock (Task
+  2.1), green at the bound, the counting guard staying so that a broken bound still cannot hang. Show it red on
   today's code, and the sweep of the repository's other waits of the same kind (none are expected
   in the kit) before any fix
 
@@ -59,7 +59,12 @@ find. No hang counts as fixed because it became a named failure.
   names the bound, says it ran out while the world was not idle, and carries what `seen` last read,
   as the idle give-up does. The clock is read through the clock seam the package already holds
   (`clock.Clock`, the system clock in `Poll`), so the code adds no `time.Now` and no `time.Since`
-  and the test of the bound injects a stepping clock and waits for no real time. No rule of the
+  and the test of the bound injects a stepping clock and waits for no real time. The exported
+  functions call an unexported `pollWithin(tb, clk, bound, cond, seen)`, which takes the clock;
+  the test calls that. Its clock steps once at each read of the condition, so the bound fires at
+  a fixed read count that is far below the test's guard of reads, by construction and not by the
+  speed of the host; the green half of Task 1.1 is that wait, and a short real bound is never
+  used in it. No rule of the
   kit bars a real-time read in this non-test code: the clock seam is the design. The bound uses no
   timer and no context deadline, only a comparison of two clock readings, so
   `project_realtime_bound` has nothing to flag in it. `project_testclock` and the test half of
