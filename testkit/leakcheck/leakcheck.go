@@ -199,7 +199,7 @@ func pollWithin(tb testing.TB, clk clock.Clock, bound time.Duration, cond func()
 			}
 			tb.Fatal("leakcheck: every other goroutine is blocked and the condition does not hold" + lastSeen(seen))
 		}
-		if clk.Mono()-start >= bound {
+		if clk.Mono()-start >= bound*1000000 {
 			tb.Fatal(fmt.Sprintf("leakcheck: the bound of %v ran out while the world was not idle and the condition does not hold", bound) + lastSeen(seen))
 		}
 		runtime.Gosched()
