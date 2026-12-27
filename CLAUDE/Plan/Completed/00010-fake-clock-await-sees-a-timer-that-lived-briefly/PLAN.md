@@ -84,8 +84,8 @@ existing wait keeps its meaning, a stopped timer is still not due.
 
 - [x] The test of Task 1.1 is seen red on today's code and green with the wait: the designed
   tests failed on the stubs in CI run 52155977987 and the wait passed in run 52156481461
-- [x] No existing test of the fake changes its meaning: the diff of the fake's test file from the
-  plan's first commit to the release removes no line
+- [x] No existing test of the fake changes its meaning: no existing test file of the clock package
+  is changed, and the tests of the wait are a new file
 - [x] A mark older than the ring fails by name: its test failed on the stubs and passed with the
   wait, in those two runs
 - [x] The whole gate passes, every step: run 52161092527
