@@ -47,21 +47,21 @@ it to whoever prints a failure: exact, with no sampler and no lock of the code u
 
 ### Phase 1: tests first
 
-- [ ] ⬜ **Task 1.1**: the order of an arm, a cancel, a fire and an advance comes back as it happened,
+- [x] ✅ **Task 1.1**: the order of an arm, a cancel, a fire and an advance comes back as it happened,
   with due times and the fake's reading
-- [ ] ⬜ **Task 1.2**: `Trace(n)` returns the last n of a longer record, and fewer when fewer exist
-- [ ] ⬜ **Task 1.3**: after 10,000 events `Trace` returns exactly the last 256, consecutive and oldest
+- [x] ✅ **Task 1.2**: `Trace(n)` returns the last n of a longer record, and fewer when fewer exist
+- [x] ✅ **Task 1.3**: after 10,000 events `Trace` returns exactly the last 256, consecutive and oldest
   first, and `Trace(10)` the last ten
-- [ ] ⬜ **Task 1.4**: concurrent arms and a concurrent `Trace` are race-free (`go test -race`)
+- [x] ✅ **Task 1.4**: concurrent arms and a concurrent `Trace` are race-free (`go test -race`)
 
 ### Phase 2: fix
 
-- [ ] ⬜ **Task 2.1**: the record and `Trace`, red then green by the Phase 1 tests
+- [x] ✅ **Task 2.1**: the record and `Trace`, red then green by the Phase 1 tests
 - [ ] ⬜ **Task 2.2**: the tests above pass, and the change is released as a new minor version
 
 ## Success Criteria
 
-- [ ] The tests of phase 1 fail before the fix and pass after it.
+- [x] The tests of phase 1 fail before the fix and pass after it.
 - [ ] A consumer prints the order of a failed wait from `Trace` alone.
 
 ## Delivery & Milestones
