@@ -67,27 +67,28 @@ would be a second place that holds the floor; the setting is the one place, so i
 ### Phase 2: the pin and the check
 
 - [x] ✅ **Task 2.1** (landed on `main` 54f9c0a7; the forge's gate was green on both
-  architectures on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
-  changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
-  is named. Read between the two tags (a file comparison of the module at v0.14.0 and v0.15.0, and
-  the changelog): the coverage code changes in three ways: the setting; the test-output reader that
-  now also keeps each package's reported coverage; and the stage that gathers a module's coverage
-  problems in one place. With the setting off that last change is output-only: the whole-suite
+  architectures on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and
+  `qa/go.sum`; the changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that
+  changes a verdict is named. Read between the two tags (a file comparison of the module at v0.14.0
+  and v0.15.0, and the changelog): the coverage code changes in three ways: the setting; the
+  test-output reader that now also keeps each package's reported coverage; and the stage that
+  gathers a module's coverage problems in one place. With the setting off that last change is output-only: the whole-suite
   judgement keeps its text and its pass or fail, and the nested module is still only noted. No
   other verdict changes. The change is one line of `qa/go.mod` and two added lines of `qa/go.sum`
   (the v0.14.0 lines stay), the sums the ones the public checksum database holds. The gate passes
   with the setting still off: shown by the forge's run on the landing merge (its own unit and
   readers).
+
 - [x] ✅ **Task 2.2**: once Task 1.1 lists no package under the floor and Task 2.1 has landed,
-  `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a
-  package whose own tests are cut down (a planted fault in a fresh copy, seen failing with that
-  package named), then reverted. The first run with the pin and the setting on records the tool's
-  own figures for the lowest packages (`fsx`, `reexec`, `testconn`, `qa/rules`) from a fresh copy
-  and from the gate on both architectures of the forge (its amd64 and arm jobs), and says whether
-  any differs from the list of Task 1.1, which is a hand run: the tool's count
-  settles the closeness, and a package under the floor by it is fixed first. Shown in a fresh copy
-  of `main` 54f9c0a7 with `per_package = true` under `[coverage]` beside the floor and the coverage
-  step alone (`go-qa` with `-t coverage`): untouched, the step passes; with the test files of
+  `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a package whose own tests
+  are cut down (a planted fault in a fresh copy, seen failing with that package named), then
+  reverted. The first run with the pin and the setting on records the tool's own figures for the
+  lowest packages (`fsx`, `reexec`, `testconn`, `qa/rules`) from a fresh copy and from the gate on
+  both architectures of the forge (its amd64 and arm jobs), and says whether any differs from the
+  list of Task 1.1, which is a hand run: the tool's count settles the closeness, and a package
+  under the floor by it is fixed first. Shown in a fresh copy of `main` 54f9c0a7 with
+  `per_package = true` under `[coverage]` beside the floor and the coverage step alone (`go-qa`
+  with `-t coverage`): untouched, the step passes; with the test files of
   `duration` deleted it fails naming `duration` at 0.0% on its own (whole suite 95.7%); with two
   of the five test files of `stdinread` deleted it fails naming `stdinread` at 80.0% on its own
   (whole suite 95.4%); each the only error, the whole-suite figure above the floor in both, so
@@ -97,13 +98,15 @@ would be a second place that holds the floor; the setting is the one place, so i
   s on its own tests). On the forge the go-qa jobs with the setting on took 3m51 on amd64 and 3m54
   on arm, against 4m04 and 2m29 with it off; the coverage stage alone took 34.4 s on amd64 with
   it on and 0 s with it off (read as the stage reusing the test step's run), so the setting
-  costs about half a minute there and no job came near a limit. To see the tool's own figures for the lowest packages
-  the floor was raised to 93 in a scratch copy of `main` 54f9c0a7 only (a measurement trick, never
-  a setting and never committed): the tool named `fsx` 90.2, `reexec` 91.8, `testconn` 92.3 and
-  `ttyecho` 92.7 on their own tests, the whole suite at 95.8, the same figures as the hand list of
-  Task 1.1, so none differs. Landed on `main` 82a6f9b0.
+  costs about half a minute there and no job came near a limit. To see the tool's own figures
+  for the lowest packages the floor was raised to 93 in a scratch copy of `main` 54f9c0a7 only (a
+  measurement trick, never a setting and never committed): the tool named `fsx` 90.2, `reexec`
+  91.8, `testconn` 92.3 and `ttyecho` 92.7 on their own tests, the whole suite at 95.8, the same
+  figures as the hand list of Task 1.1, so none differs. Landed on `main` 82a6f9b0.
+
 - [x] ✅ **Task 2.3**: the gate on the landing merge passes with the check on, on the forge: the
   go-qa jobs of both architectures were green on the landing merge 82a6f9b0.
+
 - [ ] ⬜ **Task 2.5**: the gate measures the `qa` module's packages and does not judge them: the
   tool reports the coverage of a module that holds the analyzer driver and is not named under
   `modules` as a note ("outside the threshold"). The kit's `qa` module holds the rule library and
@@ -119,7 +122,9 @@ would be a second place that holds the floor; the setting is the one place, so i
   `qa/rules`, `qa/driver` and `qa/internal/fzfbind` (shown by the floor raised to 93 in that
   copy: `qa/rules` at 92.6 then fails by name instead of being noted). Only then does the line
   land, as its own unit with its own readers. Until then the floor of that module is kept by
-  review. Task 2.4 comes first, because the `mod` step on `qa` fails on the old sum lines.
+  review. Tasks 2.4 and 2.6 come first: the `mod` step on `qa` failed on the old sum lines, and
+  the first scratch gate named findings in `qa` that Task 2.6 fixes.
+
 - [x] ✅ **Task 2.4** (landed on `main` e932add1): the `go.sum` of `qa` held the sum lines of
   go-qa-ci v0.11.0, v0.13.0 and v0.14.0, which no module in the build needs and `go mod tidy -diff`
   names; the `mod` step never saw them because it runs on the root module only. `go mod tidy` in
@@ -128,6 +133,31 @@ would be a second place that holds the floor; the setting is the one place, so i
   `go mod verify` are then clean in `qa`; the gate was green on both architectures of the forge on
   the landing merge (amd64 4m42, arm 3m45). Until `qa` is a named module (Task 2.5) nothing guards
   `qa/go.sum` against the same drift; the `mod` step is the check that keeps them out from then on.
+
+- [ ] ⬜ **Task 2.6**: the `qa` module is clean under the steps that name it once Task 2.5 names it.
+  The scratch gate of Task 2.5 stopped at its detector stage on 15 findings, all in `qa/rules`,
+  each fixed in the code and none excused (no suppression, no exemption, no per-path exception):
+
+  - `errcheck`, three unchecked type assertions of a switch clause to a case clause in
+    `exitanswer.go` (`markSwitch`, `onlyPositiveCases` and `collect`): each is checked, and a
+    clause that is not a case clause is skipped;
+  - `exhaustive`, three switches on a token in `exitanswer.go` (`comparesSignalOut` twice,
+    `flipComparison`): each becomes a table lookup or a comparison chain with the same answers,
+    held by the rule's existing cases;
+  - `predeclared` and `revive`, the parameter `min` of `isNonNegativeConst` in `exitanswer.go`,
+    renamed `least`;
+  - `unused` and `deadcode`, `isFromChild` in `childexit.go`: deleted, no caller;
+  - `unused`, the `reason` field of the liveness allowance row and of the secret field row: each
+    table gets the test that holds every other allowance table to a reason, so the field is read
+    where the rule says it is required;
+  - `unused`, the constants `newFn` and `newEnvFn` in `table.go`: deleted, no reader;
+  - `go-deps`, `qa/go-deps.allowlist` is written for the `qa` module, one row for each module its
+    `go.mod` requires, each with the reason it is needed, stated from what the code or the tool
+    does with it.
+
+  The unit is shown by the scoped `golangci` and `deadcode` steps clean on `qa/rules` and the
+  `go-deps` step clean on `qa`, then by the gate on the forge, and by the second scratch gate of
+  Task 2.5 reaching `mod`, `build`, `test`, `coverage` and the per-package check on `qa`.
 
 ## Success Criteria
 
