@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"go/token"
+	"slices"
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
@@ -178,6 +180,54 @@ func TestEveryClockAllowanceHasAReason(t *testing.T) {
 	for _, a := range clockAllowances {
 		if a.reason == "" || a.pkg == "" || a.fn == "" {
 			t.Errorf("allowance %+v needs a package, a function and a reason", a)
+		}
+	}
+}
+
+// The tokens a comparison of the exit code is read by: the answer of each comparison operator, and
+// of a token that is not a comparison, is stated here and not left to what a table lacks.
+func TestEachComparisonTokenHasItsAnswer(t *testing.T) {
+	cases := []struct {
+		op       token.Token
+		compares bool
+		floor    int64
+		passes   bool
+		mirror   token.Token
+	}{
+		{token.EQL, true, 1, true, token.EQL},
+		{token.NEQ, true, 0, false, token.NEQ},
+		{token.LSS, true, 0, false, token.GTR},
+		{token.GTR, true, -1, true, token.LSS},
+		{token.LEQ, true, 0, false, token.GEQ},
+		{token.GEQ, true, 0, true, token.LEQ},
+		{token.ADD, false, 0, false, token.ADD},
+	}
+	for _, c := range cases {
+		if got := slices.Contains(comparisons, c.op); got != c.compares {
+			t.Errorf("%v: compares is %v, want %v", c.op, got, c.compares)
+		}
+		floor, passes := codeComparisonFloors[c.op]
+		if passes != c.passes || (passes && floor != c.floor) {
+			t.Errorf("%v: floor %d (%v), want %d (%v)", c.op, floor, passes, c.floor, c.passes)
+		}
+		if got := flipComparison(c.op); got != c.mirror {
+			t.Errorf("%v: mirrored is %v, want %v", c.op, got, c.mirror)
+		}
+	}
+}
+
+func TestEveryLivenessAllowanceHasAReason(t *testing.T) {
+	for _, a := range livenessAllowances {
+		if a.reason == "" || a.pkg == "" || a.word == "" {
+			t.Errorf("liveness allowance %+v needs a package, a word and a reason", a)
+		}
+	}
+}
+
+func TestEverySecretFieldHasAReason(t *testing.T) {
+	for _, a := range secretFields {
+		if a.reason == "" || a.pkg == "" || a.typ == "" || a.field == "" {
+			t.Errorf("secret field %+v needs a package, a type, a field and a reason", a)
 		}
 	}
 }

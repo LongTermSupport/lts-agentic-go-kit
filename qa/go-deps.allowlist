@@ -1,0 +1,8 @@
+# Every module qa/go.mod requires, with the reason it is needed (go-qa-ci docs/go-deps.md).
+module	github.com/LongTermSupport/go-qa-ci	The pinned go-qa tool the gate runs (the tool directive); qa/driver builds on its driver package.
+module	golang.org/x/tools	The analysis framework every rule of qa/rules and the driver of qa/driver are built on.
+module	github.com/pelletier/go-toml/v2	Required by go-qa-ci: it reads the gate's configuration file.
+module	go.yaml.in/yaml/v3	Required by go-qa-ci: it reads the YAML of its ast-grep rule files.
+module	golang.org/x/mod	Required by the analysistest package of golang.org/x/tools, which the tests of qa/rules run on.
+module	golang.org/x/sync	Required by golang.org/x/tools unitchecker, which go-qa-ci's driver package runs on: errgroup.
+module	mvdan.cc/sh/v3	Required by go-qa-ci: it parses bash for its shell-script checks.

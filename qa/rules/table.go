@@ -43,12 +43,6 @@ const (
 	systemdPkg = "systemd"
 )
 
-// The functions and the reason the realtime-bound tables repeat.
-const (
-	newFn    = "New"
-	newEnvFn = "NewEnv"
-)
-
 // commandOwners maps a program to the packages that own every use of it, so its flags and
 // target forms are decided once (the gum and fzf prompts, the sudo argument form, systemctl, git).
 // A program absent from the table is unowned: any package may run it.

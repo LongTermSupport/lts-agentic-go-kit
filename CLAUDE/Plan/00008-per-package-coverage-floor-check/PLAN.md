@@ -74,10 +74,10 @@ would be a second place that holds the floor; the setting is the one place, so i
   test-output reader that now also keeps each package's reported coverage; and the stage that
   gathers a module's coverage problems in one place. With the setting off that last change is
   output-only: the whole-suite judgement keeps its text and its pass or fail, and the nested
-  module is still only noted. No other verdict changes. The change is one line of `qa/go.mod` and two added lines of `qa/go.sum`
-  (the v0.14.0 lines stay), the sums the ones the public checksum database holds. The gate passes
-  with the setting still off: shown by the forge's run on the landing merge (its own unit and
-  readers).
+  module is still only noted. No other verdict changes. The change is one line of `qa/go.mod` and
+  two added lines of `qa/go.sum` (the v0.14.0 lines stay), the sums the ones the public checksum
+  database holds. The gate passes with the setting still off: shown by the forge's run on the
+  landing merge (its own unit and readers).
 
 - [x] ✅ **Task 2.2**: once Task 1.1 lists no package under the floor and Task 2.1 has landed,
   `per_package = true` is turned on in `qa/go-qa.toml`, and shown red on a package whose own tests

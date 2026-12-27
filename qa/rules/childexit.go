@@ -180,12 +180,6 @@ func isErrorCodeField(pass *analysis.Pass, sel *ast.SelectorExpr) bool {
 	return types.Implements(recv, errType) || types.Implements(types.NewPointer(recv), errType)
 }
 
-// isFromChild is whether fn is term.FromChild, the translation of a child's code.
-func isFromChild(fn *types.Func) bool {
-	sig, ok := fn.Type().(*types.Signature)
-	return ok && sig.Recv() == nil && fn.Name() == "FromChild" && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), termPkg)
-}
-
 // isExitCodeConversion is whether call converts to term.ExitCode.
 func isExitCodeConversion(pass *analysis.Pass, call *ast.CallExpr) bool {
 	tv, found := pass.TypesInfo.Types[call.Fun]
