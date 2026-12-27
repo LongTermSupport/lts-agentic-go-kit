@@ -50,7 +50,9 @@ not a test is production code and is not judged here.
 
 A std file stored in a struct field, by a composite literal or an assignment anywhere in the
 package, is ordinary and is not reported; a Close called on that field is, since it closes the
-std file. A field closed that never holds a std file is not.
+std file. A field closed that never holds a std file is not. The field is judged, not the value
+in it: a field that holds a std file in one place and the test's own file in another is reported
+at a close of either, a known false positive.
 
 How to fix: give the code under test the descriptor as a parameter, so the test hands it a file of
 its own and no descriptor of the process is touched.`,

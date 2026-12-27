@@ -26,3 +26,17 @@ func TestFieldClosedByAssignment(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A field is judged by the field, not by the value: the same field that holds a std file in one
+// place and the test's own file in another is reported at a close of either. A known false
+// positive, pinned here.
+func TestFieldHoldingBothIsReported(t *testing.T) {
+	file, err := os.CreateTemp(t.TempDir(), "own")
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := sink{out: file}
+	if err := own.out.Close(); err != nil { // want `Close of a field that holds os.Stdout`
+		t.Fatal(err)
+	}
+}
