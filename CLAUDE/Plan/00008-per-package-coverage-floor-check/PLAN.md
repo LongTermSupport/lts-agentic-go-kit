@@ -66,8 +66,8 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 ### Phase 2: the pin and the check
 
-- [x] ✅ **Task 2.1** (landed on `main` 54f9c0a7; the forge's gate was green on both architectures
-  on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
+- [x] ✅ **Task 2.1** (landed on `main` 54f9c0a7; the forge's gate was green on both
+  architectures on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
   changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
   is named. Read between the two tags (a file comparison of the module at v0.14.0 and v0.15.0, and
   the changelog): the coverage code changes in three ways: the setting; the test-output reader that
@@ -96,8 +96,8 @@ would be a second place that holds the floor; the setting is the one place, so i
   setting on took 8m43 on the dev machine under load (the slowest package alone, `qa/rules`, 194.7
   s on its own tests). On the forge the go-qa jobs with the setting on took 3m51 on amd64 and 3m54
   on arm, against 4m04 and 2m29 with it off; the coverage stage alone took 34.4 s on amd64 with
-  it on and 0 s with it off (read as the stage reusing the test step's run), so the setting costs about half a
-  minute there and no job came near a limit. To see the tool's own figures for the lowest packages
+  it on and 0 s with it off (read as the stage reusing the test step's run), so the setting
+  costs about half a minute there and no job came near a limit. To see the tool's own figures for the lowest packages
   the floor was raised to 93 in a scratch copy of `main` 54f9c0a7 only (a measurement trick, never
   a setting and never committed): the tool named `fsx` 90.2, `reexec` 91.8, `testconn` 92.3 and
   `ttyecho` 92.7 on their own tests, the whole suite at 95.8, the same figures as the hand list of
@@ -120,14 +120,14 @@ would be a second place that holds the floor; the setting is the one place, so i
   copy: `qa/rules` at 92.6 then fails by name instead of being noted). Only then does the line
   land, as its own unit with its own readers. Until then the floor of that module is kept by
   review. Task 2.4 comes first, because the `mod` step on `qa` fails on the old sum lines.
-- [ ] ⬜ **Task 2.4**: the `go.sum` of `qa` still holds the sum lines of go-qa-ci v0.11.0, v0.13.0
-  and v0.14.0, which no module in the build needs and `go mod tidy -diff` names; the `mod` step
-  never saw them because it runs on the root module only. `go mod tidy` in `qa` removes exactly
-  six lines, the two sum lines each of v0.11.0, v0.13.0 and v0.14.0 (nothing added; the two lines
-  of v0.15.0 stay; `qa/go.mod` is unchanged), and `go mod tidy -diff` and `go mod verify` are then
-  clean in `qa`; the gate green on the forge is the last proof. Until `qa` is a named module
-  (Task 2.5) nothing guards `qa/go.sum` against the same drift; the `mod` step is the check that
-  keeps them out from then on.
+- [x] ✅ **Task 2.4** (landed on `main` e932add1): the `go.sum` of `qa` held the sum lines of
+  go-qa-ci v0.11.0, v0.13.0 and v0.14.0, which no module in the build needs and `go mod tidy -diff`
+  names; the `mod` step never saw them because it runs on the root module only. `go mod tidy` in
+  `qa` removed exactly six lines, the two sum lines each of v0.11.0, v0.13.0 and v0.14.0 (nothing
+  added; the two lines of v0.15.0 stay; `qa/go.mod` is unchanged), and `go mod tidy -diff` and
+  `go mod verify` are then clean in `qa`; the gate was green on both architectures of the forge on
+  the landing merge (amd64 4m42, arm 3m45). Until `qa` is a named module (Task 2.5) nothing guards
+  `qa/go.sum` against the same drift; the `mod` step is the check that keeps them out from then on.
 
 ## Success Criteria
 
@@ -137,4 +137,4 @@ would be a second place that holds the floor; the setting is the one place, so i
 ## Delivery & Milestones
 
 - The pin (go-qa-ci v0.15.0) landed on `main` at 54f9c0a7 and the setting `per_package = true`
-  at 82a6f9b0. Tasks 2.4 and 2.5 are open.
+  at 82a6f9b0; the `qa/go.sum` tidy at e932add1. Task 2.5 is open.
