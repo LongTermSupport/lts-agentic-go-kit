@@ -51,9 +51,10 @@ test is production code and is not judged here.
 A std file, or a variable that holds one, handed to a function that closes that parameter,
 directly or through another function, in this package or another, is reported at the call. The
 function may be a helper of a test file, and a copy of the parameter in a variable assigned once,
-by an assignment or a declaration, is the parameter. Not seen: a copy made by the result of a call
-or inside a closure, and a variable first declared from a call with several results, which is read
-as a copy when it is assigned the parameter once afterwards.
+by an assignment or a declaration, or a variable given the result of a function that returns the
+parameter, is the parameter; a function literal called with it, or capturing it, closes it when its
+body does. Not seen: a variable first declared from a call with several results, which is read as a
+copy when it is assigned the parameter once afterwards.
 
 A std file stored in a struct field, by a composite literal or an assignment anywhere in the
 package, is ordinary and is not reported; a Close called on that field is, since it closes the
@@ -64,7 +65,7 @@ at a close of either, a known false positive.
 How to fix: give the code under test the descriptor as a parameter, so the test hands it a file of
 its own and no descriptor of the process is touched.`,
 	Run:        perPass(runDescriptorSwap),
-	FactTypes:  []analysis.Fact{new(closesParamFact)},
+	FactTypes:  []analysis.Fact{new(closesParamFact), new(returnsParamFact)},
 	ResultType: noResultType,
 }
 
