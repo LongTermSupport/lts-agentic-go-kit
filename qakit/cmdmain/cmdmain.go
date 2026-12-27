@@ -45,7 +45,9 @@ const closedStdoutMessage = "ERROR: stdout is closed (>&-): the verdict cannot b
 func RefuseClosedStdout() bool {
 	closed, err := refuseClosedStdout(syscall.Stdout, os.Stderr)
 	if err != nil {
-		panic(fmt.Errorf("say that stdout is closed: %w", err))
+		// Stdout is closed and stderr cannot take the line: there is nowhere left to say it, and the
+		// caller still has to exit with its code, so the answer stays true.
+		return true
 	}
 	return closed
 }
