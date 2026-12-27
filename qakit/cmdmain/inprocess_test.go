@@ -1,104 +1,106 @@
 package cmdmain
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"syscall"
 	"testing"
 )
 
-// swapFd makes descriptor fd refer to the file at path, opened with flags, until the test ends,
-// when the descriptor is put back as it was. fd -1 for path "" closes the descriptor instead.
-func swapFd(t *testing.T, fd int, path string, flags int) {
+// ownedFd opens path with flags and returns its descriptor, closed when the test ends. The tests
+// below hand such descriptors, and never one of the test process's own, to the functions they test.
+func ownedFd(t *testing.T, path string, flags int) int {
 	t.Helper()
-	saved, err := syscall.Dup(fd)
-	if err != nil {
-		t.Fatalf("saving descriptor %d: %v", fd, err)
-	}
-	t.Cleanup(func() {
-		if err := syscall.Dup3(saved, fd, 0); err != nil {
-			t.Errorf("restoring descriptor %d: %v", fd, err)
-		}
-		if err := syscall.Close(saved); err != nil {
-			t.Errorf("closing the saved descriptor %d: %v", fd, err)
-		}
-	})
-	if path == "" {
-		if err := syscall.Close(fd); err != nil {
-			t.Fatalf("closing descriptor %d: %v", fd, err)
-		}
-		return
-	}
-	replacement, err := syscall.Open(path, flags, 0)
+	fd, err := syscall.Open(path, flags, 0)
 	if err != nil {
 		t.Fatalf("opening %s: %v", path, err)
 	}
-	if err := syscall.Dup3(replacement, fd, 0); err != nil {
-		t.Fatalf("pointing descriptor %d at %s: %v", fd, path, err)
-	}
-	if err := syscall.Close(replacement); err != nil {
-		t.Fatalf("closing the extra descriptor of %s: %v", path, err)
-	}
+	t.Cleanup(func() {
+		if err := syscall.Close(fd); err != nil {
+			t.Errorf("closing %s: %v", path, err)
+		}
+	})
+	return fd
 }
 
-// stdoutCases are the ways fd 1 can stand when a command starts, and whether each is a closed
-// stdout: a descriptor that is not open at all, one the runtime would have reopened read-write
-// on /dev/null, and the ones that deliver a verdict (a file, another device, /dev/null write-only).
+// stdoutCase is one way a descriptor can stand, and whether that is a closed stdout.
+type stdoutCase struct {
+	name   string
+	fd     int
+	closed bool
+}
+
+// stdoutCases are the ways stdout can stand when a command starts: not open at all, opened
+// read-write on /dev/null (what the Go runtime does for a closed standard descriptor), and the ones
+// that deliver a verdict (/dev/null write-only, another device, a file, a pipe). "Not open" is -1,
+// which is always the bad-descriptor error: a number opened and closed here could be taken by
+// another goroutine before it is looked at.
 func stdoutCases(t *testing.T) []stdoutCase {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "out")
 	if err := os.WriteFile(file, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return []stdoutCase{
-		{"not open", true, "", 0},
-		{"null device read-write", true, "/dev/null", syscall.O_RDWR},
-		{"null device write-only", false, "/dev/null", syscall.O_WRONLY},
-		{"another character device", false, "/dev/zero", syscall.O_RDWR},
-		{"a regular file", false, file, syscall.O_WRONLY},
+	var pipe [2]int
+	if err := syscall.Pipe(pipe[:]); err != nil {
+		t.Fatal(err)
 	}
-}
-
-// stdoutCase is one way fd 1 stands: the file it is made to refer to (none: it is closed) and how
-// that file is opened.
-type stdoutCase struct {
-	name   string
-	closed bool
-	path   string
-	flags  int
+	t.Cleanup(func() {
+		for _, fd := range pipe {
+			if err := syscall.Close(fd); err != nil {
+				t.Errorf("closing a pipe end: %v", err)
+			}
+		}
+	})
+	return []stdoutCase{
+		{"not open", -1, true},
+		{"null device read-write", ownedFd(t, "/dev/null", syscall.O_RDWR), true},
+		{"null device write-only", ownedFd(t, "/dev/null", syscall.O_WRONLY), false},
+		{"another character device", ownedFd(t, "/dev/zero", syscall.O_RDWR), false},
+		{"a regular file", ownedFd(t, file, syscall.O_WRONLY), false},
+		{"a pipe", pipe[1], false},
+	}
 }
 
 func TestStdoutWasClosedTellsEachWayStdoutCanStand(t *testing.T) {
 	for _, c := range stdoutCases(t) {
 		t.Run(c.name, func(t *testing.T) {
-			swapFd(t, syscall.Stdout, c.path, c.flags)
-			if got := StdoutWasClosed(); got != c.closed {
-				t.Fatalf("StdoutWasClosed() = %v, want %v", got, c.closed)
+			if got := stdoutWasClosed(c.fd); got != c.closed {
+				t.Fatalf("stdoutWasClosed = %v, want %v", got, c.closed)
 			}
 		})
 	}
 }
 
-func TestRefuseClosedStdoutSaysSoOnStderrOnlyWhenClosed(t *testing.T) {
+func TestRefuseClosedStdoutSaysSoOnlyWhenClosed(t *testing.T) {
 	for _, c := range stdoutCases(t) {
 		t.Run(c.name, func(t *testing.T) {
-			errFile := filepath.Join(t.TempDir(), "err")
-			if err := os.WriteFile(errFile, nil, 0o600); err != nil {
-				t.Fatal(err)
-			}
-			swapFd(t, syscall.Stderr, errFile, syscall.O_WRONLY)
-			swapFd(t, syscall.Stdout, c.path, c.flags)
-			if got := RefuseClosedStdout(); got != c.closed {
-				t.Fatalf("RefuseClosedStdout() = %v, want %v", got, c.closed)
+			var said bytes.Buffer
+			if got := refuseClosedStdout(c.fd, &said); got != c.closed {
+				t.Fatalf("refuseClosedStdout = %v, want %v", got, c.closed)
 			}
 			want := ""
 			if c.closed {
 				want = closedStdoutMessage + "\n"
 			}
-			data, err := os.ReadFile(filepath.Clean(errFile))
-			if err != nil || string(data) != want {
-				t.Fatalf("stderr %q (%v), want %q", data, err, want)
+			if said.String() != want {
+				t.Fatalf("said %q, want %q", said.String(), want)
 			}
 		})
+	}
+}
+
+// The exported functions look at fd 1. Their answers are held to the unexported ones for fd 1
+// whatever way the test process was started, so this test does not depend on it; the child-process
+// tests prove them on a really closed fd 1. (If the runner had closed stdout, the refusal line goes
+// to the real stderr, which is what the function is for.)
+func TestTheExportedFunctionsLookAtDescriptorOne(t *testing.T) {
+	want := stdoutWasClosed(syscall.Stdout)
+	if got := StdoutWasClosed(); got != want {
+		t.Fatalf("StdoutWasClosed = %v, want %v", got, want)
+	}
+	if got := RefuseClosedStdout(); got != want {
+		t.Fatalf("RefuseClosedStdout = %v, want %v", got, want)
 	}
 }

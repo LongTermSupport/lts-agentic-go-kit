@@ -16,12 +16,25 @@ test of the same shape refused by the gate.
 
 ## Goals
 
-- A project analyzer under `qa/rules`, run by the gate over the repository, reports in a test file a
-  `Dup2` or `Dup3` call (of `syscall` or `golang.org/x/sys/unix`), a close of descriptor 0, 1 or 2,
-  and an assignment to `os.Stdin`, `os.Stdout` or `os.Stderr`; it is blocking.
-- It is proved with `analysistest` against a fixture whose red case is the first form of the
-  `qakit/cmdmain` tests (commits `88323520` and `036d1de1`), and the repository is swept with it
-  clean.
+- A project analyzer under `qa/rules`, run by the gate over the repository, reports in a test file:
+  a `Dup2` or `Dup3` call (of `syscall` or `golang.org/x/sys/unix`); a `Close` of `syscall` or
+  `unix` whose argument is not a descriptor the function itself opened (a constant, a parameter, a
+  package variable: the helper of the first form closes the descriptor it is given, which is a
+  variable at the call site and 0, 1 or 2 only there); `os.Stdin.Close()`, `os.Stdout.Close()` and
+  `os.Stderr.Close()`; an assignment to `os.Stdin`, `os.Stdout` or `os.Stderr`, including through
+  a pointer taken with `&os.Stdout` or kept in a package-level alias, and an `os.NewFile` of
+  descriptor 0, 1 or 2 assigned over one; it is blocking.
+- It is proved with `analysistest` against a fixture whose red case is the helper of the first form
+  of the `qakit/cmdmain` tests verbatim, with the call that passes the stdout descriptor
+  (commits `88323520` and `036d1de1`), and whose green cases are closing a file the test opened
+  itself, `syscall.Dup` (a copy, not onto a descriptor), a `Dup3` in a file that is not a test, and
+  the in-process tests of Plan 00005, so the two plans cannot disagree.
+- What it sees is exactly the shapes above, including a variable descriptor in a close or a
+  duplication; a descriptor changed by a route not named (a call into a helper in another package,
+  a `fcntl`) is not seen, and the fixture and the sweep claim no more than that.
+- The repository is swept once with it on the final tests of Plan 00005 and found clean: there is
+  no assignment to `os.Stdout` or the other two, and no `Dup2`, `Dup3` or std close, left in any
+  test file; the files swept are named.
 
 ## Non-Goals
 

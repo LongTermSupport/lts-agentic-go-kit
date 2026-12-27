@@ -55,11 +55,12 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
 - [x] ✅ **Task 1.2**: `ReplaceFile` fails with the error of the step that failed, names it, and
   leaves the old report as it was with no sibling beside it, for each of create, write, chmod,
   sync, close and rename. Create and rename fail by real faults (a missing directory; a non-empty
-  directory at the path). Write, chmod, sync and close cannot be made to fail by a real fault on a regular file, so the steps are
-  taken through a small unexported seam: the temp file as an interface that a test fake fails at a
-  chosen step. Decided: the seam, not a loop over the steps, because a covered line is not a proved
-  step. The seam is the plain `*os.File` behind an interface with no logic of its own, so the real
-  path makes the same calls it makes today, and one existing test runs the real path end to end.
+  directory at the path). Write, chmod, sync and close cannot be made to fail by a real fault on a
+  regular file, so the steps are taken through a small unexported seam: the temp file as an
+  interface that a test fake fails at a chosen step. Decided: the seam, not a loop over the steps,
+  because a covered line is not a proved step. The seam is the plain `*os.File` behind an interface
+  with no logic of its own, so the real path makes the same calls it makes today, and one existing
+  test runs the real path end to end.
   Each fake-step test asserts three things: the error names the step, it is the step's own error,
   and no sibling file is left. For each step one fault (that step's return removed) is planted,
   seen red and reverted.
@@ -80,7 +81,9 @@ the per-package floor check that issue 63 asks for guards the class (a separate 
   runner also uses (a `Dup2` or `Dup3` call, a close of descriptor 0 to 2, an assignment to
   `os.Stdin`, `os.Stdout` or `os.Stderr`, in a test file), is Plan 00006, the next unit after this
   one. Its red case is the first form of this package's tests (`88323520` and `036d1de1`). Until it
-  lands, nothing but review stops the class coming back.
+  lands, nothing but review stops the class coming back. Fixing this instance before the detector
+  exists departs from the repository's rule of the detector first; that order is the coordinator's
+  direction for this unit only, and it is recorded here.
 
 ## Success Criteria
 
