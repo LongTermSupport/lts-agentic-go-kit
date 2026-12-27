@@ -1,6 +1,6 @@
 # Plan 00008: per package coverage floor check
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -55,11 +55,14 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 ### Phase 1: measure first
 
-- [ ] ⬜ **Task 1.1**: every package of both modules is measured on its own tests (`go test -cover`
+- [x] ✅ **Task 1.1**: every package of both modules is measured on its own tests (`go test -cover`
   of each package, no `-coverpkg`, one process, packages one at a time) on `main`, and the plan
-  names the list of packages under the floor (expected: none after Plans 00005 and 00007), so the
-  first run of the check is not a surprise. A package found under it is fixed first, on its own
-  branch, plan first, test first.
+  names the list of packages under the floor, so the first run of the check is not a surprise. A
+  package found under it is fixed first, on its own branch, plan first, test first. Measured on
+  `main` 7be3d646, 39 packages, no race: none is under the floor. The lowest are `fsx` 90.2,
+  `reexec` 91.8, `testconn` 92.3, `qa/rules` 92.6, `ttyecho` 92.7 and `proc` 93.0; `qa/driver` is
+  94.1, `execx` 94.2, `hostvars` 94.3, `qatrees` 94.3 and `gitx` 94.4; the other 28 are 95.4 to
+  100.0 (`cmdmain` 100.0). The first run of the check with the setting on would pass today.
 
 ### Phase 2: the pin and the check
 
