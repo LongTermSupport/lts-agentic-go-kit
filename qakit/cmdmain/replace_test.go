@@ -65,7 +65,7 @@ func onlyTheOldReport(t *testing.T, dir string) {
 	if err != nil || len(entries) != 1 || entries[0].Name() != "r.json" {
 		t.Fatalf("the directory holds %v (%v), want the old report alone", entries, err)
 	}
-	if data, err := os.ReadFile(filepath.Join(dir, "r.json")); err != nil || string(data) != "old" {
+	if data, err := os.ReadFile(filepath.Clean(filepath.Join(dir, "r.json"))); err != nil || string(data) != "old" {
 		t.Fatalf("the report holds %q (%v), want it as it was", data, err)
 	}
 }
