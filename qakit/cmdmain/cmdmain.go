@@ -67,7 +67,26 @@ func WriteReport(path string, data []byte) error {
 // of either, and two writers at once leave one whole file. The rename is not itself synced to the
 // directory, so after a crash the old file may still be the one found.
 func ReplaceFile(path string, data []byte, mode os.FileMode) error {
-	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	return replaceFile(path, data, mode, createSibling)
+}
+
+// tempFile is the sibling file as ReplaceFile uses it: an *os.File, which a test replaces by one
+// that fails a chosen step, since no step but the rename fails on a real regular file.
+type tempFile interface {
+	Name() string
+	Write(b []byte) (int, error)
+	Chmod(mode os.FileMode) error
+	Sync() error
+	Close() error
+}
+
+// createSibling makes the exclusive sibling of path's file that replaceFile writes.
+func createSibling(dir, pattern string) (tempFile, error) {
+	return os.CreateTemp(dir, pattern)
+}
+
+func replaceFile(path string, data []byte, mode os.FileMode, create func(dir, pattern string) (tempFile, error)) error {
+	f, err := create(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
 		return fmt.Errorf("create a sibling of %s: %w", path, err)
 	}
