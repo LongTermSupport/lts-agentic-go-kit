@@ -171,16 +171,15 @@ func (f *descriptorFlow) closesParam(body *ast.BlockStmt, param *types.Var) bool
 func (f *descriptorFlow) literalCloses(
 	lit *ast.FuncLit, args []ast.Expr, held map[*types.Var]bool,
 ) bool {
-	var params []*types.Var
+	i := 0
 	for _, field := range lit.Type.Params.List {
 		for _, name := range field.Names {
-			v, _ := f.pass.TypesInfo.Defs[name].(*types.Var)
-			params = append(params, v)
-		}
-	}
-	for i, param := range params {
-		if i < len(args) && held[f.varOf(args[i])] && param != nil && f.closesParam(lit.Body, param) {
-			return true
+			param := f.varOf(name)
+			if i < len(args) && held[f.varOf(args[i])] && param != nil &&
+				f.closesParam(lit.Body, param) {
+				return true
+			}
+			i++
 		}
 	}
 	return false
@@ -189,28 +188,18 @@ func (f *descriptorFlow) literalCloses(
 // copiesOf is the parameter and every variable of the body that is assigned once, from the
 // parameter or from another such copy: closing the copy closes the parameter.
 func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*types.Var]bool {
-	var inits []copyInit
-	assigned := map[*types.Var]int{}
+	scan := &copyScan{flow: f, assigned: map[*types.Var]int{}}
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.AssignStmt:
-			for i, l := range n.Lhs {
-				assigned[f.varOf(l)]++
-				if len(n.Lhs) == len(n.Rhs) {
-					for _, from := range f.sourcesOf(n.Rhs[i]) {
-						inits = append(inits, copyInit{f.varOf(l), from})
-					}
-				}
-			}
+			scan.give(n.Lhs, n.Rhs)
 		case *ast.ValueSpec:
-			if len(n.Names) != len(n.Values) {
-				return true
-			}
-			for i, name := range n.Names {
-				assigned[f.varOf(name)]++
-				for _, from := range f.sourcesOf(n.Values[i]) {
-					inits = append(inits, copyInit{f.varOf(name), from})
+			if len(n.Names) == len(n.Values) {
+				names := make([]ast.Expr, len(n.Names))
+				for i, name := range n.Names {
+					names[i] = name
 				}
+				scan.give(names, n.Values)
 			}
 		}
 		return true
@@ -218,8 +207,8 @@ func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*ty
 	held := map[*types.Var]bool{param: true}
 	for changed := true; changed; {
 		changed = false
-		for _, in := range inits {
-			if in.to != nil && assigned[in.to] == 1 && !held[in.to] && held[in.from] {
+		for _, in := range scan.inits {
+			if in.to != nil && scan.assigned[in.to] == 1 && !held[in.to] && held[in.from] {
 				held[in.to] = true
 				changed = true
 			}
@@ -250,6 +239,28 @@ func (f *descriptorFlow) sourcesOf(e ast.Expr) []*types.Var {
 		}
 	}
 	return from
+}
+
+// copyScan counts the assignments to each variable of a body and keeps the ones that give a
+// variable the value of another.
+type copyScan struct {
+	flow     *descriptorFlow
+	inits    []copyInit
+	assigned map[*types.Var]int
+}
+
+// give records that each of the targets is assigned, and where the two sides have the same length
+// that each is given the value of the expression opposite it.
+func (s *copyScan) give(targets, values []ast.Expr) {
+	for i, target := range targets {
+		s.assigned[s.flow.varOf(target)]++
+		if len(targets) != len(values) {
+			continue
+		}
+		for _, from := range s.flow.sourcesOf(values[i]) {
+			s.inits = append(s.inits, copyInit{s.flow.varOf(target), from})
+		}
+	}
 }
 
 // copyInit is one variable given the value of another by an assignment or a declaration.
