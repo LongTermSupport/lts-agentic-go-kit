@@ -101,7 +101,8 @@ an exemption.
 
 ## Success Criteria
 
-- [x] The analyzer is red on the first form of the `qakit/cmdmain` tests and green on the repository.
+- [x] The analyzer is red on the first form of the `qakit/cmdmain` tests and green on the
+  repository.
 
 ## Delivery & Milestones
 
