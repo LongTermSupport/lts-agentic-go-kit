@@ -59,10 +59,12 @@ find. No hang counts as fixed because it became a named failure.
   names the bound, says it ran out while the world was not idle, and carries what `seen` last read,
   as the idle give-up does. The clock is read through the clock seam the package already holds
   (`clock.Clock`, the system clock in `Poll`), so the code adds no `time.Now` and no `time.Since`
-  and the test of the bound injects a stepping clock and waits for no real time. The rules that
-  apply to this non-test code are `project_testclock` (production code takes its clock through a
-  seam) and `project_realtime_bound` (a timer or context bound set at run time: none is used,
-  the bound is a comparison of two clock readings); the gate runs both
+  and the test of the bound injects a stepping clock and waits for no real time. No rule of the
+  kit bars a real-time read in this non-test code: the clock seam is the design. The bound uses no
+  timer and no context deadline, only a comparison of two clock readings, so
+  `project_realtime_bound` has nothing to flag in it. `project_testclock` and the test half of
+  `project_realtime_bound` apply to the bound's test, which reads no wall clock and arms no real
+  timer; the gate runs both
 - [ ] ⬜ **Task 2.2**: the default bound's value and its reason, written in the code's comment: the
   bound is far above any honest wait of a world whose time is a fake clock, since such a wait ends
   when goroutines have run, which takes milliseconds to seconds on a loaded runner under the race
