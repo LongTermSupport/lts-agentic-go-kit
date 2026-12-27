@@ -149,27 +149,60 @@ func Idle() bool {
 // moves a fake clock, sends or closes is wrong; Drive is the wait that acts). A cond that
 // takes what it finds, a receive, holds once: the read after the idle reading that finds it ends
 // the wait. A world with a goroutine in the network poller (a listener, a connection) is never
-// Idle, so there Poll waits as a bare yield loop does.
+// Idle, so there Poll fails at PollBound instead.
 func Poll(tb testing.TB, cond func() bool) {
 	tb.Helper()
-	PollSeen(tb, cond, nil)
+	PollSeenWithin(tb, PollBound, cond, nil)
+}
+
+// PollBound is how long Poll and PollSeen wait in a world that is never Idle before they fail. It
+// is far above any wait of a world whose time is a fake clock, which ends once goroutines have run
+// and not once time has passed, so a slow honest run on a loaded host is not failed by it; a wait
+// that outlasts it is waiting for something no goroutine of the process will give it. A caller
+// with a longer honest wait passes its own bound to PollWithin. The bound is judged only while the
+// world is not Idle, so one that is reached is a named failure, not a hung package. The value is a
+// working figure: it is above the longest whole test of the consumers read, which bounds every
+// Poll in them, and it is not checked against a loaded host or a consumer not read.
+const PollBound = 2 * time.Minute
+
+// PollWithin is Poll with the bound the caller gives.
+func PollWithin(tb testing.TB, bound time.Duration, cond func() bool) {
+	tb.Helper()
+	PollSeenWithin(tb, bound, cond, nil)
 }
 
 // PollSeen is Poll that names what the wait last saw when it fails: seen returns the state the
-// condition judges (a count, a status, a queue's length), asked for once, after the idle world has
-// failed the condition, never while the wait goes on. A nil seen names nothing, as Poll does. seen
-// reads and never acts, as the condition does; no check holds it to that, and one that acts runs
-// only on the way to the failure. The state is named only where the wait gives up, which is a world
-// that goes Idle: where a goroutine sits in the network poller (a listener, a connection) the world
-// is never Idle, the wait never gives up, and PollSeen gives no more than Poll.
+// condition judges (a count, a status, a queue's length), asked for once, after the wait has failed
+// the condition, never while the wait goes on. A nil seen names nothing, as Poll does. seen reads
+// and never acts, as the condition does; no check holds it to that, and one that acts runs only on
+// the way to the failure.
 func PollSeen(tb testing.TB, cond func() bool, seen func() string) {
 	tb.Helper()
+	PollSeenWithin(tb, PollBound, cond, seen)
+}
+
+// PollSeenWithin is PollSeen with the bound the caller gives. The bound counts from the call, on
+// the system clock, and is judged only on a read of the condition that did not hold in a world
+// that is not Idle, so an Idle world still ends the wait first.
+func PollSeenWithin(tb testing.TB, bound time.Duration, cond func() bool, seen func() string) {
+	tb.Helper()
+	pollWithin(tb, clock.System(), bound, cond, seen)
+}
+
+// pollWithin is PollSeenWithin on the clock the caller gives, so that a test of the bound steps
+// the clock and waits for no real time.
+func pollWithin(tb testing.TB, clk clock.Clock, bound time.Duration, cond func() bool, seen func() string) {
+	tb.Helper()
+	start := clk.Mono()
 	for !cond() {
 		if Idle() {
 			if cond() {
 				return // held at the read after the idle one: a condition that takes what it finds holds once
 			}
 			tb.Fatal("leakcheck: every other goroutine is blocked and the condition does not hold" + lastSeen(seen))
+		}
+		if clk.Mono()-start >= bound {
+			tb.Fatal(fmt.Sprintf("leakcheck: the bound of %v ran out while the world was not idle and the condition does not hold", bound) + lastSeen(seen))
 		}
 		runtime.Gosched()
 	}

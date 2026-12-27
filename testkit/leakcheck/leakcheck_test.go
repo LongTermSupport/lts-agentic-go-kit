@@ -2,6 +2,7 @@ package leakcheck
 
 import (
 	"fmt"
+	"net"
 	"os"
 	"runtime"
 	"slices"
@@ -359,6 +360,95 @@ func TestPollFailsWhenNothingCanMakeTheConditionHold(t *testing.T) {
 	}()
 	<-done
 	if len(tb.errs) != 1 || !strings.Contains(tb.errs[0], "every other goroutine is blocked") {
+		t.Fatalf("errors %q", tb.errs)
+	}
+}
+
+// steppingClock is a clock whose monotonic reading moves by step at each read, so that a bound
+// on it runs out after a fixed number of reads, whatever the speed of the host.
+type steppingClock struct {
+	clock.Clock
+
+	now  time.Duration
+	step time.Duration
+}
+
+func (s *steppingClock) Mono() time.Duration {
+	s.now += s.step
+	return s.now
+}
+
+// PollWithin returns once the condition holds, as Poll does, with the bound the caller gives.
+func TestPollWithinReturnsOnceTheConditionHolds(t *testing.T) {
+	var n atomic.Int64
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		n.Store(1)
+	}()
+	PollWithin(t, time.Minute, func() bool { return n.Load() == 1 })
+	<-done
+}
+
+// pollGuardReads is how many times the condition of the wait below is read before the test ends
+// the wait itself: far above any honest wait of a world that is still, so that a Poll that never
+// gives up fails the test by name and does not run to the package's timeout.
+const pollGuardReads = 5000
+
+// inNetworkPoller is whether another goroutine waits in the network poller.
+func inNetworkPoller() bool {
+	return slices.ContainsFunc(all()[1:], func(g goroutine) bool {
+		head, _, _ := strings.Cut(g.stack, "\n")
+		return strings.Contains(head, "IO wait")
+	})
+}
+
+// A world with a goroutine in the network poller is never Idle, so Poll cannot give up on the
+// idleness of the world there: a condition that never holds must still end the wait by a failure.
+func TestPollFailsWhereAGoroutineSitsInTheNetworkPoller(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	accepted := make(chan struct{})
+	go func() {
+		defer close(accepted)
+		if conn, err := ln.Accept(); err == nil {
+			t.Errorf("accepted a connection from %v that nobody made", conn.RemoteAddr())
+		}
+	}()
+	defer func() {
+		if err := ln.Close(); err != nil {
+			t.Error(err)
+		}
+		<-accepted
+	}()
+	for steps := 0; !inNetworkPoller(); steps++ {
+		if Idle() || steps == 100000 {
+			t.Fatal("the listener's goroutine never reached the network poller")
+		}
+		runtime.Gosched()
+	}
+	if Idle() {
+		t.Fatal("the world is idle with a goroutine in the network poller: nothing here is proved")
+	}
+	tb := &fakeTB{TB: t}
+	var reads int
+	guarded := false
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		pollWithin(tb, &steppingClock{Clock: clock.System(), step: time.Second}, 10*time.Second, func() bool {
+			reads++
+			guarded = reads == pollGuardReads
+			return guarded
+		}, func() string { return fmt.Sprintf("%d reads", reads) })
+	}()
+	<-done
+	if guarded {
+		t.Fatalf("Poll read a condition that never holds %d times and was still waiting", reads)
+	}
+	if len(tb.errs) != 1 || !strings.Contains(tb.errs[0], "the bound of 10s ran out") || !strings.Contains(tb.errs[0], "last seen: ") {
 		t.Fatalf("errors %q", tb.errs)
 	}
 }

@@ -58,6 +58,7 @@ type event struct {
 	mono time.Duration
 	d    time.Duration // an arm's distance from mono
 	at   string        // where an arm was armed
+	fn   string        // the function that armed it, its full name
 	ms   int64         // a wall step
 }
 
@@ -122,7 +123,7 @@ func (f *Fake) AfterFunc(d time.Duration, fn func()) func() bool {
 	at, by := armedAt()
 	w := &waiter{due: f.mono + d, seq: f.seq, fire: fn, at: at, fn: by}
 	f.waiters = append(f.waiters, w)
-	f.record(event{kind: eventArmed, due: w.due, mono: f.mono, d: d, at: at})
+	f.record(event{kind: eventArmed, due: w.due, mono: f.mono, d: d, at: at, fn: by})
 	f.signal()
 	return func() bool { return f.disarm(w) }
 }
@@ -146,6 +147,8 @@ func (f *Fake) Waiters() int {
 // context's error: a test waits on the timer it means before it advances, never on time, and
 // never on a count of waiters, which a timer it did not mean can make.
 // A due two waiters share is refused (ErrAmbiguousDue), naming where each was armed.
+// It sees only the waiters armed when it looks, so a timer stopped before then is missed:
+// AwaitDueSince answers for a timer armed since a mark, stopped or not.
 func (f *Fake) AwaitDue(ctx context.Context, d time.Duration) error {
 	return f.await(ctx, d, "")
 }
@@ -176,6 +179,55 @@ func (f *Fake) await(ctx context.Context, d time.Duration, fn string) error {
 			return ctx.Err()
 		}
 	}
+}
+
+// ErrMarkLost is AwaitDueSince's answer when more events have happened since its mark than the
+// fake remembers: it cannot say whether a timer was armed since.
+var ErrMarkLost = errors.New("clock: the mark is not among the events the fake remembers")
+
+// Mark is how many events the fake has seen, the point AwaitDueSince counts arms from.
+func (f *Fake) Mark() uint64 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.seen
+}
+
+// AwaitDueSince returns once a waiter was armed after mark with distance d from its own arming
+// instant, in the function fn when fn is not empty, whether the waiter is still armed or not: it
+// is for a timer that the code under test may stop in the step that arms it, which AwaitDue can
+// miss. It answers from the fake's remembered events, so it returns ErrMarkLost when more events
+// than the fake remembers have happened since mark. It never refuses two arms, so a caller names
+// the function that arms the timer it means, or another's arm answers for it.
+func (f *Fake) AwaitDueSince(ctx context.Context, mark uint64, d time.Duration, fn string) error {
+	for {
+		f.mu.Lock()
+		armed, err := f.armedSinceLocked(mark, d, fn)
+		changed := f.changed
+		f.mu.Unlock()
+		if armed || err != nil {
+			return err
+		}
+		select {
+		case <-changed:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// armedSinceLocked is whether an arm of distance d, by fn when fn is not empty, is among the events
+// since mark, and ErrMarkLost when an event since mark is not held; the caller holds mu.
+func (f *Fake) armedSinceLocked(mark uint64, d time.Duration, fn string) (bool, error) {
+	if mark > f.seen || f.seen-mark > traceCap {
+		return false, ErrMarkLost
+	}
+	for i := mark; i < f.seen; i++ {
+		e := f.events[i%traceCap]
+		if e.kind == eventArmed && e.d == d && (fn == "" || strings.HasSuffix(e.fn, "."+fn)) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // Armed is whether a waiter due d from the fake's present reading is armed now: AwaitDue's
