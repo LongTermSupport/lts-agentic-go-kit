@@ -124,7 +124,7 @@ func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*ty
 			}
 			for i, l := range as.Lhs {
 				v := f.varOf(l)
-				if v != nil && assigned[v] == 1 && !held[v] && held[f.varOf(as.Rhs[i])] {
+				if v != nil && assigned[v] == 0 && !held[v] && held[f.varOf(as.Rhs[i])] {
 					held[v] = true
 					changed = true
 				}
