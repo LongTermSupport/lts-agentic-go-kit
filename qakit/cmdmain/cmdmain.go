@@ -82,7 +82,11 @@ type tempFile interface {
 
 // createSibling makes the exclusive sibling of path's file that replaceFile writes.
 func createSibling(dir, pattern string) (tempFile, error) {
-	return os.CreateTemp(dir, pattern)
+	f, err := os.CreateTemp(dir, pattern)
+	if err != nil {
+		return nil, err
+	}
+	return f, nil
 }
 
 func replaceFile(path string, data []byte, mode os.FileMode, create func(dir, pattern string) (tempFile, error)) error {
