@@ -92,7 +92,8 @@ find. No hang counts as fixed because it became a named failure.
   12.05 s, so the real margin is likely far wider, but the time of that long test's setup is
   unmeasured and no measurement aid is added for a figure the argument does not need. The reach
   is the logs held, passing runs only; a loaded host is unmeasured, and a consumer outside the
-  organisation is unknown. The value stays a working figure, and a longer test found in any later read moves it
+  organisation is unknown. The value stays a working figure, and a longer test found in any
+  later read moves it
 - [ ] ⬜ **Task 2.3**: the whole gate on the head
 
 ### Phase 3: release
