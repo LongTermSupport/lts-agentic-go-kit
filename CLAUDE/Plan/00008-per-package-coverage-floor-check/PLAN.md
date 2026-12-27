@@ -66,8 +66,8 @@ would be a second place that holds the floor; the setting is the one place, so i
 
 ### Phase 2: the pin and the check
 
-- [ ] ⬜ **Task 2.1** (landed with this box open; ticked in the record once the forge's gate on
-  both architectures is green on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
+- [x] ✅ **Task 2.1** (landed on `main` 54f9c0a7; the forge's gate was green on both architectures
+  on the landing merge): the pin moves to go-qa-ci v0.15.0 in `qa/go.mod` and `qa/go.sum`; the
   changelog from v0.14.0 to v0.15.0 is read and anything besides the setting that changes a verdict
   is named. Read between the two tags (a file comparison of the module at v0.14.0 and v0.15.0, and
   the changelog): the coverage code changes in three ways: the setting; the test-output reader that
