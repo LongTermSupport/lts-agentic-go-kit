@@ -74,7 +74,9 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   of the proof of any new analyzer, beside its own test and scoped lint: the proof of a new
   analyzer is the whole gate, `go -C qa tool go-qa --root .. run --no-fix`, every step it lists
   passed, run once `qa` is named under `modules`
-- [ ] ⬜ **Task 1.4**: the file a helper process is given. `Helper.Given` in `reexec` returns a
+- [x] ✅ **Task 1.4** (the test of the count was seen red before the fix; the test that the
+  child keeps its inherited environment was seen red with a planted fault, reverted): the file a
+  helper process is given. `Helper.Given` in `reexec` returns a
   file made from descriptor 3 plus an index, and the helper closes it. It refuses a negative index
   and does not know how many files it was given, so an index past them names a descriptor that
   belongs to something else in the helper, and closing it is the hazard this plan exists for. The
@@ -88,8 +90,10 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   What no rule can see stays open, and that is the owner's decision: a file
   made from a descriptor number that another function computes and a test then closes, because
   the number's owner is known only at run time. The instance is fixed, which is not an exemption
-- [ ] ⬜ **Task 1.5**: the raw system call spelling. A `Syscall`, `Syscall6` or `RawSyscall` of
-  `syscall` or `unix` whose number is one of the package's own constants `SYS_CLOSE`, `SYS_DUP`,
+- [x] ✅ **Task 1.5** (the number is read by value, so a constant of the test's own that equals
+  one of the package's is read too; `RawSyscall6` is read as the others; each read was seen red
+  with its fixtures first and with a planted fault): the raw system call spelling. A `Syscall`,
+  `Syscall6` or `RawSyscall` of `syscall` or `unix` whose number is one of the package's own constants `SYS_CLOSE`, `SYS_DUP`,
   `SYS_DUP2` or `SYS_DUP3` is read as the call it spells, by the same rule: a duplication onto a
   descriptor is reported whatever its arguments, and a close whose descriptor is not one the
   function opened is reported. A number that is not one of those constants (a variable or a
@@ -97,7 +101,9 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   variable cannot be known: that part stays open, which is the owner's decision. A fixture red
   case for each spelled constant on the platform the gate runs, and a green case (a raw close of
   a descriptor the function opened), come first
-- [ ] ⬜ **Task 1.6**: the call through a function value. A local variable assigned once, at its
+- [x] ✅ **Task 1.6** (seen red with its fixtures first and with a planted fault; a local variable
+  is followed when it is assigned once, anywhere in the function): the call through a function
+  value. A local variable assigned once, at its
   declaration, `syscall.Close`, `unix.Close`, `syscall.Dup2`, `syscall.Dup3` or the `unix`
   equivalents, and never reassigned or had its address taken in the function, is read as the
   function it holds when it is called; so is a package-level variable that is only ever given
