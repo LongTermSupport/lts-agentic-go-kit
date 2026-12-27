@@ -159,7 +159,7 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   parameters a function closes as an analysis fact, directly or through another function, in this
   package or another; a plant that makes the report loop over no parameter was red on exactly the
   three callee diagnostics on both architectures; the revert's tree equals the green rule's
-- [ ] ⬜ **Task 1.10**: the callee rule reads two more spellings of the same close. The callee
+- [x] ✅ **Task 1.10**: the callee rule reads two more spellings of the same close. The callee
   records a close only of the parameter named directly, so a function that copies its parameter
   into a variable and closes the copy is not recorded, and a helper in a test file that closes its
   parameter is not recorded either, since only files that are not tests are read. The first step
@@ -167,8 +167,28 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   assigns its parameter to a variable and closes that variable, called from a test with a std
   file; and a helper in a test file that closes its parameter, called with a std file. The rule
   then follows a variable assigned once from the parameter and reads the helpers of test files
-  too; then a plant that removes each is seen red again. Until then the analyzer's Doc names both
-  as not seen
+  too; then a plant that removes each is seen red again. Done: the two fixtures were red in a
+  forge run on both architectures (four lines missing); the rule records the functions of test
+  files and follows a variable assigned once from the parameter; a plant of each was red on
+  exactly its own lines on both architectures (the copy form: the callee diagnostic and its fact;
+  the test-file form: the diagnostic and three facts); the revert's tree equals the green rule's;
+  the two helpers of the earlier fixtures that close their parameter carry the fact they export.
+  The declaration form, a variable declared with the parameter as its initial value, was closed
+  in the same task: its fixture was red in a forge run on both architectures, the rule reads it,
+  and a plant that leaves it out was red on exactly its two lines with the fixture of a copy made
+  by one assignment of two values, read already and pinned green, untouched. A variable declared
+  without a value and given the parameter later is a copy as well: a first change counted every
+  declared name as an assignment and lost it, its fixture was red in a forge run on both
+  architectures, the fix counts a declaration only when it gives values, and a plant that counts
+  every name again was red on exactly its two lines
+- [ ] ⬜ **Task 1.11**: the callee rule reads a copy made by the result of a call or inside a
+  closure. A function that closes a variable which a call returned the parameter into, or a
+  closure that closes the parameter it captures, is not recorded as closing it. The first step is
+  a fixture of each, called from a test with a std file, red by its own message in a forge run
+  read by its id; the rule then follows them; then a plant that leaves each out is seen red
+  again. The same task covers a variable declared from a call with several results and given the
+  parameter once afterwards, which is read as a copy today though it first held a result of the
+  call. Until then the analyzer's Doc names these as not seen
 
 ## The sweep
 
@@ -191,4 +211,4 @@ an exemption.
 ## Delivery & Milestones
 
 - Tasks 1.1 to 1.3 are on `main` 00ac041a; Tasks 1.4 to 1.8 are on `main` f88665b4; Task 1.9 is
-  delivered by the merge that carries this plan to `main`; Task 1.10 is open.
+  on `main` 3af5a271; Task 1.10 is delivered by the merge that carries it to `main`; Task 1.11 is open.

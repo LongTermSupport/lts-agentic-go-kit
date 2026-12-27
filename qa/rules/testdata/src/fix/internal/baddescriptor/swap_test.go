@@ -7,7 +7,7 @@ import (
 
 // swapFd makes descriptor fd refer to the file at path, opened with flags, until the test ends,
 // when the descriptor is put back as it was. fd -1 for path "" closes the descriptor instead.
-func swapFd(t *testing.T, fd int, path string, flags int) {
+func swapFd(t *testing.T, fd int, path string, flags int) { // want swapFd:`closes parameter 1`
 	t.Helper()
 	saved, err := syscall.Dup(fd)
 	if err != nil {
