@@ -78,7 +78,8 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   named gap, and the task decides each: a second rule that closes it, or a statement that it stays
   open, which is the owner's decision and not the agent's. The known example is the `reexec`
   package: the close of the file a helper process is given sits in `Helper.Given`, a file that is
-  not a test, where this rule does not look
+  not a test, where this rule does not look; `Given` refuses a negative index and does not know
+  how many files it was given, so an index past them is also named here
 
 ## Success Criteria
 

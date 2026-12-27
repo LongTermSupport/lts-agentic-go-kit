@@ -53,7 +53,10 @@ var helpers = Helpers{
 		return 0
 	},
 	"files": func(h *Helper) int {
-		f := h.Given(0)
+		f, err := h.Given(0)
+		if err != nil {
+			return 2
+		}
 		if _, err := f.WriteString("from the helper\n"); err != nil {
 			return 5
 		}
@@ -96,12 +99,23 @@ func TestGivenIsTheDescriptorAfterTheStdOnesPlusItsIndex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := (&Helper{}).Given(opened - firstGivenFd)
+	got, err := (&Helper{}).Given(opened - firstGivenFd)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if int(got.Fd()) != opened {
 		t.Errorf("Given(%d) is descriptor %d, want %d", opened-firstGivenFd, got.Fd(), opened)
 	}
 	if err := got.Close(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestGivenRefusesAnIndexThatNamesAStdDescriptor(t *testing.T) {
+	for _, i := range []int{-1, -2, -3} {
+		if f, err := (&Helper{}).Given(i); err == nil || f != nil {
+			t.Errorf("Given(%d) = %v, %v, want a refusal and no file", i, f, err)
+		}
 	}
 }
 
