@@ -84,11 +84,11 @@ find. No hang counts as fixed because it became a named failure.
   the longest whole test among a consumer's tests is an upper bound on every `Poll` in them. The
   reason for two minutes is that it is above the longest whole test that holds a `Poll` in the
   passing forge job logs of the one consumer that uses it (92.33 s, over 33 logs on both
-  architectures; no passing test in them reached 120 s), so no `Poll` of those tests can reach it. The margin of that whole test is about
-  1.3 times, the worst case, since the `Poll` is only a part of its test. A bound is judged only
-  while the world is not idle, so a bound reached is a named failure and never the package's
-  watchdog. The longest test that calls `Poll` directly took 3.55 s and the
-  slowest other test in the files that call a helper holding a `Poll` took 12.05 s, so the real
+  architectures; no passing test in them reached 120 s), so no `Poll` of those tests can reach
+  it. The margin of that whole test is about 1.3 times, the worst case, since the `Poll` is only
+  a part of its test. A bound is judged only while the world is not idle, so a bound reached is a
+  named failure and never the package's watchdog. The longest test that calls `Poll` directly
+  took 3.55 s and the slowest other test in the files that call a helper holding a `Poll` took 12.05 s, so the real
   margin is likely far wider, but the time of that long test's setup is unmeasured and no
   measurement aid is added for a figure the argument does not need. The reach is the logs held,
   passing runs only; a loaded host is unmeasured, and a consumer outside the organisation is
