@@ -39,15 +39,16 @@ existing wait keeps its meaning, a stopped timer is still not due.
 
 - [ ] ⬜ **Task 1.1**: the fake gains declared stubs of `Mark` and `AwaitDueSince`. Their
   bodies have today's behaviour (the live set), so that the package compiles and a test of the
-  new call is red by assertion and not by a compile error. Four tests, each seen red on the stubs
-  by the forge run's id. A timer armed and stopped after the mark is seen, with a context that
-  is already ended: today the context's error comes back and the test fails by name saying the arm
-  was not seen. A timer armed before the mark and still armed is not seen, which the live-set
-  stub gets wrong. A timer armed after the mark by another function is not seen, which the
-  stub also gets wrong when the call names a function. A timer armed after the mark with another
-  distance is not seen, a case the stub already passes and the real wait must keep. More events
-  than the ring holds after the mark return the named error, with a bounded wait. The same tests
-  pass once the arm is remembered
+  new call is red by assertion and not by a compile error. Six cases, each seen red on the
+  stubs by the forge run's id where it can be red. A timer armed and stopped after the mark is
+  seen, with a context that is already ended: today the context's error comes back and the test
+  fails by name saying the arm was not seen. A timer armed before the mark and still armed is not
+  seen, which the live-set stub gets wrong. A timer armed after the mark by another function, or
+  with another distance, is not seen when the call names a function or a distance: the stub
+  already passes these two and the real wait must keep them. More events than the ring holds after the mark return the named error, with a
+  bounded wait. Exactly as many events as the ring holds after the mark do not return the error,
+  since a rule off by one is the defect that error exists to prevent. The same tests pass once
+  the arm is remembered
 
 ### Phase 2: the wait
 

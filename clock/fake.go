@@ -178,6 +178,22 @@ func (f *Fake) await(ctx context.Context, d time.Duration, fn string) error {
 	}
 }
 
+// ErrMarkLost is AwaitDueSince's answer when more events have happened since its mark than the
+// fake remembers: it cannot say whether a timer was armed since.
+var ErrMarkLost = errors.New("clock: the mark is older than the events the fake remembers")
+
+// Mark is how many events the fake has seen, the point AwaitDueSince counts arms from.
+func (f *Fake) Mark() uint64 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.seen
+}
+
+// AwaitDueSince is AwaitDue for a waiter armed after mark, whether it is still armed or not.
+func (f *Fake) AwaitDueSince(ctx context.Context, _ uint64, d time.Duration, fn string) error {
+	return f.await(ctx, d, fn)
+}
+
 // Armed is whether a waiter due d from the fake's present reading is armed now: AwaitDue's
 // question asked without waiting, so a test names the timer it means rather than counting. A
 // due two waiters share is refused as AwaitDue refuses it.
