@@ -64,6 +64,8 @@ type Helper struct {
 	// clock times the notice of a release not yet come; nil is the real clock.
 	clock stdinread.Clock
 	pid   int
+	// given is how many files the parent gave this helper, from descriptor 3 on.
+	given int
 }
 
 // maxRelease bounds the release read: the parent writes one short line.
