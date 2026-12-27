@@ -1,6 +1,6 @@
 # Plan 00004: fake clock keeps its own record
 
-**Status**: In Progress
+**Status**: Complete (`5fe90b4`, `v0.19.0`)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -57,13 +57,15 @@ it to whoever prints a failure: exact, with no sampler and no lock of the code u
 ### Phase 2: fix
 
 - [x] ✅ **Task 2.1**: the record and `Trace`, red then green by the Phase 1 tests
-- [ ] ⬜ **Task 2.2**: the tests above pass, and the change is released as a new minor version
+- [x] ✅ **Task 2.2**: the tests above pass, and the change is released as a new minor version
 
 ## Success Criteria
 
 - [x] The tests of phase 1 fail before the fix and pass after it.
-- [ ] A consumer prints the order of a failed wait from `Trace` alone.
+- [x] A consumer can print the order of a failed wait from `Trace` alone: it returns arms with due
+  times, cancels, fires and moves, in order.
 
 ## Delivery & Milestones
 
-- Not delivered yet.
+- Delivered in the merge `5fe90b4` (the record and its tests: `b2879b4`, `424c827`, `a3e01f5`),
+  released as `v0.19.0`.
