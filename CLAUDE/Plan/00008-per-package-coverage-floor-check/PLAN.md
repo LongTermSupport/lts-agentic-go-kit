@@ -43,11 +43,10 @@ such setting. So the check needs two things:
 - the pin moved to v0.15.0, which is its own unit with its own readers (a change of the pinned
   tool, its `go.sum` lines, and the gate run on it); and
 - `per_package = true` in the `[coverage]` table of `qa/go-qa.toml`, at the floor already there (90).
-  Turning it on tightens the gate and loosens nothing, so it needs no exemption and the readers'
-  agreement on the exact setting; it is turned on only once no package is under the floor, so it
-  carries no exemption list. The kit's CI does
-  not shard its test run (`.github/workflows` holds no shard), so the check is judged there; over
-  merged shard profiles go-qa-ci would not judge it and say so in a note.
+  Turning it on tightens the gate and loosens nothing: it is turned on only once no package is under
+  the floor, with no exemption list. The kit's CI does not shard its test run (`.github/workflows`
+  holds no shard), so the check is judged there; a sharded run would not be judged, and go-qa-ci
+  says so.
 
 A kit command under `qa/` that measures each package itself would run the tests a second time and
 would be a second place that holds the floor; the setting is the one place, so it is the plan.
