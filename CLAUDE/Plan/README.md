@@ -14,6 +14,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
 - [00006: a test that swaps the std descriptors is refused](00006-a-test-that-swaps-the-std-descriptors-is-refused/PLAN.md) — In Progress: a project analyzer refuses a test that changes the descriptors the test runner also uses
 - [00008: per package coverage floor check](00008-per-package-coverage-floor-check/PLAN.md) — In Progress: the gate judges each package on its own tests (issue 63), through go-qa-ci's per-package setting
+- [00009: leakcheck poll gives up where the world is never idle](00009-leakcheck-poll-gives-up-where-the-world-is-never-idle/PLAN.md) — Not Started: `leakcheck.Poll` ends by a named failure at a bound in a world with a goroutine in the network poller
 
 ## Completed Plans
 
@@ -24,6 +25,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 8
-- **Active**: 4
+- **Total**: 9
+- **Active**: 5
 - **Completed**: 4
