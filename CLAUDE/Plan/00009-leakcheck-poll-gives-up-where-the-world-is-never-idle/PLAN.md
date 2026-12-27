@@ -1,6 +1,6 @@
 # Plan 00009: leakcheck poll gives up where the world is never idle
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -39,7 +39,7 @@ find. No hang counts as fixed because it became a named failure.
 
 ### Phase 1: the test first
 
-- [ ] ⬜ **Task 1.1**: a test of `Poll` on a world with a goroutine in the network poller (a
+- [x] ✅ **Task 1.1**: a test of `Poll` on a world with a goroutine in the network poller (a
   listener with an accept pending) and a condition that never holds. The test first asserts that
   `Idle` is false in that world, and only then waits: on an idle world `Poll` already fails today,
   so without the assertion a result would say nothing about the defect. The condition counts its
@@ -48,11 +48,13 @@ find. No hang counts as fixed because it became a named failure.
   `Poll`, red by the counting condition; after the fix `pollWithin` with a stepping clock (Task
   2.1), green at the bound, the counting guard staying so that a broken bound still cannot hang.
   Show it red on today's code, and the sweep of the repository's other waits of the same kind
-  (none are expected in the kit) before any fix
+  (none are expected in the kit) before any fix. Done: the test was red in a forge run
+  (52152294902) on exactly that test, and the sweep found no other wait of the kind: the loops that
+  yield are the package's own, two bounded loops of its tests, and the text of a rule's message
 
 ### Phase 2: the bound
 
-- [ ] ⬜ **Task 2.1**: `PollWithin(tb, bound, cond)` and `PollSeenWithin(tb, bound, cond, seen)`,
+- [x] ✅ **Task 2.1**: `PollWithin(tb, bound, cond)` and `PollSeenWithin(tb, bound, cond, seen)`,
   with `Poll` and `PollSeen` calling them at a named default bound. The bound is real elapsed
   time, counted from the call of `PollWithin`, and judged only on a read of the condition that did
   not hold in a world found not idle, so an idle world still ends first, as before. The failure
@@ -68,8 +70,10 @@ find. No hang counts as fixed because it became a named failure.
   the design. The bound uses no timer and no context deadline, only a comparison of two clock
   readings, so `project_realtime_bound` has nothing to flag in it. `project_testclock` and the
   test half of `project_realtime_bound` apply to the bound's test, which reads no wall clock and
-  arms no real timer; the gate runs both
-- [ ] ⬜ **Task 2.2**: the default bound's value and its reason, written in the code's comment: the
+  arms no real timer; the gate runs both. Done: the test of the bound was green in a forge run
+  (52153138762); a plant that passes the bound so that it never fires was red in a forge run
+  (52153614279) on exactly that test, and the revert's tree equals the tree it was planted on
+- [x] ✅ **Task 2.2**: the default bound's value and its reason, written in the code's comment: the
   bound is far above any honest wait of a world whose time is a fake clock, since such a wait ends
   when goroutines have run, which takes milliseconds to seconds on a loaded runner under the race
   detector, so a slow honest run is not made red; a run that waits longer than the bound is
@@ -93,14 +97,18 @@ find. No hang counts as fixed because it became a named failure.
   unmeasured, and this argument needs no measurement of it. The reach
   is the logs held, passing runs only; a loaded host is unmeasured, and a consumer outside the
   organisation is unknown. The value stays a working figure, and a longer test found in any
-  later read moves it
-- [ ] ⬜ **Task 2.3**: the whole gate on the head
+  later read moves it. Done: the value and its reason are written in the comment of `PollBound`,
+  which says the value is a working figure
+- [x] ✅ **Task 2.3**: the whole gate on the head. Done: CI run 52161092527 on the branch of the
+  merge that carries the bound passed every step in both architecture jobs (161294009157 and
+  161294009382), and Public safety run 52161092519 passed
 
 ### Phase 3: release
 
-- [ ] ⬜ **Task 3.1**: the change is additive (new exported identifiers), so it is released as a
-  new minor version, `v0.20.0` unless another change lands first, with the name written here once
-  it is known. The new exported identifiers are `PollWithin`, `PollSeenWithin` and `PollBound`
+- [x] ✅ **Task 3.1**: the change is additive (new exported identifiers), so it is released as a
+  new minor version, `v0.20.0`, an annotated signed tag on the merge that carries it. The new
+  exported identifiers are `PollWithin`, `PollSeenWithin` and `PollBound`. Done: the CI of the
+  push to `main` (52161416997) and of the tag (52161716251) passed
 
 - [ ] ⬜ **Task 3.2**: after the release, close the gap the default leaves: measure the time the
   setup `Poll`s of the longest test take by their own, and the longest `Poll` on a host more
@@ -109,12 +117,15 @@ find. No hang counts as fixed because it became a named failure.
 
 ## Success Criteria
 
-- [ ] The test of Task 1.1 is seen red on today's code and green with the bound
-- [ ] A consumer can pass its own bound, and the default's reason is written in the code's comment
+- [x] The test of Task 1.1 is seen red on today's code and green with the bound: runs 52152294902
+  and 52153138762
+- [x] A consumer can pass its own bound, and the default's reason is written in the code's comment
 - [ ] The default bound is above the longest whole test read in every consumer of `Poll`
-- [ ] No existing test of `Poll` changes its meaning
-- [ ] The whole gate passes, every step
+- [x] No existing test of `Poll` changes its meaning: the diff of the package's test file from the
+  first commit of this plan to the release removes no line
+- [x] The whole gate passes, every step: run 52161092527
 
 ## Delivery & Milestones
 
-- Not delivered
+- Released in `v0.20.0`, with the merge that carries Plan 00010. Task 3.2 and the check of the
+  default against every consumer's longest test stay open

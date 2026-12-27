@@ -1,6 +1,6 @@
 # Plan 00010: fake clock await sees a timer that lived briefly
 
-**Status**: In Progress
+**Status**: Complete (`c59132e`)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -68,22 +68,28 @@ existing wait keeps its meaning, a stopped timer is still not due.
   new wait. The doc of the new wait says it never refuses two arms and that a caller names the
   function, so that a test does not take another's arm for its own. The tests of `AwaitDue`,
   `AwaitDueFrom` and `Armed` stay as they are
-- [ ] ⬜ **Task 2.3**: the whole gate on the head
+- [x] ✅ **Task 2.3**: the whole gate on the head. Done: CI run 52161092527 on the branch of the
+  merge that carries the wait passed every step in both architecture jobs (161294009157 and
+  161294009382), and Public safety run 52161092519 passed
 
 ### Phase 3: release
 
-- [ ] ⬜ **Task 3.1**: the change is additive (new exported identifiers), so it is released as a
-  new minor version, with the name written here once it is known. The new exported identifiers
-  are `Mark`, `AwaitDueSince` and `ErrMarkLost`. It may share a release with
-  another additive change only when both are green on the forge
+- [x] ✅ **Task 3.1**: the change is additive (new exported identifiers), so it is released as a
+  new minor version, `v0.20.0`, an annotated signed tag on the merge that carries it. The new
+  exported identifiers are `Mark`, `AwaitDueSince` and `ErrMarkLost`. It shares the release with
+  the bound of `leakcheck.Poll`, both green on the forge. Done: the CI of the push to `main`
+  (52161416997) and of the tag (52161716251) passed
 
 ## Success Criteria
 
-- [ ] The test of Task 1.1 is seen red on today's code and green with the wait
-- [ ] No existing test of the fake changes its meaning
-- [ ] A mark older than the ring fails by name
-- [ ] The whole gate passes, every step
+- [x] The test of Task 1.1 is seen red on today's code and green with the wait: the designed
+  tests failed on the stubs in CI run 52155977987 and the wait passed in run 52156481461
+- [x] No existing test of the fake changes its meaning: no existing test file of the clock package
+  is changed, and the tests of the wait are a new file
+- [x] A mark older than the ring fails by name: its test failed on the stubs and passed with the
+  wait, in those two runs
+- [x] The whole gate passes, every step: run 52161092527
 
 ## Delivery & Milestones
 
-- Not delivered
+- Released in `v0.20.0`; the merge is the one of Plan 00009, which carries both plans
