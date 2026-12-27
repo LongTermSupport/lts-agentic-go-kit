@@ -18,3 +18,16 @@ func shutCopy(f *os.File) error { // want shutCopy:`closes parameter 0`
 	g := f
 	return g.Close()
 }
+
+// shutDeclared closes a copy of the file it is given, declared with an initial value.
+func shutDeclared(f *os.File) error { // want shutDeclared:`closes parameter 0`
+	var g = f
+	return g.Close()
+}
+
+// shutPair closes one of two copies of the file it is given, made by one assignment.
+func shutPair(f *os.File) error { // want shutPair:`closes parameter 0`
+	g, h := f, f
+	_ = h
+	return g.Close()
+}

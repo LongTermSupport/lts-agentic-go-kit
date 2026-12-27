@@ -22,3 +22,15 @@ func TestCalleeClosesACopy(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCalleeClosesADeclaredCopy(t *testing.T) {
+	if err := shutDeclared(os.Stdout); err != nil { // want `Close of os.Stdout through shutDeclared`
+		t.Fatal(err)
+	}
+}
+
+func TestCalleeClosesOneOfTwoCopies(t *testing.T) {
+	if err := shutPair(os.Stderr); err != nil { // want `Close of os.Stderr through shutPair`
+		t.Fatal(err)
+	}
+}
