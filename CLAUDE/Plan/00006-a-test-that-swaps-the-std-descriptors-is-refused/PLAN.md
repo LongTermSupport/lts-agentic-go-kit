@@ -82,25 +82,40 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   the helper runs. No detector can express it, so it is fixed conventionally and the class is
   said so: the parent tells the helper how many files it gave, `Given` refuses an index outside
   them, and the test that calls it with an index past them is red first, by the refusal it wants
-  and does not get. A caller that passes a constant index is not judged, since the count is not
-  known to the rule. What no rule can see stays open, and that is the owner's decision: a file
+  and does not get. The count is passed by the parent and read by the helper, so a new helper
+  built on the same type has the check by construction and nothing is added per helper. A
+  caller that passes a constant index is not judged, since the count is not known to the rule.
+  What no rule can see stays open, and that is the owner's decision: a file
   made from a descriptor number that another function computes and a test then closes, because
   the number's owner is known only at run time. The instance is fixed, which is not an exemption
 - [ ] ⬜ **Task 1.5**: the raw system call spelling. A `Syscall`, `Syscall6` or `RawSyscall` of
-  `syscall` or `unix` whose number is the duplication or the close number is read as the call it
-  spells, by the same rule: a duplication is reported whatever its arguments, and a close whose
-  descriptor is not one the function opened is reported. A fixture red case and a green case (a
-  raw close of a descriptor the function opened) come first
-- [ ] ⬜ **Task 1.6**: the call through a function value. A local variable assigned only
-  `syscall.Close`, `unix.Close`, `syscall.Dup2`, `syscall.Dup3` or the `unix` equivalents, and
-  then called, is read as the function it holds. A function value that arrives as a parameter or
-  from another function is not followed, and the task says so as the part left open
-- [ ] ⬜ **Task 1.7**: a std file kept in a struct field or handed on. A composite literal or an
-  assignment that stores `os.Stdin`, `os.Stdout`, `os.Stderr` or the address of one in a field,
-  in a test file, is reported, since the file can then be closed or replaced through the field.
-  What the rule cannot follow is a std file handed to a function in another file that closes it,
-  and the task decides that part: a rule on the callee that records, for each function of the
-  module, that it closes its parameter, or a statement that it stays open
+  `syscall` or `unix` whose number is one of the package's own constants `SYS_CLOSE`, `SYS_DUP`,
+  `SYS_DUP2` or `SYS_DUP3` is read as the call it spells, by the same rule: a duplication onto a
+  descriptor is reported whatever its arguments, and a close whose descriptor is not one the
+  function opened is reported. A number that is not one of those constants (a variable or a
+  computed value) is not read, since the numbers differ between platforms and a value held in a
+  variable cannot be known: that part stays open, which is the owner's decision. A fixture red
+  case for each spelled constant on the platform the gate runs, and a green case (a raw close of
+  a descriptor the function opened), come first
+- [ ] ⬜ **Task 1.6**: the call through a function value. A local variable assigned once, at its
+  declaration, `syscall.Close`, `unix.Close`, `syscall.Dup2`, `syscall.Dup3` or the `unix`
+  equivalents, and never reassigned or had its address taken in the function, is read as the
+  function it holds when it is called; so is a package-level variable that is only ever given
+  such a function. A closure that itself calls the close is already judged by the existing rule.
+  A function value that arrives as a parameter or from another function, and a variable that is
+  reassigned, is not followed: that part stays open, which is the owner's decision
+- [ ] ⬜ **Task 1.7**: a std file kept in a struct field or handed on. The hazard is the close or
+  replacement of the descriptor through the field, not the store: a command's output field set to
+  a std file is ordinary and a rule that reports every store would turn the tree red for a
+  pattern that is not the defect. The first step is a count, by file and line, of the stores of a
+  std file into a field across every test file of the module, read by search and written into
+  this task. The rule is then decided by that count: report a store only when the same field is
+  the receiver or the argument of a close or a duplication in the test files of the package, or
+  say that it stays open, which is the owner's decision. A rule that reports every store is a
+  widening with a false-positive rate that is measured before it lands. A std file handed to a
+  function in another file that closes it is decided in the task too: a rule on the callee that
+  records, for each function of the module, that it closes its parameter, or a statement that it
+  stays open
 - [ ] ⬜ **Task 1.8**: the routes decided without a rule: `fcntl` and an address of a std file
   taken in a file that is not a test. Each is read against the system's behaviour and the code:
   `fcntl` does not move a descriptor onto 0, 1 or 2 except after a close, which the rule already
@@ -108,7 +123,9 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   is found is written here, and a route that cannot be closed soundly goes to the owner as a
   statement that it stays open, with the reason; no allowance and no exemption stands in for it.
   Each task above that ends with a part left open says so in the words "stays open", which is
-  the owner's decision
+  the owner's decision. Every task from 1.4 to 1.8 is seen red before its rule or fix exists: the
+  fixture or the test fails by its own message in a forge run, read by its id, and then a plant
+  that removes the rule or the fix is seen red again
 
 ## The sweep
 
