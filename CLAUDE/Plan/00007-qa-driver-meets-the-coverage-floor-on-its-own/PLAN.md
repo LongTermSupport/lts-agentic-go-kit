@@ -41,7 +41,9 @@ to the driver with every rule) are tested in the package, and the per-package fl
 - [ ] ⬜ **Task 1.2**: the tests of the entry point come first and are red because the seam is not
   there: `run(layout []byte, stderr io.Writer, drive func(...*analysis.Analyzer)) int` is what
   `main` becomes (`os.Exit(run(layoutJSON, os.Stderr, driver.Main))`). The tests assert, by name:
-  a layout the loader refuses returns 1, writes the `driver:` line with the loader's error to the
+  (the real `driver.Main` does not return: it ends the process itself, so `run` returns 0 only
+  when the drive function handed to it returns, as the test's fake does, and the process exit
+  after a real run is the driver's) a layout the loader refuses returns 1, writes the `driver:` line with the loader's error to the
   writer and does not call the driver; a good layout calls the driver once with the full rule set
   (the names and the count the registration test already holds) and returns 0; the layout the
   driver carries (`layout.json`) loads, held by the existing test of the embedded bytes. The layout
@@ -69,7 +71,9 @@ to the driver with every rule) are tested in the package, and the per-package fl
   package is under the floor on its own, is not done by this plan or by Plan 00005. It is the last
   unit of issue 63, planned on its own, and it waits for the per-package setting of the QA
   configuration: until then nothing but a reader's check stops another package falling under the
-  floor unseen.
+  floor unseen. Fixing this instance before that check exists departs from the repository's rule
+  of the guard first; that order is the coordinator's direction for this unit only, and it is
+  recorded here.
 
 ## Success Criteria
 
