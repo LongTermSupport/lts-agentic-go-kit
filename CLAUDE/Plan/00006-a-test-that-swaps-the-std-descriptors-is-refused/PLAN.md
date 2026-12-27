@@ -110,7 +110,8 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   such a function. A closure that itself calls the close is already judged by the existing rule.
   A function value that arrives as a parameter or from another function, and a variable that is
   reassigned, is not followed: that part stays open, which is the owner's decision
-- [ ] ⬜ **Task 1.7**: a std file kept in a struct field or handed on. The hazard is the close or
+- [x] ✅ **Task 1.7** (seen red with its fixtures first and with a planted fault): a std file
+  kept in a struct field or handed on. The hazard is the close or
   replacement of the descriptor through the field, not the store: a command's output field set to
   a std file is ordinary and a rule that reports every store would turn the tree red for a
   pattern that is not the defect. The first step is a count, by file and line, of the stores of a
@@ -121,13 +122,28 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   widening with a false-positive rate that is measured before it lands. A std file handed to a
   function in another file that closes it is decided in the task too: a rule on the callee that
   records, for each function of the module, that it closes its parameter, or a statement that it
-  stays open
-- [ ] ⬜ **Task 1.8**: the routes decided without a rule: `fcntl` and an address of a std file
+  stays open. The count: no test file of the module stores a std file into a field (none by
+  search of every `_test.go` outside `testdata`; the one place a test names the std files beside
+  a field, `sudo/sudo_test.go`, compares and does not store). The decision: a store alone is not
+  reported; a `Close` called on a struct field that the package stores a std file in, by a
+  composite literal or an assignment, is reported, and a field that is closed but never holds one
+  is not. A std file handed to a function in another file that closes it stays open, which is the
+  owner's decision: no instance is in the module and a rule on the callee is a unit of its own
+- [x] ✅ **Task 1.8** (decided without a rule, as written below): the routes decided without a
+  rule: `fcntl` and an address of a std file
   taken in a file that is not a test. Each is read against the system's behaviour and the code:
   `fcntl` does not move a descriptor onto 0, 1 or 2 except after a close, which the rule already
   reports, and a file that is not a test is production code that this plan does not judge. What
   is found is written here, and a route that cannot be closed soundly goes to the owner as a
   statement that it stays open, with the reason; no allowance and no exemption stands in for it.
+  Found: on the platforms the gate builds and runs (Linux, both architectures) `fcntl` takes the
+  lowest unused descriptor from a number on (`F_DUPFD`, `F_DUPFD_CLOEXEC`) and never replaces an
+  open one, so it cannot point 0, 1 or 2 at another file; the one `fcntl` in the module is
+  `F_DUPFD_CLOEXEC` from 0 in `reexec`, in a file that is not a test. `F_DUP2FD`, which does
+  replace, exists only on the BSD family, AIX and illumos: it stays open there, which is the
+  owner's decision, since the module's tests do not run on those systems. No file of the module
+  that is not a test takes the address of a std file; one that did would be production code,
+  which this plan does not judge
   Each task above that ends with a part left open says so in the words "stays open", which is
   the owner's decision. Every task from 1.4 to 1.8 is seen red before its rule or fix exists: the
   fixture or the test fails by its own message in a forge run, read by its id, and then a plant
