@@ -40,3 +40,24 @@ func TestCalleeClosesACopyDeclaredBefore(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCalleeClosesAResultCopy(t *testing.T) {
+	if err := shutResult(os.Stdout); err != nil { // want `Close of os.Stdout through shutResult`
+		t.Fatal(err)
+	}
+}
+
+func TestCalleeClosesInAClosure(t *testing.T) {
+	if err := shutCaptured(os.Stdout); err != nil { // want `Close of os.Stdout through shutCaptured`
+		t.Fatal(err)
+	}
+	if err := shutLitCopy(os.Stderr); err != nil { // want `Close of os.Stderr through shutLitCopy`
+		t.Fatal(err)
+	}
+	if err := shutLit(os.Stdout); err != nil { // want `Close of os.Stdout through shutLit`
+		t.Fatal(err)
+	}
+	if err := shutHeld(os.Stderr); err != nil { // want `Close of os.Stderr through shutHeld`
+		t.Fatal(err)
+	}
+}
