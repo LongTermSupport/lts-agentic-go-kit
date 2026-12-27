@@ -44,10 +44,13 @@ the call it spells.
 Not seen: a descriptor changed by a call into a function in a file that is not a test, by fcntl, or
 by a raw system call whose number is held in a variable (the numbers differ between platforms and
 a variable's value cannot be known); a call through a function value that is a parameter, comes
-from another function or is assigned more than once; a std file kept in a struct field or handed
-to a function that closes it; an address of a std file taken in a file that is not a test. A
-duplication in a file that is not a test is production code and is not
-judged here.
+from another function or is assigned more than once; a std file handed to a function that closes
+it; an address of a std file taken in a file that is not a test. A duplication in a file that is
+not a test is production code and is not judged here.
+
+A std file stored in a struct field, by a composite literal or an assignment anywhere in the
+package, is ordinary and is not reported; a Close called on that field is, since it closes the
+std file. A field closed that never holds a std file is not.
 
 How to fix: give the code under test the descriptor as a parameter, so the test hands it a file of
 its own and no descriptor of the process is touched.`,
@@ -76,13 +79,13 @@ var swapPipeFillers = []string{"Pipe", "Pipe2"}
 var swapDescriptorPkgs = []string{syscallPkg, unixPkg}
 
 func runDescriptorSwap(pass *analysis.Pass) {
-	held := packageFuncValues(pass)
+	facts := packageFacts{packageFuncValues(pass), stdFieldStores(pass)}
 	for _, f := range pass.Files {
 		if !isTestFile(pass, f) {
 			continue
 		}
 		for _, decl := range f.Decls {
-			flow := traceDescriptors(pass, decl, held)
+			flow := traceDescriptors(pass, decl, facts)
 			ast.Inspect(decl, func(n ast.Node) bool {
 				flow.judge(n)
 				return true
@@ -110,10 +113,12 @@ type descriptorFlow struct {
 	funcValues    map[*types.Var]*types.Func
 	assigns       map[*types.Var]int
 	pkgFuncValues map[*types.Var]*types.Func
+	// stdFields are the struct fields the package stores a std file in, by the name of the file.
+	stdFields map[*types.Var]string
 }
 
 func traceDescriptors(
-	pass *analysis.Pass, decl ast.Decl, pkgFuncValues map[*types.Var]*types.Func,
+	pass *analysis.Pass, decl ast.Decl, facts packageFacts,
 ) *descriptorFlow {
 	flow := &descriptorFlow{
 		pass:        pass,
@@ -127,7 +132,8 @@ func traceDescriptors(
 
 		funcValues:    map[*types.Var]*types.Func{},
 		assigns:       map[*types.Var]int{},
-		pkgFuncValues: pkgFuncValues,
+		pkgFuncValues: facts.funcValues,
+		stdFields:     facts.stdFields,
 	}
 	ast.Inspect(decl, func(n ast.Node) bool {
 		flow.trace(n)
@@ -495,6 +501,11 @@ func (f *descriptorFlow) judgeCall(call *ast.CallExpr) {
 		f.pass.Reportf(call.Pos(), "Close of os.%s in a test closes a file of the whole process: %s", name, swapRemedy)
 		return
 	}
+	if name := f.stdFields[f.fieldOf(sel.X)]; name != "" {
+		f.pass.Reportf(call.Pos(), "Close of a field that holds os.%s in a test closes a file of the "+
+			"whole process: %s", name, swapRemedy)
+		return
+	}
 	if f.foreignNewFile(sel.X) {
 		f.pass.Reportf(call.Pos(), "Close in a test of a file os.NewFile made from a descriptor the test did not open closes a descriptor of the whole process: %s", swapRemedy)
 	}
@@ -604,4 +615,62 @@ func (f *descriptorFlow) holdDeclared(spec *ast.ValueSpec, held map[*types.Var]*
 			held[v] = fn
 		}
 	}
+}
+
+// packageFacts are what the whole package says about variables and fields, which a declaration
+// alone cannot know.
+type packageFacts struct {
+	funcValues map[*types.Var]*types.Func
+	stdFields  map[*types.Var]string
+}
+
+// stdFieldStores are the struct fields the package stores a std file in, by a composite literal
+// or an assignment, with the name of the file. The store alone is ordinary; the close through the
+// field is what the rule reports.
+func stdFieldStores(pass *analysis.Pass) map[*types.Var]string {
+	f := &descriptorFlow{pass: pass}
+	stored := map[*types.Var]string{}
+	for _, file := range pass.Files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.KeyValueExpr:
+				f.storeStd(n.Key, n.Value, stored)
+			case *ast.AssignStmt:
+				if len(n.Lhs) == len(n.Rhs) {
+					for i, l := range n.Lhs {
+						f.storeStd(l, n.Rhs[i], stored)
+					}
+				}
+			}
+			return true
+		})
+	}
+	return stored
+}
+
+func (f *descriptorFlow) storeStd(target, value ast.Expr, stored map[*types.Var]string) {
+	name := f.stdName(value)
+	if name == "" {
+		return
+	}
+	if field := f.fieldOf(target); field != nil {
+		stored[field] = name
+	}
+}
+
+// fieldOf is the struct field a key of a composite literal or a selector names, or nil.
+func (f *descriptorFlow) fieldOf(e ast.Expr) *types.Var {
+	var id *ast.Ident
+	switch e := ast.Unparen(e).(type) {
+	case *ast.SelectorExpr:
+		id = e.Sel
+	case *ast.Ident:
+		id = e
+	default:
+		return nil
+	}
+	if v, ok := f.pass.TypesInfo.Uses[id].(*types.Var); ok && v.IsField() {
+		return v
+	}
+	return nil
 }
