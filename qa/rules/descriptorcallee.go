@@ -194,7 +194,7 @@ func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*ty
 		case *ast.AssignStmt:
 			scan.give(n.Lhs, n.Rhs)
 		case *ast.ValueSpec:
-			if len(n.Values) > 0 {
+			if len(n.Names) == len(n.Values) {
 				names := make([]ast.Expr, len(n.Names))
 				for i, name := range n.Names {
 					names[i] = name
