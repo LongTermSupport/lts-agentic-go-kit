@@ -12,14 +12,14 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
 - [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
-- [00004: fake clock keeps its own record](00004-fake-clock-keeps-its-own-record/PLAN.md) — In Progress: `clock.Fake` returns the order of its arms, cancels, fires and moves, for a failed wait to print
 
 ## Completed Plans
 
 - [00002: tui frame for every tool](Completed/00002-tui-frame-for-every-tool/PLAN.md) — Complete (`70de472`, `v0.4.0`): the shared title band, step bar and footer of actions (issue 11)
+- [00004: fake clock keeps its own record](Completed/00004-fake-clock-keeps-its-own-record/PLAN.md) — Complete (`5fe90b4`, `v0.19.0`): `clock.Fake.Trace` returns the order of the fake's arms, cancels, fires and moves
 
 ## Statistics
 
 - **Total**: 4
-- **Active**: 3
-- **Completed**: 1
+- **Active**: 2
+- **Completed**: 2
