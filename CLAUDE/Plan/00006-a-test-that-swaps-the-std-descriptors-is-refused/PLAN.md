@@ -69,7 +69,8 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
 - [ ] ⬜ **Task 1.3**: the sweep of the repository, and the rule blocking in the gate; the full
   analyzer run over the whole repository and the tests of the whole `qa` module (which count the
   registered rules), the steps the forge makes, are part of the proof of any new analyzer, beside
-  its own test and scoped lint
+  its own test and scoped lint: the proof of a new analyzer is the whole gate, `go -C qa tool go-qa --root .. run --no-fix` with the `qa` module named under `modules`, every step it lists
+  passed
 - [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a
   function in a file that is not a test, in this package or another; a `fcntl`; the raw system call
   spelling of a duplication: `syscall.Syscall` or `RawSyscall` and the `unix` equivalents with the

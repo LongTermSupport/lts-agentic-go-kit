@@ -22,9 +22,12 @@ func TestDriverRegistersEveryRule(t *testing.T) {
 		"project_child_exit":               true,
 		"project_command_failure_dropped":  true,
 		"project_defer_assign_lost":        true,
+		"project_descriptorswap":           true,
 		"project_duration_overflow":        true,
 		"project_empty_page_end":           true,
 		"project_esc_joined":               true,
+		"project_exit_answer":              true,
+		"project_exit_folded_to_absence":   true,
 		"project_fake_restart":             true,
 		"project_git_unhardened":           true,
 		"project_goroutine_end":            true,
@@ -58,12 +61,20 @@ func TestDriverRegistersEveryRule(t *testing.T) {
 		"project_walk_open":                true,
 		"project_writer_seam_in_place":     true,
 		"project_zombie_exit":              true,
+		"qakit_git_tree":                   true,
 	}
+	var unnamed []string
 	for _, a := range as {
+		if !want[a.Name] {
+			unnamed = append(unnamed, a.Name)
+		}
 		delete(want, a.Name)
 	}
 	if len(want) != 0 {
 		t.Fatalf("rules not registered: %v", want)
+	}
+	if len(unnamed) != 0 {
+		t.Fatalf("rules registered but not named here: %v", unnamed)
 	}
 }
 
