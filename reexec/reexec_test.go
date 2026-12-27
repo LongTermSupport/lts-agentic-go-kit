@@ -510,6 +510,40 @@ func TestMainRunsTheNamedHelperWithTheArgumentsAfterTheMark(t *testing.T) {
 	}
 }
 
+// withGiven is the child's environment for a named helper and a count of given files.
+func withGiven(name, count string) func(string) string {
+	return func(key string) string {
+		switch key {
+		case helperEnv:
+			return name
+		case givenEnv:
+			return count
+		}
+		return ""
+	}
+}
+
+func TestMainRefusesACountOfGivenFilesThatIsNotACount(t *testing.T) {
+	for _, count := range []string{"x", "-1", "1.5"} {
+		var errOut bytes.Buffer
+		code := mainWith(fakeM(7), withGiven("args", count), helpers, nil, &bytes.Buffer{}, &errOut, nil)
+		if code != badGivenCount || !strings.Contains(errOut.String(), count) {
+			t.Errorf("count %q: code %d stderr %q", count, code, errOut.String())
+		}
+	}
+	if code := mainWith(fakeM(7), withGiven("args", "x"), helpers, nil, &bytes.Buffer{}, failWriter{}, nil); code != badGivenCount {
+		t.Fatalf("code %d with an unwritable stderr", code)
+	}
+}
+
+func TestMainHandsTheHelperTheCountOfGivenFiles(t *testing.T) {
+	var got int
+	hs := Helpers{"count": func(h *Helper) int { got = h.given; return 0 }}
+	if code := mainWith(fakeM(7), withGiven("count", "3"), hs, nil, &bytes.Buffer{}, &bytes.Buffer{}, nil); code != 0 || got != 3 {
+		t.Fatalf("code %d, count %d", code, got)
+	}
+}
+
 func TestMainRefusesAnUnknownHelper(t *testing.T) {
 	var errOut bytes.Buffer
 	code := mainWith(fakeM(7), env("nobody"), helpers, nil, &bytes.Buffer{}, &errOut, nil)

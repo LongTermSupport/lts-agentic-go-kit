@@ -40,8 +40,12 @@ const (
 	argsMark = "--"
 	// readyWord starts the line a helper prints when it is ready, followed by its pid.
 	readyWord = "ready"
+	// givenEnv carries how many files the parent gave the helper, from descriptor 3 on.
+	givenEnv = "REEXEC_GIVEN_FILES"
 	// unknownHelper is the exit code of a child asked for a helper its package does not name.
 	unknownHelper = 125
+	// badGivenCount is the exit code of a child whose count of given files is not a count.
+	badGivenCount = 124
 )
 
 // ExitSkip is the exit code of a helper that found its environment unable to do the one thing it
@@ -90,11 +94,12 @@ func (h *Helper) Ready() error {
 const firstGivenFd = 3
 
 // Given is the i'th file StartFiles gave the helper, counted from zero. The file is the child's
-// own, so the helper closes it when it is done with it. A negative index is refused, since it
-// would name stdin, stdout or stderr; an index past the files given is the caller's to avoid.
+// own, so the helper closes it when it is done with it. An index outside the files given is
+// refused: a negative one would name stdin, stdout or stderr, and one past them names a
+// descriptor that is not the helper's to close.
 func (h *Helper) Given(i int) (*os.File, error) {
-	if i < 0 {
-		return nil, fmt.Errorf("reexec: no given file %d", i)
+	if i < 0 || i >= h.given {
+		return nil, fmt.Errorf("reexec: no given file %d of %d", i, h.given)
 	}
 	return os.NewFile(uintptr(firstGivenFd+i), "given"), nil
 }
@@ -120,7 +125,26 @@ func mainWith(m Runner, getenv func(string) string, helpers Helpers, stdin io.Re
 		}
 		return unknownHelper
 	}
-	return body(&Helper{Args: argsOf(argv), stdin: stdin, out: out, err: errOut, pid: os.Getpid()})
+	given, err := givenCount(getenv(givenEnv))
+	if err != nil {
+		if _, werr := fmt.Fprintln(errOut, err); werr != nil {
+			return badGivenCount
+		}
+		return badGivenCount
+	}
+	return body(&Helper{Args: argsOf(argv), stdin: stdin, out: out, err: errOut, pid: os.Getpid(), given: given})
+}
+
+// givenCount is how many files the parent said it gave: none when it said nothing.
+func givenCount(s string) (int, error) {
+	if s == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("reexec: %s is %q, not a count of files", givenEnv, s)
+	}
+	return n, nil
 }
 
 // argsOf is what follows the first argsMark in argv, nil when there is none.
@@ -234,6 +258,7 @@ func start(name string, args []string, files []*os.File, userNamespace bool) (*P
 		return nil, err
 	}
 	cmd.UserNamespace = userNamespace
+	cmd.Env = append(cmd.Env, givenEnv+"="+strconv.Itoa(len(files)))
 	given, err := dupAll(files)
 	if err != nil {
 		return nil, err
