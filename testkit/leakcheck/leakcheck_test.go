@@ -364,6 +364,32 @@ func TestPollFailsWhenNothingCanMakeTheConditionHold(t *testing.T) {
 	}
 }
 
+// steppingClock is a clock whose monotonic reading moves by step at each read, so that a bound
+// on it runs out after a fixed number of reads, whatever the speed of the host.
+type steppingClock struct {
+	clock.Clock
+
+	now  time.Duration
+	step time.Duration
+}
+
+func (s *steppingClock) Mono() time.Duration {
+	s.now += s.step
+	return s.now
+}
+
+// PollWithin returns once the condition holds, as Poll does, with the bound the caller gives.
+func TestPollWithinReturnsOnceTheConditionHolds(t *testing.T) {
+	var n atomic.Int64
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		n.Store(1)
+	}()
+	PollWithin(t, time.Minute, func() bool { return n.Load() == 1 })
+	<-done
+}
+
 // pollGuardReads is how many times the condition of the wait below is read before the test ends
 // the wait itself: far above any honest wait of a world that is still, so that a Poll that never
 // gives up fails the test by name and does not run to the package's timeout.
@@ -412,17 +438,17 @@ func TestPollFailsWhereAGoroutineSitsInTheNetworkPoller(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		Poll(tb, func() bool {
+		pollWithin(tb, &steppingClock{Clock: clock.System(), step: time.Second}, 10*time.Second, func() bool {
 			reads++
 			guarded = reads == pollGuardReads
 			return guarded
-		})
+		}, func() string { return fmt.Sprintf("%d reads", reads) })
 	}()
 	<-done
 	if guarded {
 		t.Fatalf("Poll read a condition that never holds %d times and was still waiting", reads)
 	}
-	if len(tb.errs) != 1 || !strings.Contains(tb.errs[0], "bound") {
+	if len(tb.errs) != 1 || !strings.Contains(tb.errs[0], "the bound of 10s ran out") || !strings.Contains(tb.errs[0], "last seen: ") {
 		t.Fatalf("errors %q", tb.errs)
 	}
 }
