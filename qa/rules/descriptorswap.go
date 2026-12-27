@@ -114,13 +114,13 @@ func traceDescriptors(pass *analysis.Pass, decl ast.Decl) *descriptorFlow {
 func (f *descriptorFlow) trace(n ast.Node) {
 	switch n := n.(type) {
 	case *ast.AssignStmt:
-		f.assign(n.Lhs, n.Rhs, n.Tok != token.ASSIGN && n.Tok != token.DEFINE)
+		f.assign(n.Lhs, n.Rhs)
 	case *ast.ValueSpec:
 		names := make([]ast.Expr, len(n.Names))
 		for i, name := range n.Names {
 			names[i] = name
 		}
-		f.assign(names, n.Values, false)
+		f.assign(names, n.Values)
 	case *ast.RangeStmt:
 		f.traceRange(n)
 	case *ast.IncDecStmt:
@@ -136,7 +136,7 @@ func (f *descriptorFlow) trace(n ast.Node) {
 
 // assign records what each assigned variable now holds. A variable assigned from anything but an
 // opener or a std file, or changed in place, is not a descriptor the function opened.
-func (f *descriptorFlow) assign(lhs, rhs []ast.Expr, compound bool) {
+func (f *descriptorFlow) assign(lhs, rhs []ast.Expr) {
 	if len(rhs) == 0 {
 		return
 	}
@@ -150,8 +150,6 @@ func (f *descriptorFlow) assign(lhs, rhs []ast.Expr, compound bool) {
 			continue
 		}
 		switch {
-		case compound:
-			f.reassigned[v] = true
 		case f.opens(i, len(lhs), rhs):
 			f.opened[v] = true
 		case f.stdSource(i, len(lhs), rhs) != "":
