@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -25,6 +26,17 @@ func TestRunRefusesALayoutTheLoaderRefuses(t *testing.T) {
 	}
 	if handed {
 		t.Fatal("the driver was handed the rules of a layout that was refused")
+	}
+}
+
+type brokenWriter struct{}
+
+func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("broken writer") }
+
+// A refusal that cannot be written anywhere is still a refusal: the run ends with 1.
+func TestRunStillRefusesWhenTheLineCannotBeWritten(t *testing.T) {
+	if code := run([]byte(`{`), brokenWriter{}, func(...*analysis.Analyzer) {}); code != 1 {
+		t.Fatalf("exit code %d, want 1", code)
 	}
 }
 
