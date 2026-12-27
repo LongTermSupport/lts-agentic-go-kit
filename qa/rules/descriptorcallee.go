@@ -32,6 +32,9 @@ func exportCloseFacts(pass *analysis.Pass) {
 	for changed := true; changed; {
 		changed = false
 		for _, file := range pass.Files {
+			if isTestFile(pass, file) {
+				continue
+			}
 			for _, decl := range file.Decls {
 				if fd, ok := decl.(*ast.FuncDecl); ok && fd.Body != nil && recordCloses(pass, fd) {
 					changed = true
@@ -124,7 +127,7 @@ func (f *descriptorFlow) copiesOf(body *ast.BlockStmt, param *types.Var) map[*ty
 			}
 			for i, l := range as.Lhs {
 				v := f.varOf(l)
-				if v != nil && assigned[v] == 0 && !held[v] && held[f.varOf(as.Rhs[i])] {
+				if v != nil && assigned[v] == 1 && !held[v] && held[f.varOf(as.Rhs[i])] {
 					held[v] = true
 					changed = true
 				}
