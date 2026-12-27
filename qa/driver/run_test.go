@@ -17,6 +17,7 @@ import (
 func TestRunRefusesALayoutTheLoaderRefuses(t *testing.T) {
 	var said bytes.Buffer
 	handed := false
+	// The key is shellAlias, not shellAliases: the loader refuses keys it does not know.
 	code := run([]byte(`{"shellAlias": ["launch"]}`), &said, func(...*analysis.Analyzer) { handed = true })
 	if code != 1 {
 		t.Fatalf("exit code %d, want 1", code)
@@ -41,6 +42,8 @@ func TestRunStillRefusesWhenTheLineCannotBeWritten(t *testing.T) {
 }
 
 // A good layout hands the driver once, with every rule the registration holds, and says nothing.
+// The wanted names come from the same function run calls, so this proves run hands over exactly
+// what it returns; that it holds every rule is the registration test's proof.
 func TestRunHandsTheDriverEveryRuleOnce(t *testing.T) {
 	var said bytes.Buffer
 	calls := 0
@@ -63,6 +66,9 @@ func TestRunHandsTheDriverEveryRuleOnce(t *testing.T) {
 	var want []string
 	for _, a := range analyzers(rules.Layout{}) {
 		want = append(want, a.Name)
+	}
+	if len(want) == 0 {
+		t.Fatal("the registration holds no rules, so this test would pass on nothing")
 	}
 	slices.Sort(got)
 	slices.Sort(want)
