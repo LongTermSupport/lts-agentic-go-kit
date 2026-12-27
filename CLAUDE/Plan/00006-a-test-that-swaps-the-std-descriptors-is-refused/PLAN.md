@@ -67,8 +67,9 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   analyzer that reports nothing, and fails by the diagnostic the red case wants and does not get
 - [ ] ⬜ **Task 1.2**: the analyzer, registered with the others, the analysistest green
 - [ ] ⬜ **Task 1.3**: the sweep of the repository, and the rule blocking in the gate; the full
-  analyzer run over the whole repository, the one the forge makes, is part of the proof of any new
-  analyzer, beside its own test and scoped lint
+  analyzer run over the whole repository and the tests of the whole `qa` module (which count the
+  registered rules), the steps the forge makes, are part of the proof of any new analyzer, beside
+  its own test and scoped lint
 - [ ] ⬜ **Task 1.4**: the routes the rule does not see (a descriptor changed by a call into a
   function in a file that is not a test, in this package or another; a `fcntl`; the raw system call
   spelling of a duplication: `syscall.Syscall` or `RawSyscall` and the `unix` equivalents with the
