@@ -83,7 +83,9 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   said so: the parent tells the helper how many files it gave, `Given` refuses an index outside
   them, and the test that calls it with an index past them is red first, by the refusal it wants
   and does not get. A caller that passes a constant index is not judged, since the count is not
-  known to the rule
+  known to the rule. What no rule can see stays open, and that is the owner's decision: a file
+  made from a descriptor number that another function computes and a test then closes, because
+  the number's owner is known only at run time. The instance is fixed, which is not an exemption
 - [ ] ⬜ **Task 1.5**: the raw system call spelling. A `Syscall`, `Syscall6` or `RawSyscall` of
   `syscall` or `unix` whose number is the duplication or the close number is read as the call it
   spells, by the same rule: a duplication is reported whatever its arguments, and a close whose
@@ -104,7 +106,9 @@ makes it unnecessary: the code under test is given the descriptor, never the pro
   `fcntl` does not move a descriptor onto 0, 1 or 2 except after a close, which the rule already
   reports, and a file that is not a test is production code that this plan does not judge. What
   is found is written here, and a route that cannot be closed soundly goes to the owner as a
-  statement that it stays open, with the reason; no allowance and no exemption stands in for it
+  statement that it stays open, with the reason; no allowance and no exemption stands in for it.
+  Each task above that ends with a part left open says so in the words "stays open", which is
+  the owner's decision
 
 ## The sweep
 
