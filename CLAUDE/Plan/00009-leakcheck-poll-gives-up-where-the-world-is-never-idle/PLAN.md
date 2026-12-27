@@ -40,36 +40,51 @@ find. No hang counts as fixed because it became a named failure.
 ### Phase 1: the test first
 
 - [ ] ⬜ **Task 1.1**: a test of `Poll` on a world with a goroutine in the network poller (a
-  listener with an accept pending) and a condition that never holds. The condition counts its
+  listener with an accept pending) and a condition that never holds. The test first asserts that
+  `Idle` is false in that world, and only then waits: on an idle world `Poll` already fails today,
+  so without the assertion a result would say nothing about the defect. The condition counts its
   reads and fails the test by name after a count far above any honest wait, so that on today's
-  code the test is red and does not hang. Show it red on today's code, and the sweep of the
-  repository's other waits of the same kind (none are expected in the kit) before any fix
+  code the test is red and does not hang. It is the same wait before and after the fix: today
+  `Poll`, red by the counting condition; after the fix `PollWithin` with a short bound, green at
+  the bound, the counting guard staying so that a broken bound still cannot hang. Show it red on
+  today's code, and the sweep of the repository's other waits of the same kind (none are expected
+  in the kit) before any fix
 
 ### Phase 2: the bound
 
 - [ ] ⬜ **Task 2.1**: `PollWithin(tb, bound, cond)` and `PollSeenWithin(tb, bound, cond, seen)`,
-  with `Poll` and `PollSeen` calling them at a named default bound. The bound is real elapsed time
-  from the system clock, read only on a read of the condition that did not hold and found the
-  world not idle, so an idle world still ends first, as before. The failure names the bound and
-  says it ran out while the world was not idle
-- [ ] ⬜ **Task 2.2**: the default bound's value and its reason, for both readers: the bound is far
-  above any honest wait of a world whose time is a fake clock, since such a wait ends when
-  goroutines have run, which takes milliseconds to seconds on a loaded runner under the race
+  with `Poll` and `PollSeen` calling them at a named default bound. The bound is real elapsed
+  time, counted from the call of `PollWithin`, and judged only on a read of the condition that did
+  not hold in a world found not idle, so an idle world still ends first, as before. The failure
+  names the bound, says it ran out while the world was not idle, and carries what `seen` last read,
+  as the idle give-up does. The clock is read through the clock seam the package already holds
+  (`clock.Clock`, the system clock in `Poll`), so the code adds no `time.Now` and no `time.Since`
+  and the test of the bound injects a stepping clock and waits for no real time. The rules that
+  apply to this non-test code are `project_testclock` (production code takes its clock through a
+  seam) and `project_realtime_bound` (a timer or context bound set at run time: none is used,
+  the bound is a comparison of two clock readings); the gate runs both
+- [ ] ⬜ **Task 2.2**: the default bound's value and its reason, written in the code's comment: the
+  bound is far above any honest wait of a world whose time is a fake clock, since such a wait ends
+  when goroutines have run, which takes milliseconds to seconds on a loaded runner under the race
   detector, so a slow honest run is not made red; a run that waits longer than the bound is
-  waiting for something no goroutine of the process will give it. The value is two minutes; the
-  longest honest Poll in the consumers' suites is not measured yet, and that measurement is owed
-  before the value is fixed
-- [ ] ⬜ **Task 2.3**: the whole gate on the head, then the readers by sha
+  waiting for something no goroutine of the process will give it. The value is not chosen yet.
+  Two minutes is the working figure, and it is fixed only after the longest honest `Poll` is
+  measured across every consumer that uses it: the kit's own tests and each repository that takes
+  the kit, found by a search of each. A consumer with an honest wait above the default goes red
+  on upgrade, so that reach is part of the value
+- [ ] ⬜ **Task 2.3**: the whole gate on the head
 
 ### Phase 3: release
 
-- [ ] ⬜ **Task 3.1**: a release only as a new minor version (new exported identifiers: additive),
-  with its name read and approved in writing by the reader of the gate's tool, then the tag
+- [ ] ⬜ **Task 3.1**: the change is additive (new exported identifiers), so it is released as a
+  new minor version, `v0.20.0` unless another change lands first, with the name written here once
+  it is known
 
 ## Success Criteria
 
 - [ ] The test of Task 1.1 is seen red on today's code and green with the bound
 - [ ] A consumer can pass its own bound, and the default's reason is written in the code's comment
+- [ ] The default bound is not fixed until it is measured across every consumer of `Poll`
 - [ ] No existing test of `Poll` changes its meaning
 - [ ] The whole gate passes, every step
 
