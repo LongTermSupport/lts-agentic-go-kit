@@ -58,3 +58,23 @@ func Fchown(_, _, _ int) error { return nil }
 
 // Fchownat changes the owner of path in the directory dirfd.
 func Fchownat(_ int, _ string, _, _, _ int) error { return nil }
+
+// The numbers of the system calls the fixtures spell raw.
+const (
+	SYS_CLOSE = 3
+	SYS_DUP   = 32
+	SYS_DUP2  = 33
+	SYS_DUP3  = 292
+)
+
+// Syscall makes the system call trap with three arguments.
+func Syscall(_, _, _, _ uintptr) (uintptr, uintptr, error) { return 0, 0, nil }
+
+// Syscall6 makes the system call trap with six arguments.
+func Syscall6(_, _, _, _, _, _, _ uintptr) (uintptr, uintptr, error) { return 0, 0, nil }
+
+// RawSyscall is Syscall without telling the scheduler.
+func RawSyscall(_, _, _, _ uintptr) (uintptr, uintptr, error) { return 0, 0, nil }
+
+// RawSyscall6 is Syscall6 without telling the scheduler.
+func RawSyscall6(_, _, _, _, _, _, _ uintptr) (uintptr, uintptr, error) { return 0, 0, nil }
