@@ -1,6 +1,6 @@
 # Plan 00011: fake clock record names the timer that ended
 
-**Status**: Not Started
+**Status**: In Progress
 **Created**: 2026-12-28
 **Owner**: dev
 **Priority**: Medium
@@ -37,19 +37,27 @@ class is fixed here and held by that test and its plant.
 
 ### Phase 1: the test first
 
-- [ ] ⬜ **Task 1.1**: a test arms two timers at one due from two lines, stops the first, then
+- [x] ✅ **Task 1.1**: a test arms two timers at one due from two lines, stops the first, then
   advances the fake so the second fires, and checks that the cancel line names the first line and
   not the second, and the fire line the second and not the first. It is seen red on today's code
-  by the forge run's id on both architectures, failing by assertion on the missing site
+  by the forge run's id on both architectures, failing by assertion on the missing site. Done:
+  the first form of the test, which stopped at its first report, was red in run 52200639619, and
+  its two halves, reported independently, are both red in run 52201013655, on both architectures,
+  with the test the only one failing
 
 ### Phase 2: the record
 
-- [ ] ⬜ **Task 2.1**: a cancel and a fire are recorded with the timer's arming site and function,
+- [x] ✅ **Task 2.1**: a cancel and a fire are recorded with the timer's arming site and function,
   and the lines print the site after the due time. The test of Task 1.1 is green by run id, and
-  no existing test of the record changes
-- [ ] ⬜ **Task 2.2**: a plant makes the cancel carry the site of another timer at the same due.
-  Task 1.1's test is red on exactly that, by run id on both architectures, and a revert has the
-  tree of the green change
+  no existing test of the record changes. Done: green in run 52201373757 on both architectures;
+  no existing test file is changed
+- [x] ✅ **Task 2.2**: a plant makes the cancel carry the site of another timer at the same due,
+  and a second plant makes the fire carry the site of the first timer armed at its due. Task 1.1's
+  test is red on exactly each, by run id on both architectures, and each revert has the tree of
+  the green change. Done: run 52201688044 (the cancel plant) is red on both architectures on the
+  report of the cancel half alone, and run 52202246293 (the fire plant) on the report of the fire
+  half alone; each revert has the tree of the commit before its plant, and the first revert's run
+  52202121040 is green
 - [ ] ⬜ **Task 2.3**: the whole gate passes on the merge, every step
 
 ### Phase 3: release
