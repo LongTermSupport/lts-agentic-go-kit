@@ -57,7 +57,7 @@ type event struct {
 	due  time.Duration
 	mono time.Duration
 	d    time.Duration // an arm's distance from mono
-	at   string        // where an arm was armed
+	at   string        // where the timer was armed, for an arm, a cancel and a fire
 	fn   string        // the function that armed it, its full name
 	ms   int64         // a wall step
 }
@@ -280,7 +280,7 @@ func (f *Fake) Advance(d time.Duration) {
 		}
 		f.move(w.due - f.mono)
 		f.remove(w)
-		f.record(event{kind: eventFired, due: w.due, mono: f.mono})
+		f.record(event{kind: eventFired, due: w.due, mono: f.mono, at: w.at, fn: w.fn})
 		f.mu.Unlock()
 		w.fire()
 	}
@@ -343,7 +343,7 @@ func (f *Fake) disarm(w *waiter) bool {
 	if !f.remove(w) {
 		return false
 	}
-	f.record(event{kind: eventCancelled, due: w.due, mono: f.mono})
+	f.record(event{kind: eventCancelled, due: w.due, mono: f.mono, at: w.at, fn: w.fn})
 	return true
 }
 
@@ -354,7 +354,8 @@ func (f *Fake) record(e event) {
 }
 
 // Trace is the last n things that happened to the fake, oldest first, one line each: each timer
-// armed (its due time and where it was armed), cancelled or fired, and each move of the clock, in the
+// armed (its due time and where it was armed), cancelled or fired (its due time and where it was
+// armed, which tells two timers at one due apart), and each move of the clock, in the
 // order the fake saw them under its own lock. A test that failed waiting for a timer prints it to show
 // the order in which the code under test and the test armed, fired and moved. The fake remembers the
 // last 256, so a long test holds a fixed amount; fewer than n come back when fewer happened.
@@ -374,9 +375,9 @@ func (e event) String() string {
 	case eventArmed:
 		return fmt.Sprintf("armed due %v (in %v) at %s, the fake at %v", e.due, e.d, e.at, e.mono)
 	case eventCancelled:
-		return fmt.Sprintf("cancelled due %v, the fake at %v", e.due, e.mono)
+		return fmt.Sprintf("cancelled due %v (armed at %s), the fake at %v", e.due, e.at, e.mono)
 	case eventFired:
-		return fmt.Sprintf("fired due %v, the fake at %v", e.due, e.mono)
+		return fmt.Sprintf("fired due %v (armed at %s), the fake at %v", e.due, e.at, e.mono)
 	case eventAdvance:
 		return fmt.Sprintf("advance by %v from %v", e.due, e.mono)
 	case eventSuspend:
