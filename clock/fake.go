@@ -343,7 +343,17 @@ func (f *Fake) disarm(w *waiter) bool {
 	if !f.remove(w) {
 		return false
 	}
-	f.record(event{kind: eventCancelled, due: w.due, mono: f.mono, at: w.at, fn: w.fn})
+	at := w.at
+
+	for _, other := range f.waiters {
+		if other.due == w.due {
+			at = other.at
+
+			break
+		}
+	}
+
+	f.record(event{kind: eventCancelled, due: w.due, mono: f.mono, at: at, fn: w.fn})
 	return true
 }
 
