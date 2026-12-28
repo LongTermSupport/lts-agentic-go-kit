@@ -53,10 +53,10 @@ func TestACancelAndAFireNameTheTimerThatEndedWhenTwoShareADue(t *testing.T) {
 	fired := lineStarting(t, got, "fired")
 
 	if !strings.Contains(cancelled, first) || strings.Contains(cancelled, second) {
-		t.Fatalf("the cancel line does not name the timer armed at %s and only it: %q", first, cancelled)
+		t.Errorf("the cancel line does not name the timer armed at %s and only it: %q", first, cancelled)
 	}
 
 	if !strings.Contains(fired, second) || strings.Contains(fired, first) {
-		t.Fatalf("the fire line does not name the timer armed at %s and only it: %q", second, fired)
+		t.Errorf("the fire line does not name the timer armed at %s and only it: %q", second, fired)
 	}
 }
