@@ -115,9 +115,10 @@ find. No hang counts as fixed because it became a named failure.
   loaded than the forge's, in the consumer's runs on both architectures. If a `Poll` is found
   within reach of the default, the default moves in an additive release. Measured on the three
   consumers the search of the organisation's code found on this date (35 files, 1 file, 1 file).
-  In the first, four passing main runs, each with its two job ids: 52148163995 (161252674500,
-  161252674565), 52147234278 (161249701667, 161249701687), 52143910774 (161239046277,
-  161239046313\) and 52117383703 (161154116876, 161154116886). The longest whole test of them is
+  In the first, four passing main runs, each with its two job ids:
+  52148163995 (161252674500, 161252674565), 52147234278 (161249701667, 161249701687),
+  52143910774 (161239046277, 161239046313) and 52117383703 (161154116876, 161154116886).
+  The longest whole test of them is
   89.22s (a queued-mail test of its wiring package, job 161249701687), against the default of
   120s: a margin on those runners, not a proof. In the second, run 52189891779 (161386914371,
   161386914330), the longest test is 0.10s. The third has no caller of `Poll`: its hits are a
