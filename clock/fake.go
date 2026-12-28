@@ -280,17 +280,7 @@ func (f *Fake) Advance(d time.Duration) {
 		}
 		f.move(w.due - f.mono)
 		f.remove(w)
-		at := w.at
-
-		for i := range min(f.seen, uint64(traceCap)) {
-			if e := f.events[i]; e.kind == eventArmed && e.due == w.due {
-				at = e.at
-
-				break
-			}
-		}
-
-		f.record(event{kind: eventFired, due: w.due, mono: f.mono, at: at, fn: w.fn})
+		f.record(event{kind: eventFired, due: w.due, mono: f.mono, at: w.at, fn: w.fn})
 		f.mu.Unlock()
 		w.fire()
 	}
