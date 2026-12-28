@@ -1,6 +1,6 @@
 # Plan 00011: fake clock record names the timer that ended
 
-**Status**: In Progress
+**Status**: Complete (`09441c76`, `v0.22.0`)
 **Created**: 2026-12-28
 **Owner**: dev
 **Priority**: Medium
@@ -58,22 +58,26 @@ class is fixed here and held by that test and its plant.
   report of the cancel half alone, and run 52202246293 (the fire plant) on the report of the fire
   half alone; each revert has the tree of the commit before its plant, and the first revert's run
   52202121040 is green
-- [ ] ⬜ **Task 2.3**: the whole gate passes on the merge, every step
+- [x] ✅ **Task 2.3**: the whole gate passes on the merge, every step. Done: run 52203006824 on
+  the merge, both architectures, every step passed (fmt, docs, golangci, analyzers, deadcode,
+  vuln, mod, build, test, coverage), and run 52203665575 on main after it
 
 ### Phase 3: release
 
-- [ ] ⬜ **Task 3.1**: the change is released: the tag's text names the change, says no exported
+- [x] ✅ **Task 3.1**: the change is released: the tag's text names the change, says no exported
   identifier changes, and says the printed lines of a cancel and of a fire gain the arming site
   after the due time, so a consumer that parses those lines must read the new form, the only one
-  printed from this release; the tag name is given in writing before it is cut
+  printed from this release; the tag name is given in writing before it is cut. Done: `v0.22.0`,
+  a signed annotated tag on the merge, its run 52204002241 and the safety run 52204002365 green,
+  the release job 161433723891 published the release
 
 ## Success Criteria
 
-- [ ] The test of Task 1.1 is seen red on today's code and green with the sites
-- [ ] The line of a cancel and the line of a fire name the timer that ended
-- [ ] No existing test of the record changes its meaning
-- [ ] The whole gate passes, every step
+- [x] The test of Task 1.1 is seen red on today's code and green with the sites
+- [x] The line of a cancel and the line of a fire name the timer that ended
+- [x] No existing test of the record changes its meaning
+- [x] The whole gate passes, every step
 
 ## Delivery & Milestones
 
-- Not delivered
+- Released in `v0.22.0`
