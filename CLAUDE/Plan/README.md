@@ -13,7 +13,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
 - [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
 - [00009: leakcheck poll gives up where the world is never idle](00009-leakcheck-poll-gives-up-where-the-world-is-never-idle/PLAN.md) — In Progress: `leakcheck.Poll` ends by a named failure at a bound in a world with a goroutine in the network poller
-- [00011: fake clock record names the timer that ended](00011-fake-clock-record-names-the-timer-that-ended/PLAN.md) — Not Started: the line of a cancel and of a fire in the fake's record names the arming site of the timer that ended, so two timers at one due are told apart
+- [00011: fake clock record names the timer that ended](00011-fake-clock-record-names-the-timer-that-ended/PLAN.md) — In Progress: the line of a cancel and of a fire in the fake's record names the arming site of the timer that ended, so two timers at one due are told apart
 
 ## Completed Plans
 
