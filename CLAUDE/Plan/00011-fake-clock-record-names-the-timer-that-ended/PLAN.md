@@ -15,7 +15,8 @@ of a failed test is left to guess which of the two sites the code under test sto
 
 The root problem is a record line that names its subject by a value that is not unique to it. What
 stops it coming back is a line that carries the arming site and function of the timer it ended,
-taken from the timer itself, with a test that arms two timers at one due from two lines and checks
+taken from the timer itself (the line prints the site; the function is kept in the event for a
+reader of the struct), with a test that arms two timers at one due from two lines and checks
 that each ending names its own. No analyzer expresses "a record line names its subject", so the
 class is fixed here and held by that test and its plant.
 
@@ -23,7 +24,9 @@ class is fixed here and held by that test and its plant.
 
 - The line of a cancel and the line of a fire name the arming site and function of the timer that
   ended, so two timers at one due are told apart
-- The text each line already carries stays, so a reader or a test that looks for it still finds it
+- The words each line already carries stay, so a reader or a test that looks for them still finds
+  them; the site is added after the due time, so a reader that parses the line as the due time
+  followed at once by the fake's reading must read the new form too
 
 ## Non-Goals
 
@@ -51,8 +54,10 @@ class is fixed here and held by that test and its plant.
 
 ### Phase 3: release
 
-- [ ] ⬜ **Task 3.1**: the change is released: the tag's text names the change and says no
-  exported identifier changes; the tag name is given in writing before it is cut
+- [ ] ⬜ **Task 3.1**: the change is released: the tag's text names the change, says no exported
+  identifier changes, and says the printed lines of a cancel and of a fire gain the arming site
+  after the due time, so a consumer that parses those lines reads both forms when it takes the
+  release; the tag name is given in writing before it is cut
 
 ## Success Criteria
 
