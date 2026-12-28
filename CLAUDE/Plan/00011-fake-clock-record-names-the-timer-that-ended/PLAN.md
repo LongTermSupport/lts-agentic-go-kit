@@ -1,0 +1,66 @@
+# Plan 00011: fake clock record names the timer that ended
+
+**Status**: Not Started
+**Created**: 2026-12-28
+**Owner**: dev
+**Priority**: Medium
+
+## Overview
+
+`clock.Fake` keeps a ring of what happened to it, and `Trace` prints it for a test that failed
+waiting for a timer. An arm's line says where the timer was armed. The line of a cancel and the
+line of a fire say only the timer's due time, and two timers armed at one due share it. So when
+one of two such timers is stopped, or fires, the record cannot say which one ended, and the reader
+of a failed test is left to guess which of the two sites the code under test stopped.
+
+The root problem is a record line that names its subject by a value that is not unique to it. What
+stops it coming back is a line that carries the arming site and function of the timer it ended,
+taken from the timer itself, with a test that arms two timers at one due from two lines and checks
+that each ending names its own. No analyzer expresses "a record line names its subject", so the
+class is fixed here and held by that test and its plant.
+
+## Goals
+
+- The line of a cancel and the line of a fire name the arming site and function of the timer that
+  ended, so two timers at one due are told apart
+- The text each line already carries stays, so a reader or a test that looks for it still finds it
+
+## Non-Goals
+
+- No change to when a timer arms, fires or is stopped, to the ring, or to any exported identifier
+- No record of which line called the stop: the line names the timer that ended
+
+## Tasks
+
+### Phase 1: the test first
+
+- [ ] ⬜ **Task 1.1**: a test arms two timers at one due from two lines, stops the first, then
+  advances the fake so the second fires, and checks that the cancel line names the first line and
+  not the second, and the fire line the second and not the first. It is seen red on today's code
+  by the forge run's id on both architectures, failing by assertion on the missing site
+
+### Phase 2: the record
+
+- [ ] ⬜ **Task 2.1**: a cancel and a fire are recorded with the timer's arming site and function,
+  and the lines print the site after the due time. The test of Task 1.1 is green by run id, and
+  no existing test of the record changes
+- [ ] ⬜ **Task 2.2**: a plant makes the cancel carry the site of another timer at the same due.
+  Task 1.1's test is red on exactly that, by run id on both architectures, and a revert has the
+  tree of the green change
+- [ ] ⬜ **Task 2.3**: the whole gate passes on the merge, every step
+
+### Phase 3: release
+
+- [ ] ⬜ **Task 3.1**: the change is released: the tag's text names the change and says no
+  exported identifier changes; the tag name is given in writing before it is cut
+
+## Success Criteria
+
+- [ ] The test of Task 1.1 is seen red on today's code and green with the sites
+- [ ] The line of a cancel and the line of a fire name the timer that ended
+- [ ] No existing test of the record changes its meaning
+- [ ] The whole gate passes, every step
+
+## Delivery & Milestones
+
+- Not delivered
