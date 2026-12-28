@@ -22,8 +22,8 @@ class is fixed here and held by that test and its plant.
 
 ## Goals
 
-- The line of a cancel and the line of a fire name the arming site and function of the timer that
-  ended, so two timers at one due are told apart
+- The line of a cancel and the line of a fire name the arming site of the timer that ended, so two
+  timers at one due are told apart
 - The words each line already carries stay, so a reader or a test that looks for them still finds
   them; the site is added after the due time, so a reader that parses the line as the due time
   followed at once by the fake's reading must read the new form too
@@ -64,8 +64,8 @@ class is fixed here and held by that test and its plant.
 
 - [ ] ⬜ **Task 3.1**: the change is released: the tag's text names the change, says no exported
   identifier changes, and says the printed lines of a cancel and of a fire gain the arming site
-  after the due time, so a consumer that parses those lines reads both forms when it takes the
-  release; the tag name is given in writing before it is cut
+  after the due time, so a consumer that parses those lines must read the new form, the only one
+  printed from this release; the tag name is given in writing before it is cut
 
 ## Success Criteria
 
