@@ -1,0 +1,3 @@
+## 18:59 · handoff · — — Open work of this plan
+
+Open work of this plan: Task 1.1 (the two-step pin move written into CLAUDE.md) and Tasks 2.1 and 2.2 (adopting the go-qa-ci release that carries the pin check, with each go-qa job log carrying the check's own result line, and a planted fault) wait for that release. The check itself is on the go-qa-ci default branch at 39a21321ecd110924e4a52f9c4afed442aaf7793; no release carries it yet. The third equality, the release named by the tool directive against the workflow commit, is not checked by it and stays open. No other branch of this repository is open.
