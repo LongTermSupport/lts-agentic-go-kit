@@ -37,18 +37,19 @@ refuses a move that stops after the first step, so no second detector is built f
 
 ### Phase 1: the rule is written down
 
-- [ ] ⬜ **Task 1.1**: The steps of a pin move are written in this repository's contributor
-  guidance: edit the workflow pins and the `go-qa-ci-ref` input, run `go get` for the new
-  release, run `go mod tidy`, commit the tool's change as it is.
-  - Acceptance: the guidance names both tool steps and says the checksum file is never edited
+- [ ] ⬜ **Task 1.1**: The steps of a pin move are written in the "QA Before Every Commit"
+  section of `CLAUDE.md`: edit the workflow pins and the `go-qa-ci-ref` input, run `go get` for
+  the new release, run `go mod tidy`, commit the tool's change as it is.
+  - Acceptance: that section names both tool steps and says the checksum file is never edited
     by hand.
 
 ### Phase 2: the enforcement is adopted
 
 - [ ] ⬜ **Task 2.1**: The repository's pins move to the go-qa-ci release in which the `ci`
   check refuses pin sites that name different releases (a pin move of Task 1.1's two steps).
-  - Acceptance: the gate is green on both architectures with that check running, and the
-    forge's run is named by id in the delivery lines.
+  - Acceptance: the gate is green on both architectures, and each `go-qa` job log carries the
+    check's own result line for the pin sites (a log without that line is not a pass); the
+    forge's run and both job ids are named in the delivery lines.
 - [ ] ⬜ **Task 2.2**: A planted fault: one pin site moved back one release, refused by the
   check naming the site, on both architectures, then reverted to the identical tree.
   - Acceptance: both runs are named by id in the delivery lines.
