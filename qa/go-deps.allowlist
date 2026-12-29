@@ -5,4 +5,4 @@ module	github.com/pelletier/go-toml/v2	Imported by the internal/config package o
 module	go.yaml.in/yaml/v3	Imported by the internal/astgrep package of go-qa-ci, which its cmd/go-qa imports through internal/cli.
 module	golang.org/x/mod	Imported by internal/testenv of golang.org/x/tools, which its analysistest package imports and the tests of qa/rules use.
 module	golang.org/x/sync	Imported by the unitchecker package of golang.org/x/tools, which the driver package of go-qa-ci imports and qa/driver uses.
-module	mvdan.cc/sh/v3	Imported by the internal/bashlimitscore package of go-qa-ci v0.15.0, which its bashlimits package imports; its cmd/go-qa reaches that through internal/cli.
+module	mvdan.cc/sh/v3	Imported by the internal/bashlimitscore package of go-qa-ci v0.16.0, which its bashlimits package imports; its cmd/go-qa reaches that through internal/cli.
