@@ -1,6 +1,6 @@
 # Plan 00012: workflow pins and the module tag name the same release
 
-**Status**: Complete (`bbf7ae9c`)
+**Status**: In Progress
 **Created**: 2026-12-29
 **Owner**: dev
 **Priority**: Medium
@@ -13,9 +13,10 @@ go-qa-ci commit with the same commit in the `go-qa-ci-ref` input, and as the `go
 workflow pins named an earlier release than `qa/go.mod`, and no check saw it.
 
 The rule is the same for every repository that pins go-qa-ci, and it is stated once, in
-go-qa-ci's consumer guide, and enforced nowhere. It is enforced once, in go-qa-ci's `ci` check,
-not by a copy in each repository. This plan carries the repository's part: the rule written where
-the pin is moved, and the adoption of the go-qa-ci release that enforces it.
+go-qa-ci's consumer guide. It is enforced in go-qa-ci's `ci` check, not by a copy in each
+repository. This plan carries the repository's part: the rule written where the pin is moved, and
+the adoption of the go-qa-ci releases that enforce it. The check compares the workflow places with
+each other; it does not yet compare them with the release `qa/go.mod` requires.
 
 A pin move is two tool steps: `go get` adds the lines of the new release to `qa/go.mod` and
 `qa/go.sum`, and `go mod tidy` removes the lines of the old release. The gate's `mod` step already
@@ -53,11 +54,18 @@ refuses a move that stops after the first step, so no second detector is built f
 - [x] ✅ **Task 2.2**: A planted fault: one pin site moved back one release, refused by the
   check naming the site, on both architectures, then reverted to the identical tree.
   - Acceptance: both runs are named by id in the delivery lines.
+- [ ] ⬜ **Task 2.3**: The release `qa/go.mod` requires and the commit the workflow places name
+  are compared by go-qa-ci's `ci` check, and the repository adopts the release that does it. Where
+  the release's commit cannot be read without the network, the check says it did not compare.
+  The acceptance below governs: a line saying it did not compare does not meet it.
+  - Acceptance: a planted move of `qa/go.mod` alone to another release fails the gate on both
+    architectures, naming both releases, and its revert passes; both runs are named by id.
 
 ## Success Criteria
 
 - [x] The two tool steps of a pin move are written where the pin is moved.
-- [x] A pin site left on another release fails the gate, naming the site.
+- [x] A workflow place left on another commit fails the gate, naming the place.
+- [ ] A `qa/go.mod` release that differs from the workflow places' commit fails the gate.
 
 ## Delivery & Milestones
 
