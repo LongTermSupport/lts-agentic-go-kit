@@ -57,6 +57,7 @@ refuses a move that stops after the first step, so no second detector is built f
 - [ ] ⬜ **Task 2.3**: The release `qa/go.mod` requires and the commit the workflow places name
   are compared by go-qa-ci's `ci` check, and the repository adopts the release that does it. Where
   the release's commit cannot be read without the network, the check says it did not compare.
+  The acceptance below governs: a line saying it did not compare does not meet it.
   - Acceptance: a planted move of `qa/go.mod` alone to another release fails the gate on both
     architectures, naming both releases, and its revert passes; both runs are named by id.
 
