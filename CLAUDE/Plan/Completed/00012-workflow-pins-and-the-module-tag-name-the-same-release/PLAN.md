@@ -1,6 +1,6 @@
 # Plan 00012: workflow pins and the module tag name the same release
 
-**Status**: Not Started
+**Status**: Complete (`bbf7ae9c`)
 **Created**: 2026-12-29
 **Owner**: dev
 **Priority**: Medium
@@ -37,7 +37,7 @@ refuses a move that stops after the first step, so no second detector is built f
 
 ### Phase 1: the rule is written down
 
-- [ ] ⬜ **Task 1.1**: The steps of a pin move are written in the "QA Before Every Commit"
+- [x] ✅ **Task 1.1**: The steps of a pin move are written in the "QA Before Every Commit"
   section of `CLAUDE.md`: edit the workflow pins and the `go-qa-ci-ref` input, run `go get` for
   the new release, run `go mod tidy`, commit the tool's change as it is.
   - Acceptance: that section names both tool steps and says the checksum file is never edited
@@ -45,20 +45,25 @@ refuses a move that stops after the first step, so no second detector is built f
 
 ### Phase 2: the enforcement is adopted
 
-- [ ] ⬜ **Task 2.1**: The repository's pins move to the go-qa-ci release in which the `ci`
+- [x] ✅ **Task 2.1**: The repository's pins move to the go-qa-ci release in which the `ci`
   check refuses pin sites that name different releases (a pin move of Task 1.1's two steps).
   - Acceptance: the gate is green on both architectures, and each `go-qa` job log carries the
     check's own result line for the pin sites (a log without that line is not a pass); the
     forge's run and both job ids are named in the delivery lines.
-- [ ] ⬜ **Task 2.2**: A planted fault: one pin site moved back one release, refused by the
+- [x] ✅ **Task 2.2**: A planted fault: one pin site moved back one release, refused by the
   check naming the site, on both architectures, then reverted to the identical tree.
   - Acceptance: both runs are named by id in the delivery lines.
 
 ## Success Criteria
 
-- [ ] The two tool steps of a pin move are written where the pin is moved.
-- [ ] A pin site left on another release fails the gate, naming the site.
+- [x] The two tool steps of a pin move are written where the pin is moved.
+- [x] A pin site left on another release fails the gate, naming the site.
 
 ## Delivery & Milestones
 
-- <!-- delivery commits and run ids go here as the tasks land -->
+- Tasks 1.1 and 2.1: `bbf7ae9c`, go-qa-ci `v0.17.0` at every pin site. Run 52653975199 on
+  `0a82498f` passed, with `go-qa` job ids 162945863169 (amd64) and 162945863161 (arm64). Each log
+  carries the check's line that the release named in `go.mod` is not compared, then `ci: passed`.
+- Task 2.2: the plant `55dc6bbd` failed run 52654938190 in both `go-qa` jobs (162949067954 and
+  162949067909), naming `.github/workflows/ci.yml:47` under `gqaci.ci.pin-sites`. The revert
+  `faa41ea2` passed run 52655555810, and its tree equals that of `0a82498f`.
