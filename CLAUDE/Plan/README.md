@@ -13,7 +13,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
 - [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
 - [00009: leakcheck poll gives up where the world is never idle](00009-leakcheck-poll-gives-up-where-the-world-is-never-idle/PLAN.md) — In Progress: `leakcheck.Poll` ends by a named failure at a bound in a world with a goroutine in the network poller
-- [00012: workflow pins and the module tag name the same release](00012-workflow-pins-and-the-module-tag-name-the-same-release/PLAN.md) — Not Started: a pin move holds `go get` and `go mod tidy`; the workflow pins and the `qa/go.mod` release are checked to agree
+- [00012: workflow pins and the module tag name the same release](00012-workflow-pins-and-the-module-tag-name-the-same-release/PLAN.md) — In Progress: a pin move holds `go get` and `go mod tidy`; the workflow pins and the `qa/go.mod` release are checked to agree
 
 ## Completed Plans
 

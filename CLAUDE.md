@@ -60,6 +60,10 @@ with the bundled and the project analyzers, dead code, govulncheck, the module f
 in; never add a suppression (`//nolint`, `//nosec`): an exception is a signed entry in the project
 record, which is the owner's decision.
 
+A pin move names one release everywhere: edit every `uses:` of a go-qa-ci workflow and the
+`go-qa-ci-ref` input, run `go -C qa get github.com/LongTermSupport/go-qa-ci@<release>`, then
+`go -C qa mod tidy`, and commit what the tool wrote as it is. `go.sum` is never edited by hand.
+
 ### CI Gates `main`
 
 `main` is protected: it moves only to a signed merge commit that CI passed, never by force. History
