@@ -136,7 +136,7 @@ func TestStatusLeavesTheIndexAsItWas(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustGit(t, dir, "add", "file")
-	old := time.Now().Add(-time.Hour)
+	old := time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
 	if err := os.Chtimes(file, old, old); err != nil {
 		t.Fatal(err)
 	}
