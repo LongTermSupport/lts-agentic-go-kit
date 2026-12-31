@@ -140,7 +140,7 @@ func TestBadTrustedListTrustsOnlyTheBuiltin(t *testing.T) {
 		f.OnError([]string{"git"}, &execx.ExitError{Code: 128, Stderr: "fatal: could not read Username"})
 		f.On(configList, listing(append(remotes, [3]string{"global", "credential.helper", "store"})...))
 		err := gitx.NewTrusting(f, list, "example-org/example-repo").FetchUpstream(context.Background(), dir)
-		if err == nil || !strings.Contains(err.Error(), "line 3") || !strings.Contains(err.Error(), "only this repository's own remote") {
+		if err == nil || !strings.Contains(err.Error(), "line 3") || !strings.Contains(err.Error(), "only the caller's own repositories (OwnRepositories)") {
 			t.Errorf("%q: a failed fetch does not name the bad list: %v", bad, err)
 		}
 		c := last(f)

@@ -165,9 +165,9 @@ func (s trustedRemotes) noted(err error) error {
 	case err == nil:
 		return nil
 	case s.problem != nil:
-		return fmt.Errorf("%w (the host's logins reach only this repository's own remote: %w; list read: %s)", err, s.problem, s.file)
+		return fmt.Errorf("%w (the host's logins reach only the caller's own repositories (OwnRepositories): %w; list read: %s)", err, s.problem, s.file)
 	case s.missing != "":
-		return fmt.Errorf("%w (there is no trusted remotes list at %s, so the host's logins reach only this repository's own remote)", err, s.missing)
+		return fmt.Errorf("%w (there is no trusted remotes list at %s, so the host's logins reach only the caller's own repositories (OwnRepositories))", err, s.missing)
 	}
 	return err
 }
@@ -460,7 +460,7 @@ func sshGate(realSSH string, set trustedRemotes) string {
 		why = "not a trusted remote of this host (trusted remotes list read: " + set.file + ")"
 	}
 	if set.problem != nil {
-		why = "the host's list is not in use, so only this repository's own remote is trusted: " + set.problem.Error()
+		why = "the host's list is not in use, so only the caller's own repositories (OwnRepositories) are trusted: " + set.problem.Error()
 	}
 	return `gitx_ssh_gate() { p= h= c=; while [ "$#" -gt 0 ]; do if [ "$1" = -p ]; then p=$2; shift 2 || return 1; continue; fi; h=$c; c=$1; shift; done; ` +
 		gateTarget(realSSH) + `case "$c" in *..*) return 1;; esac; ` + checks.String() + `return 1; }; ` +

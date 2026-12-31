@@ -114,6 +114,22 @@ func (c Cmd) check() error {
 	return nil
 }
 
+// dropped is a field of a Cmd that a method does not act on, and whether it is set.
+type dropped struct {
+	field string
+	set   bool
+}
+
+// refuseDropped is ErrBadCmd for the first field set that method would drop without a word.
+func (c Cmd) refuseDropped(method string, fields ...dropped) error {
+	for _, f := range fields {
+		if f.set {
+			return fmt.Errorf("%w: %s has %s, which %s does not act on", ErrBadCmd, c.Name, f.field, method)
+		}
+	}
+	return nil
+}
+
 // sysProcAttr is the child's start attributes: a session of its own, the credential, the
 // namespaces, or nil.
 func (c Cmd) sysProcAttr(setsid bool) *syscall.SysProcAttr {

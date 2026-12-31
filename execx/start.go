@@ -35,9 +35,10 @@ type Starter interface {
 
 // Start implements Starter. A nil stream is /dev/null, never this process's: a child that is
 // to share the terminal is given it. NewSession runs the child in a session of its own
-// (setsid), so no terminal signal of this process's job reaches it.
+// (setsid), so no terminal signal of this process's job reaches it. Interrupt and KillTree are
+// refused (ErrBadCmd): Start has no context whose end would act on them.
 func (OS) Start(c Cmd) (Started, error) {
-	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+	if err := c.checkStart(); err != nil {
 		return nil, err
 	}
 	cmd := exec.Command(c.Name, c.Args...)
@@ -52,6 +53,14 @@ func (OS) Start(c Cmd) (Started, error) {
 		return nil, startError(c.Name, err)
 	}
 	return &started{cmd: cmd}, nil
+}
+
+// checkStart refuses a Cmd that cannot be started as written.
+func (c Cmd) checkStart() error {
+	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+		return err
+	}
+	return c.refuseDropped("Start", dropped{"Interrupt", c.Interrupt != 0}, dropped{"KillTree", c.KillTree})
 }
 
 type started struct {
@@ -108,7 +117,7 @@ func (f *Fake) Start(c Cmd) (Started, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.starts = append(f.starts, c)
-	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+	if err := c.checkStart(); err != nil {
 		return nil, err
 	}
 	for _, r := range slices.Backward(f.startRules) {

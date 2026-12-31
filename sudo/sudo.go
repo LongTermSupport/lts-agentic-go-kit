@@ -118,11 +118,16 @@ func ttyFrom(f *os.File, err error) (io.ReadCloser, error) {
 
 // Ready makes sudo's credential available for the root commands that follow. Passwordless
 // or cached sudo asks nothing; otherwise why is said, then sudo asks for the login
-// password. Failure returns ErrNotReady after printing the reason, and the caller must not
+// password. With no sudo installed nothing is asked. Failure returns ErrNotReady after printing the reason, and the caller must not
 // carry on as if the root command had run.
 func (s *Sudo) Ready(ctx context.Context, why string) error {
-	s.asked = true
 	probe, err := s.Runner.Run(ctx, execx.Cmd{Name: cmd, Args: []string{"-n", "-v"}})
+	if execx.IsNotInstalled(err) {
+		// No credential can be cached, so Forget has nothing to drop.
+		s.Term.PrintError(why + " That needs sudo, and sudo is not installed.")
+		return fmt.Errorf("%w: %w", ErrNotReady, err)
+	}
+	s.asked = true
 	if err == nil {
 		return nil
 	}
