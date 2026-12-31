@@ -1,7 +1,7 @@
 // Package hostvars edits an Ansible host_vars file, with ansible-vault encrypted values: YAML
 // read as nodes, so a !vault value is data and nothing is decrypted; a top-level key's block
-// replaced in the text, so every other line stays as written; the edit read back and compared
-// before it is written; and the file replaced whole with its mode kept.
+// replaced in the text, so every other line stays as written; values read back from a text, so a
+// caller can compare an edit before writing it; and the file replaced whole with its mode kept.
 package hostvars
 
 import (
@@ -214,10 +214,6 @@ func WriteKeepingMode(path string, data []byte) error {
 	}
 	if err := fsx.WriteAtomic(target, "host_vars", data, info.Mode().Perm()); err != nil {
 		return fmt.Errorf("cannot write %s: %w", path, err)
-	}
-	// The umask narrowed the new file's mode; the old file's is kept.
-	if err := os.Chmod(target, info.Mode().Perm()); err != nil {
-		return fmt.Errorf("cannot keep the mode of %s: %w", path, err)
 	}
 	return nil
 }

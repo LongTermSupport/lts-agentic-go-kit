@@ -31,9 +31,8 @@ type Choice struct {
 	Key, Label string
 }
 
-// Lines asks plain line questions: a prompt on Out, one line read from In. They are the
-// questions a launcher asks, where gum would be a second dependency and the
-// answers can be piped. Each validates strictly and asks again on a bad answer, at most Tries
+// Lines asks plain line questions: a prompt on Out, one line read from In. They suit a
+// program where gum would be a second dependency, and the answers can be piped. Each validates strictly and asks again on a bad answer, at most Tries
 // times (DefaultTries when zero); the end of input cancels, and so does the end of the
 // question's context (a signal SignalContext caught), with the context's cause. Every question
 // draws its heading first and refuses to ask without one (ErrNoHeading).

@@ -19,9 +19,8 @@ type Exit struct {
 	Received []os.Signal
 }
 
-// Foregrounder runs a child in the terminal's foreground and waits for it: the container a
-// launch starts (an interactive container run, as `docker run -it`), whose exit status the
-// launcher reads.
+// Foregrounder runs a child in the terminal's foreground and waits for it: an interactive
+// program (as `docker run -it`), whose exit status the caller reads.
 type Foregrounder interface {
 	Foreground(c Cmd) (Exit, error)
 }

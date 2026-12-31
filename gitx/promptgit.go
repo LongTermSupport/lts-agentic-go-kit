@@ -11,7 +11,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
-// The shell prompt (bash-git-prompt, ~/.bashrc) runs git in whatever directory the person is in,
+// A shell prompt runs git in whatever directory the person is in,
 // a checkout a container mounts included, every time it draws. Its git is this package's
 // command: the hardening, the repository found by within and pinned, and a status (the one
 // prompt verb that can reach a filter) refused first when the checkout's own config names a

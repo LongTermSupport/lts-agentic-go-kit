@@ -19,8 +19,8 @@ import (
 const cmd = "sudo"
 
 var (
-	// ErrNotReady is sudo not being given: no terminal to ask on, or the password was
-	// refused or cancelled. The reason has already been printed.
+	// ErrNotReady is sudo not being given: it is not installed, there is no terminal to ask on,
+	// or the password was refused or cancelled. The reason has already been printed.
 	ErrNotReady = errors.New("sudo is not ready")
 	// ErrNeedsPassword is "sudo -n" wanting a password first; nothing was printed.
 	ErrNeedsPassword = errors.New("sudo wants a password first")

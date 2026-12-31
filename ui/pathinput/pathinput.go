@@ -150,7 +150,8 @@ func (m Model) Result() (string, error) {
 
 // Unanswered is the line with its path taken: it reads and accepts on as before, and Result has
 // nothing until the next Enter. A screen that hosts the line calls it once it has the path, so
-// later messages are not the same answer again; keys typed ahead of that Enter are dropped.
+// later messages are not the same answer again; what was typed or pasted after that Enter, while a
+// listing was still being read, is dropped.
 func (m Model) Unanswered() Model {
 	m.path, m.queue = "", nil
 	return m

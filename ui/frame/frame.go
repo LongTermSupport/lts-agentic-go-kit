@@ -1,8 +1,8 @@
-// Package frame is the frame every full-screen tool of the kit's consumers shares: a title band
+// Package frame is the frame a full-screen tool shares with the others: a title band
 // (the heading: breadcrumbs, the step of a wizard, what the screen acts on), the screen's own body,
 // and a footer of the keys that work here. A tool passes in its heading, its body and its actions;
 // the frame lays them out, wraps them to the window and owns the keys every screen has (help and
-// quit). It is built on the vendored Charm libraries (Bubble Tea, Bubbles, Lip Gloss), and its API
+// quit). It is built on the Charm libraries (Bubble Tea, Bubbles, Lip Gloss), and its API
 // carries Bubble Tea v2's own types (tea.Model, tea.View, tea.Msg): a move of those libraries to a
 // new major version is a major version of this package.
 package frame
@@ -28,8 +28,7 @@ const helpKey = "?"
 // footerSeparator sits between the entries of the footer.
 const footerSeparator = " • "
 
-// The frame's own keys, each drawn in the footer, so none is the only control surface
-// (InteractiveScripts.md rule 14). The help key and the key of quit are the same wherever they are
+// The frame's own keys, each drawn in the footer, so none is the only control surface. The help key and the key of quit are the same wherever they are
 // drawn.
 var (
 	openHelp = key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help"))

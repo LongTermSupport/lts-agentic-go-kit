@@ -7,6 +7,9 @@
 // The rule reads unit text: a unit file, a drop-in, a transient unit's property lines, or a YAML
 // block holding one. Drop-ins are judged alone; a tmpfs in one file and a bind in another are not
 // joined.
+//
+// The package also holds the rule pidns-idmapped-state (see PIDNamespaceID), and UnjudgedRenderers,
+// the guard that every Go file writing either rule's keys is one a test judges.
 package unitsandbox
 
 import (

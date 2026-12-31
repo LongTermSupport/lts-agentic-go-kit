@@ -1,7 +1,8 @@
 // Package gitx answers the questions the tools ask git: is this directory a work tree, where
 // is its top, what is origin, which files does it know, and what did a file hold at a ref.
-// Each runs in a given directory through execx; it is the one package that runs git, and every
-// git it starts is built by command (harden.go), so no checkout's own config starts a program.
+// Each runs in a given directory through execx, and every git this package starts is built by
+// command (harden.go), so a checkout's own config starts no program, with the one residual
+// harden.go states for filters.
 package gitx
 
 import (
@@ -30,8 +31,8 @@ type Git struct {
 // Option configures a Git made by New.
 type Option func(*Git)
 
-// OwnRepositories names the caller's own repositories, each org/name, whose ssh remote on
-// github.com or on a host that starts with github.com- (one ssh-config convention for a
+// OwnRepositories names the caller's own repositories, each org/name, whose ssh remote, as the
+// user git, on github.com or on a host that starts with github.com- (one ssh-config convention for a
 // per-account alias, github.com-<alias>) is trusted with no trusted-remotes list.
 func OwnRepositories(repos ...string) Option {
 	return func(g *Git) { g.own = repos }

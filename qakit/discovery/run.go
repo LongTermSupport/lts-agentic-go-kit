@@ -1,6 +1,6 @@
 // Package discovery is the one definition of which files a repository's QA gates read: the
-// repo-owned shell scripts, Python files and Python templates git would publish, and the tracked
-// ones a gate measures its own coverage against. A repository whose gates read other lists adds
+// repo-owned shell scripts, Python files and templates, YAML, JavaScript and Markdown files git
+// would publish, and the tracked ones a gate measures its own coverage against. A repository whose gates read other lists adds
 // them through Env.Extra, which judges each path through the same Finder, so every list agrees on
 // what git publishes and what a symlink is.
 package discovery

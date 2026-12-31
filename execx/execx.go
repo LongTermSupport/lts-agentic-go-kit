@@ -29,7 +29,8 @@ import (
 // DrainInput (the held terminal), NewSession (a command whose children must not outlive it),
 // KillTree (the QA process seam: a command whose whole tree must end with it, refused beside
 // NewSession, a credential or a user namespace) and UserNamespace (a test's unprivileged
-// mounts). The others are the stable surface.
+// mounts). The others are the stable surface. Exec, Start and Foreground each say which fields
+// they refuse (ErrBadCmd) because they cannot act on them.
 type Cmd struct {
 	Name  string
 	Args  []string
