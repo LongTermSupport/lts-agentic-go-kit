@@ -11,7 +11,7 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Active Plans
 
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
-- [00009: leakcheck poll gives up where the world is never idle](00009-leakcheck-poll-gives-up-where-the-world-is-never-idle/PLAN.md) — In Progress: `leakcheck.Poll` ends by a named failure at a bound in a world with a goroutine in the network poller
+- [00009: leakcheck poll gives up where the world is never idle](00009-leakcheck-poll-gives-up-where-the-world-is-never-idle/PLAN.md) — Blocked on runs outside this repository: `leakcheck.Poll` ends by a named failure at a bound in a world with a goroutine in the network poller
 - [00013: ranked backlog of open plans and issues](00013-ranked-backlog-of-open-plans-and-issues/PLAN.md) — Blocked: each open plan and issue, marked and ranked
 
 ## Completed Plans
