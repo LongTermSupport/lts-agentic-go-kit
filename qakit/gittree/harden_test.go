@@ -16,7 +16,11 @@ func marking(t *testing.T) (program, marker string) {
 	dir := t.TempDir()
 	program, marker = filepath.Join(dir, "program"), filepath.Join(dir, "ran")
 	body := "#!/bin/sh\n: >" + shellword.Quote(marker) + "\n"
-	if err := os.WriteFile(program, []byte(body), 0o700); err != nil {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(root.WriteFile(filepath.Base(program), []byte(body), 0o700), root.Close()); err != nil {
 		t.Fatal(err)
 	}
 	return program, marker
