@@ -22,8 +22,8 @@ root: `clock`, `desktopenv` (the user manager's environment, to start a desktop 
 shared title band, body and footer of a full-screen tool, `ui/pathinput` and `ui/esckey`).
 `qakit/...` is the plumbing a repository's own QA commands share: `emit`, `rootargs`, `rootpath`,
 `qatrees` (the table of trees no gate opens), `proc` (the process seam, built on `execx`),
-`cmdmain` and `cmdmaintest` (a command's entry point and its test harness) and `discovery`
-(which files git would publish). The plan that brought the code over is
+`cmdmain` and `cmdmaintest` (a command's entry point and its test harness), `gittree` (the one
+place a QA package builds a git command) and `discovery` (which files git would publish). The plan that brought the code over is
 [CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md](CLAUDE/Plan/00001-extract-kit-from-fedora-desktop/PLAN.md).
 
 No history is carried over: the code arrived as one commit that names the fedora-desktop commit
