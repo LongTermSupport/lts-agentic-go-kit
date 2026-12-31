@@ -1,6 +1,6 @@
 # Plan 00001: extract kit from fedora-desktop
 
-**Status**: In Progress (Phases 0 to 3, 4.1 to 4.3 and 6.1 done; `v0.22.0` is the newest tag. Open: 3.1's release signature (needs the owner's release key), 4.4 (the owner's mutants threshold), 4.5 (blocked on go-qa-ci issue 63), Phase 5 in fedora-desktop)
+**Status**: In Progress (Phases 0 to 3, 4.1 to 4.3 done; `v0.22.0` is the newest tag. Open: 6.1's sign-off, 3.1's release signature (needs the owner's release key), 4.4 (the owner's mutants threshold), 4.5 (blocked on go-qa-ci issue 63), Phase 5 in fedora-desktop)
 **Created**: 2026-12-04
 **Owner**: dev
 **Priority**: High
@@ -247,6 +247,9 @@ The steps, the pin, the order of the cuts and the gates are in
 - [ ] ⬜ **Task 6.1**: An independent review over this repository's first release: the public
   API, the docs, and a public-safety pass by eye beside the scans.
   - Acceptance: every finding is fixed or recorded as an owner decision.
+  - State: the review was run and its fixes are `fa5cf08`. Its list of findings is not in the
+    repository, and the two fix reports under `subagent-reports/` each name text left as it was,
+    so the acceptance line cannot be checked from the record. A fresh review pass closes it.
 
 ## Dependencies
 

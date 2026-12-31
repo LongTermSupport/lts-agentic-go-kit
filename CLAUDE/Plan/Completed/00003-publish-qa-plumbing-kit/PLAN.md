@@ -1,6 +1,6 @@
 # Plan 00003: publish qa plumbing kit
 
-**Status**: In Progress
+**Status**: Complete (`v0.8.0`, `v0.9.0`)
 **Created**: 2026-12-16
 **Owner**: dev
 **Priority**: Medium
@@ -50,13 +50,17 @@ is not published: the caller adds it through `discovery.Env.Extra`.
   each row to carry its package, its function and a reason.
 - [x] ✅ **Task 1.3**: tag the release and name it on the tracking issue: `v0.8.0` carries the
   first four packages and `v0.9.0` the other four; the tracking issue is closed as delivered
-- [ ] ⬜ **Task 1.4**: the consumers adopt the published packages, in the order and with the
-  differences listed in [ADOPTION.md](ADOPTION.md)
+- [x] ✅ **Task 1.4**: the consumers adopt the published packages, in the order and with the
+  differences listed in [ADOPTION.md](ADOPTION.md). Read on the default branches of both: each
+  imports packages under `qakit/`; neither holds a copy of `emit`, `rootargs`, `rootpath`, `proc`,
+  `cmdmaintest` or `discovery` in its QA module's `internal/`; what remains under `qatrees` binds
+  the published reader to the repository's own table, and the one `cmdmain` directory holds only
+  that repository's `--version` answer, which its release build links by path.
 
 ## Success Criteria
 
 - [x] the tags resolve through the module proxy, and a consumer builds against `v0.8.0`
-- [ ] each consumer has adopted the published packages and deleted its copy (Task 1.4)
+- [x] each consumer has adopted the published packages and deleted its copy (Task 1.4)
 
 ## Delivery & Milestones
 

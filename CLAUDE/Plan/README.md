@@ -11,13 +11,14 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 ## Active Plans
 
 - [00001: extract kit from fedora-desktop](00001-extract-kit-from-fedora-desktop/PLAN.md) — In Progress: receive, release and hand over the kit packages
-- [00003: publish qa plumbing kit](00003-publish-qa-plumbing-kit/PLAN.md) — In Progress: the QA commands' shared plumbing under `qakit/`
 - [00009: leakcheck poll gives up where the world is never idle](00009-leakcheck-poll-gives-up-where-the-world-is-never-idle/PLAN.md) — In Progress: `leakcheck.Poll` ends by a named failure at a bound in a world with a goroutine in the network poller
 - [00012: workflow pins and the module tag name the same release](00012-workflow-pins-and-the-module-tag-name-the-same-release/PLAN.md) — In Progress: workflow places that name different commits are refused; the `qa/go.mod` release is not yet compared with them
+- [00013: ranked backlog of open plans and issues](00013-ranked-backlog-of-open-plans-and-issues/PLAN.md) — Blocked: each open plan and issue, marked and ranked
 
 ## Completed Plans
 
 - [00002: tui frame for every tool](Completed/00002-tui-frame-for-every-tool/PLAN.md) — Complete (`70de472`, `v0.4.0`): the shared title band, step bar and footer of actions (issue 11)
+- [00003: publish qa plumbing kit](Completed/00003-publish-qa-plumbing-kit/PLAN.md) — Complete (`v0.8.0`, `v0.9.0`): the QA commands' shared plumbing under `qakit/`, adopted by both consumers
 - [00004: fake clock keeps its own record](Completed/00004-fake-clock-keeps-its-own-record/PLAN.md) — Complete (`5fe90b4`, `v0.19.0`): `clock.Fake.Trace` returns the order of the fake's arms, cancels, fires and moves
 - [00005: cmdmain meets the coverage floor on its own](Completed/00005-cmdmain-meets-the-coverage-floor-on-its-own/PLAN.md) — Complete (`e22e0cf3`): `qakit/cmdmain` tests its closed-stdout checks in-process and each failing step of `ReplaceFile` (issue 63)
 - [00006: a test that swaps the std descriptors is refused](Completed/00006-a-test-that-swaps-the-std-descriptors-is-refused/PLAN.md) — Complete (`49942228`): a project analyzer refuses a test that changes the descriptors the test runner also uses
@@ -28,6 +29,6 @@ folder (e.g. `00001-feature-name/`) with a `PLAN.md` file.
 
 ## Statistics
 
-- **Total**: 12
+- **Total**: 13
 - **Active**: 4
-- **Completed**: 8
+- **Completed**: 9
