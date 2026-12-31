@@ -25,7 +25,13 @@ import (
 //   - the fetch verbs name upload-pack on their own command line (uploadPackArg), which
 //     outranks every remote.<name>.uploadpack whatever the remote is called.
 //
-// What no override reaches is a key whose name the repository chooses: filter.<driver>.clean,
+// GIT_ALLOW_PROTOCOL and GIT_NO_LAZY_FETCH (githard.Env) keep a checkout's remote helpers and
+// promisor remote from running; git before 2.45 does not know the second, so there a verb can
+// still fetch a missing object over https or ssh.
+//
+// What no override reaches is a key whose name the repository chooses: hook.<name>.command (git
+// 2.54 runs it for the events the config gives it; every checked verb refuses one by the read
+// described below), filter.<driver>.clean,
 // .smudge and .process (named by an attribute in .gitattributes or .git/info/attributes,
 // which rank above anything the command line can say), diff.<driver>.command and .textconv,
 // and merge.<driver>.driver. Of the verbs here only status, add, commit and merge can reach a
@@ -83,11 +89,6 @@ func mitmHTTPKey(key string) bool {
 	return rest != name || name == "sslcainfo" || name == "sslcapath"
 }
 
-// httpEnv are the variables git ranks above the config that turn TLS verification off, replace
-// its CA, or write the https exchange (credentials included) to a file; a checkout's .envrc can
-// set them in the host's shell.
-var httpEnv = []string{"GIT_SSL_NO_VERIFY", "GIT_SSL_CAINFO", "GIT_SSL_CAPATH", "GIT_CURL_VERBOSE", "GIT_TRACE_CURL"}
-
 // configEnv is inherited command-scope configuration: git reads GIT_CONFIG_PARAMETERS after
 // GIT_CONFIG_COUNT, so its value of any key would outrank hardening's. GIT_CONFIG_GLOBAL and
 // GIT_CONFIG_SYSTEM stay: they name the host's own files, which this package trusts.
@@ -100,6 +101,9 @@ var sshEnv = []string{"GIT_SSH_COMMAND", "GIT_SSH"}
 // credentialReset is the credential.helper value that empties the helper list git has built
 // so far, a URL-scoped helper (credential.<url>.helper) of the repository's included.
 const credentialReset = ""
+
+// remoteProtocols are the transports a verb here may use.
+const remoteProtocols = "https:ssh"
 
 // uploadPackArg is the fetch verbs' own choice of upload-pack, which outranks the config of
 // whichever remote they reach (git fetch, ls-remote and clone all take it).
@@ -139,9 +143,9 @@ func command(r repo, t trust, args ...string) execx.Cmd {
 	if r.gitDir != "" {
 		pairs = append(pairs, [2]string{"core.worktree", r.workTree}, [2]string{"core.bare", "false"})
 	}
-	ssh := sshGate(t.ssh, t.remotes)
+	ssh, protocols := sshGate(t.ssh, t.remotes), remoteProtocols
 	if t.localRemotes {
-		ssh = t.ssh
+		ssh, protocols = t.ssh, "file:"+remoteProtocols
 	}
 	pairs = append(pairs, t.http...)
 	pairs = append(pairs, [2]string{"core.sshCommand", ssh}, [2]string{"credential.helper", credentialReset})
@@ -150,13 +154,13 @@ func command(r repo, t trust, args ...string) execx.Cmd {
 		pairs = append(pairs, [2]string{"protocol.file.allow", "always"})
 	}
 	// GIT_SSH_VARIANT fixes the argument form the ssh gate reads (trusted.go).
-	env := append(githard.Env(pairs), "GIT_SSH_VARIANT=ssh")
+	env := append(githard.Env(pairs, protocols), "GIT_SSH_VARIANT=ssh")
 	c := execx.Cmd{Name: gitProgram, Args: args, Dir: r.dir, Env: env}
 	if r.gitDir == "" {
-		c.Unset = slices.Concat(repoEnv, sshEnv, httpEnv, configEnv)
+		c.Unset = slices.Concat(repoEnv, sshEnv, githard.HTTPEnv(), configEnv)
 		return c
 	}
-	c.Unset = slices.Concat(repoEnv[3:], sshEnv, httpEnv, configEnv)
+	c.Unset = slices.Concat(repoEnv[3:], sshEnv, githard.HTTPEnv(), configEnv)
 	c.Env = append(c.Env, "GIT_DIR="+r.gitDir, "GIT_COMMON_DIR="+r.commonDir, "GIT_WORK_TREE="+r.workTree)
 	return c
 }
@@ -204,6 +208,8 @@ func programKey(key string) bool {
 		return sub && (name == "command" || name == "textconv") || !sub && name == "external"
 	case "merge":
 		return sub && name == "driver"
+	case "hook":
+		return sub && name == "command"
 	case "credential":
 		return name == "helper"
 	case "remote":

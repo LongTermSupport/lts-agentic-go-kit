@@ -6,15 +6,38 @@ import (
 )
 
 func TestEnvNumbersEveryPairAndAddsWhatOutranksTheConfig(t *testing.T) {
-	got := Env([][2]string{{"a.b", "1"}, {"c.d", ""}})
+	got := Env([][2]string{{"a.b", "1"}, {"c.d", ""}}, "https:ssh")
 	want := []string{
 		"GIT_CONFIG_COUNT=2",
 		"GIT_CONFIG_KEY_0=a.b", "GIT_CONFIG_VALUE_0=1",
 		"GIT_CONFIG_KEY_1=c.d", "GIT_CONFIG_VALUE_1=",
 		"GIT_PAGER=cat", "GIT_EDITOR=false", "GIT_SEQUENCE_EDITOR=false",
+		"GIT_ALLOW_PROTOCOL=https:ssh", "GIT_NO_LAZY_FETCH=1",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Env = %q", got)
+	}
+}
+
+func TestReadOnlyEnvAllowsNoTransportAndNoLock(t *testing.T) {
+	got := ReadOnlyEnv()
+	for _, want := range []string{"GIT_ALLOW_PROTOCOL=", "GIT_NO_LAZY_FETCH=1", "GIT_OPTIONAL_LOCKS=0"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("no %q in %q", want, got)
+		}
+	}
+}
+
+func TestHTTPEnvIsACopyAndDropped(t *testing.T) {
+	names := HTTPEnv()
+	for _, key := range names {
+		if !Dropped(key) {
+			t.Errorf("%s is kept", key)
+		}
+	}
+	names[0] = "changed"
+	if HTTPEnv()[0] == "changed" {
+		t.Fatal("a caller's change reached the list")
 	}
 }
 

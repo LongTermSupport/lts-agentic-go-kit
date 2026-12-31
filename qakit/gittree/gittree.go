@@ -17,10 +17,11 @@
 // work tree's own git directory) and sets neither GIT_WORK_TREE nor GIT_COMMON_DIR, so a
 // GIT_COMMON_DIR in the environment is a caller's own choice, not something git passes on.
 //
-// A gate reads checkouts other parties can write, so every git here runs under the module's git
-// configuration (internal/githard), with no ssh and no credential helper, and with the inherited
-// command-scope configuration dropped. A filter driver is not covered: Tree.Cmd is for verbs that
-// read names and refs, not file content.
+// A gate reads checkouts other parties can write, so every git here runs as githard.ReadOnlyEnv
+// says: the module's git configuration, no ssh, no credential helper, no transport, no lazy fetch
+// and no optional lock, with what githard.Dropped names removed from the environment. A filter
+// driver is not covered: Tree.Cmd is for verbs that read names and refs, while status, diff and
+// add read file content and can run a filter the repository names.
 package gittree
 
 import (
@@ -109,11 +110,10 @@ func (t Tree) Cmd(args ...string) proc.Cmd {
 // that name another work tree or add to that configuration dropped: the one place this package
 // builds a command.
 func gitCmd(dir string, args ...string) proc.Cmd {
-	pairs := append(githard.Pairs(), [2]string{"core.sshCommand", "false"}, [2]string{"credential.helper", ""})
 	return proc.Cmd{
 		Argv: append([]string{program}, args...),
 		Dir:  dir,
-		Env:  githard.Env(pairs),
+		Env:  githard.ReadOnlyEnv(),
 		Drop: func(key string) bool { return redirectsGit(key) || githard.Dropped(key) },
 	}
 }

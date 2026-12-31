@@ -1,7 +1,9 @@
-// Package githard is the one configuration every git this module starts runs under, so that a
-// checkout's own config, which whoever can write the checkout writes, starts no program. It covers
-// the keys whose names are fixed; a key whose name the repository chooses (a filter, diff or merge
-// driver) is not reached by any override.
+// Package githard is the one configuration every git this module starts runs under, against a
+// checkout's own config, which whoever can write the checkout writes and which names programs git
+// starts. Command-scope pairs answer the keys whose names are fixed. Which transports may run and
+// whether a missing object is fetched are set in the environment, which git ranks above any key.
+// A key whose name the repository chooses (a filter, diff or merge driver, a hook command) is
+// reached by neither.
 package githard
 
 import (
@@ -19,11 +21,8 @@ const OriginProxy = "remote.origin.proxy"
 
 // pairs is the command-scope configuration: every key with a fixed name that names a program git
 // starts, or that makes a verb start one (signing and verifying run gpg.program, a submodule runs
-// its own config, gc runs hooks). protocol.allow never with only https and ssh allowed closes
-// every remote helper by name (ext::, remote.<name>.vcs, a url rewritten by url.<base>.insteadOf),
-// git:// so core.gitProxy (a program per host pattern) has nothing to run for, and file (a local
-// path or file://) and plain http, which the checkout's config could name to copy another of the
-// host's repositories into it.
+// its own config, gc runs hooks). The protocol keys say the same as GIT_ALLOW_PROTOCOL (Env),
+// which is what holds: a checkout can allow a protocol of its own naming, which no pair foresees.
 var pairs = [][2]string{
 	{"core.fsmonitor", "false"},
 	{"core.hooksPath", os.DevNull},
@@ -75,24 +74,44 @@ var pairs = [][2]string{
 func Pairs() [][2]string { return slices.Clone(pairs) }
 
 // Env is pairs as git's command scope (GIT_CONFIG_COUNT and its keys and values), followed by the
-// variables git ranks above any config for the pager and the editors.
-func Env(pairs [][2]string) []string {
+// variables git ranks above any config: the pager and the editors; protocols, the colon-separated
+// transports that may run (GIT_ALLOW_PROTOCOL, none when empty), so that no remote helper the
+// checkout names starts and git:// and local paths are closed with it; and no lazy fetch of a
+// partial clone's missing objects (GIT_NO_LAZY_FETCH, which git before 2.45 does not know).
+func Env(pairs [][2]string, protocols string) []string {
 	env := []string{"GIT_CONFIG_COUNT=" + strconv.Itoa(len(pairs))}
 	for i, p := range pairs {
 		n := strconv.Itoa(i)
 		env = append(env, "GIT_CONFIG_KEY_"+n+"="+p[0], "GIT_CONFIG_VALUE_"+n+"="+p[1])
 	}
-	return append(env, "GIT_PAGER=cat", "GIT_EDITOR="+refusedProgram, "GIT_SEQUENCE_EDITOR="+refusedProgram)
+	return append(env, "GIT_PAGER=cat", "GIT_EDITOR="+refusedProgram, "GIT_SEQUENCE_EDITOR="+refusedProgram,
+		"GIT_ALLOW_PROTOCOL="+protocols, "GIT_NO_LAZY_FETCH=1")
 }
 
-// Dropped is whether an inherited variable would add to or outrank the configuration Env gives:
-// command-scope configuration (GIT_CONFIG_PARAMETERS is read after GIT_CONFIG_COUNT), and the
-// variables that choose the ssh command. GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM stay: they name
-// the host's own files.
+// ReadOnlyEnv is the environment of a git that only reads what is there: Env with no ssh, no
+// credential helper and no transport, and no optional lock, so that status writes no index and
+// fires no hook for having written one.
+func ReadOnlyEnv() []string {
+	all := append(Pairs(), [2]string{"core.sshCommand", refusedProgram}, [2]string{"credential.helper", ""})
+	return append(Env(all, ""), "GIT_OPTIONAL_LOCKS=0")
+}
+
+// httpEnv are the variables git ranks above the config that turn TLS verification off, replace
+// its CA, or write the https exchange (credentials included) to a file; a checkout's .envrc can
+// set them in the host's shell.
+var httpEnv = []string{"GIT_SSL_NO_VERIFY", "GIT_SSL_CAINFO", "GIT_SSL_CAPATH", "GIT_CURL_VERBOSE", "GIT_TRACE_CURL"}
+
+// HTTPEnv is the names of the inherited variables that weaken or record an https exchange.
+func HTTPEnv() []string { return slices.Clone(httpEnv) }
+
+// Dropped is whether an inherited variable would add to or outrank what Env gives: command-scope
+// configuration (GIT_CONFIG_PARAMETERS is read after GIT_CONFIG_COUNT), the variables that choose
+// the ssh command, and HTTPEnv. GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM stay: they name the
+// host's own files.
 func Dropped(key string) bool {
 	switch key {
 	case "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_SSH", "GIT_SSH_COMMAND":
 		return true
 	}
-	return strings.HasPrefix(key, "GIT_CONFIG_KEY_") || strings.HasPrefix(key, "GIT_CONFIG_VALUE_")
+	return slices.Contains(httpEnv, key) || strings.HasPrefix(key, "GIT_CONFIG_KEY_") || strings.HasPrefix(key, "GIT_CONFIG_VALUE_")
 }
