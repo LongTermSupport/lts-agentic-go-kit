@@ -174,6 +174,9 @@ func (s *Sudo) Capture(ctx context.Context, argv ...string) (execx.Result, error
 // CaptureIn is Capture with the command's stdin, for a command that must not inherit one
 // (a command that takes ownership of every stdio it is handed).
 func (s *Sudo) CaptureIn(ctx context.Context, stdin io.Reader, argv ...string) (execx.Result, error) {
+	if err := programFirst(argv); err != nil {
+		return execx.Result{}, err
+	}
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: cmd, Args: append([]string{"-n"}, argv...), Stdin: stdin})
 	if exitErr, isExit := errors.AsType[*execx.ExitError](err); isExit && exitErr.Code == 1 && asksForPassword(string(res.Stderr)) {
 		return res, fmt.Errorf("%w: %w", ErrNeedsPassword, err)
@@ -186,6 +189,9 @@ func (s *Sudo) CaptureIn(ctx context.Context, stdin io.Reader, argv ...string) (
 // stderr), and nothing is printed. Any other failure copies the command's stderr to the
 // terminal and returns the error.
 func (s *Sudo) AsRoot(ctx context.Context, argv ...string) (string, error) {
+	if err := programFirst(argv); err != nil {
+		return "", err
+	}
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: cmd, Args: append([]string{"-n"}, argv...)})
 	if err == nil {
 		return string(res.Stdout), nil
@@ -219,11 +225,23 @@ func asksForPassword(stderr string) bool {
 // returned as the runner gave it (a missing credential is not told apart here: Ready has
 // checked it); a sudo that could not start is that error alone.
 func (s *Sudo) Run(ctx context.Context, argv ...string) error {
+	if err := programFirst(argv); err != nil {
+		return err
+	}
 	_, err := s.Runner.Run(ctx, execx.Cmd{
 		Name: cmd, Args: append([]string{"-n"}, argv...),
 		Stdin: s.Stdin, Stdout: s.Stdout, Stderr: s.Term.Err,
 	})
 	return err
+}
+
+// programFirst refuses an argv whose first word is not a program's name: after "sudo -n" sudo
+// still reads a word with a leading dash as its own option, and NAME=value as a variable.
+func programFirst(argv []string) error {
+	if len(argv) == 0 || argv[0] == "" || strings.HasPrefix(argv[0], "-") || strings.Contains(argv[0], "=") {
+		return fmt.Errorf("sudo: the command %q does not start with a program's name", argv)
+	}
+	return nil
 }
 
 // noTerminal is why sudo cannot ask for a password here, or nil when it can: sudo asks on the

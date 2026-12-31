@@ -20,7 +20,7 @@ const treeGrace = 2 * time.Second
 // first, from the parent links in /proc, and held still (SIGSTOP stops a process forking and is
 // undone by the SIGKILL that follows) until no new descendant turns up; then every process found,
 // and root's group, is killed. It returns once the processes it found are gone, or after
-// treeGrace, and the error is that of the group kill, as exec.Cmd's Cancel reports it.
+// treeGrace, and the error joins those of the scans and the signals, as exec.Cmd's Cancel reports it.
 //
 // A descendant whose parent already ended is a child of init and cannot be found by its parent:
 // only a cgroup would reach it.

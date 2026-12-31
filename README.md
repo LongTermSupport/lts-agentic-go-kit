@@ -1,3 +1,5 @@
+<img src="assets/branding/agentic-favicon.svg" width="48" alt="lts-agentic">
+
 # lts-agentic-go-kit
 
 The shared Go leaves of the LongTermSupport agentic tooling: running processes, the terminal,

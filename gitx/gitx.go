@@ -176,7 +176,7 @@ func (g *Git) FileAtRef(ctx context.Context, dir, ref, path string) (string, boo
 	if strings.TrimSpace(string(listed.Stdout)) == "" {
 		return "", false, nil
 	}
-	shown, err := g.run(ctx, dir, "show", ref+":"+path)
+	shown, err := g.run(ctx, dir, "show", ref+":./"+path)
 	if err != nil {
 		return "", false, err
 	}

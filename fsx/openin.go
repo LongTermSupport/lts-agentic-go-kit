@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"syscall"
 )
@@ -92,13 +93,22 @@ func ReadRegularIn(root *os.Root, name string, limit int64) (data []byte, err er
 	return ReadUpTo(f, root.Name()+"/"+name, limit)
 }
 
+// onePast is limit and one more byte, to tell a read at the bound from one past it; the
+// largest bound has nothing past it.
+func onePast(limit int64) int64 {
+	if limit == math.MaxInt64 {
+		return limit
+	}
+	return limit + 1
+}
+
 // ReadUpTo is r's bytes, reading at most limit+1 of them: one past the bound is ErrTooLarge,
 // naming name. A negative limit is an error, never "no bound".
 func ReadUpTo(r io.Reader, name string, limit int64) ([]byte, error) {
 	if limit < 0 {
 		return nil, fmt.Errorf("reading %s: a negative bound %d", name, limit)
 	}
-	data, err := io.ReadAll(io.LimitReader(r, limit+1))
+	data, err := io.ReadAll(io.LimitReader(r, onePast(limit)))
 	if err != nil {
 		return nil, err
 	}
