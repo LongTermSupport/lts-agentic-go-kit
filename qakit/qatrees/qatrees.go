@@ -150,7 +150,7 @@ var envOptionArgs = []string{"-u", "--unset", "-C", "--chdir", "-P", "-a", "--ar
 // "env -S python3 -u" and "env -u HOME python3" both run python3). "" is none. A group of short
 // options that ends in one taking an argument ("-iu HOME") is not followed, and neither is
 // "--split-string=...", whose program is inside the one word; "-Spython3" is, as the one attached
-// form whose program is the rest of the word. It is the one reader of a shebang's words.
+// form: the rest of the word is read as the next word. It is the one reader of a shebang's words.
 func ShebangProgram(fields []string) (program string, args []string) {
 	if len(fields) == 0 {
 		return "", nil
@@ -158,16 +158,18 @@ func ShebangProgram(fields []string) (program string, args []string) {
 	if path.Base(fields[0]) != "env" {
 		return fields[0], fields[1:]
 	}
-	for i := 1; i < len(fields); i++ {
-		word := fields[i]
+	words := slices.Clone(fields)
+	for i := 1; i < len(words); i++ {
+		word := words[i]
 		switch {
 		case slices.Contains(envOptionArgs, word):
 			i++
 		case strings.HasPrefix(word, "-S") && len(word) > len("-S"):
-			return word[len("-S"):], fields[i+1:]
+			words[i] = word[len("-S"):]
+			i--
 		case strings.HasPrefix(word, "-"), strings.Contains(word, "="):
 		default:
-			return word, fields[i+1:]
+			return word, words[i+1:]
 		}
 	}
 	return "", nil

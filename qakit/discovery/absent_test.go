@@ -29,12 +29,14 @@ func TestAListTheRepositoryNamesMayBeEmpty(t *testing.T) {
 
 // One reader finds the program a shebang runs, whatever options env is given.
 func TestShebangPredicatesLookThroughEnvOptions(t *testing.T) {
-	for _, line := range []string{"#!/usr/bin/env -u HOME python3", "#!/usr/bin/env -Spython3 -u"} {
+	for _, line := range []string{"#!/usr/bin/env -u HOME python3", "#!/usr/bin/env -Spython3 -u", "#!/usr/bin/env -SPYTHONUTF8=1 python3", "#!/usr/bin/env -S-i python3", "#!/usr/bin/env -S-u HOME python3"} {
 		if !PythonShebang(line) {
 			t.Errorf("PythonShebang(%q) is false", line)
 		}
 	}
-	if line := "#!/usr/bin/env -u HOME bash"; !ShellShebang(line) {
-		t.Errorf("ShellShebang(%q) is false", line)
+	for _, line := range []string{"#!/usr/bin/env -u HOME bash", "#!/usr/bin/env -SLC_ALL=C bash", "#!/usr/bin/env -S-i bash"} {
+		if !ShellShebang(line) {
+			t.Errorf("ShellShebang(%q) is false", line)
+		}
 	}
 }
