@@ -124,7 +124,8 @@ func (l *Lines) Ask(ctx context.Context, h Heading, prompt string, check func(st
 // ErrNoEchoOff is a Secret asked of Lines with no EchoOff: the answer would be shown.
 var ErrNoEchoOff = errors.New("ui: a secret needs the echo turned off (Lines.EchoOff)")
 
-// Secret is Ask for a line that must not be shown (a password): the echo is off while each try is
+// Secret is Ask for a line that must not be shown (a password), answered as typed: only the line
+// ending is taken off, so a space at either end is part of it. The echo is off while each try is
 // read and put back after it, however the read ends, and the Enter the terminal did not echo is
 // written in its place.
 func (l *Lines) Secret(ctx context.Context, h Heading, prompt string, check func(string) error) (string, error) {
@@ -239,9 +240,15 @@ func (l *Lines) askWith(ctx context.Context, h Heading, body, prompt string, rea
 	return &GaveUpError{Tries: tries}
 }
 
-// readLine is one line, trimmed of surrounding spaces. A line the input ends inside is not an
-// answer: the end of input cancels, as does the end of ctx, whichever comes first.
+// readLine is one line, trimmed of surrounding spaces.
 func (l *Lines) readLine(ctx context.Context) (string, error) {
+	line, err := l.rawLine(ctx)
+	return strings.TrimSpace(line), err
+}
+
+// rawLine is one line without its line ending. A line the input ends inside is not an answer: the
+// end of input cancels, as does the end of ctx, whichever comes first.
+func (l *Lines) rawLine(ctx context.Context) (string, error) {
 	if ctx.Err() != nil {
 		return "", fmt.Errorf("%w: %w", ErrCancelled, context.Cause(ctx))
 	}
@@ -263,7 +270,7 @@ func (l *Lines) readLine(ctx context.Context) (string, error) {
 	case err != nil:
 		return "", fmt.Errorf("read the answer: %w", err)
 	}
-	return strings.TrimSpace(line), nil
+	return strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r"), nil
 }
 
 // nextLine asks the reader of In (started on the first question) for a line and waits for it;
@@ -315,13 +322,13 @@ func (l *Lines) awaitLine(ctx context.Context) (lineRead, error) {
 	return r, nil
 }
 
-// readSecret is readLine with the echo off, put back however the read ends.
+// readSecret is rawLine with the echo off, put back however the read ends.
 func (l *Lines) readSecret(ctx context.Context) (string, error) {
 	restore, err := l.EchoOff()
 	if err != nil {
 		return "", err
 	}
-	line, err := l.readLine(ctx)
+	line, err := l.rawLine(ctx)
 	err = errors.Join(err, restore())
 	if err == nil {
 		err = l.write("\n")

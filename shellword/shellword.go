@@ -18,11 +18,15 @@ func Quote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// Join is argv as one shell command line: each word quoted, one space between them.
+// Join is argv as one shell command line: each word quoted, one space between them. A first word
+// that holds "=" is quoted too, or a shell would read it as an assignment.
 func Join(argv []string) string {
 	words := make([]string, len(argv))
 	for i, a := range argv {
 		words[i] = Quote(a)
+	}
+	if len(words) > 0 && words[0] == argv[0] && strings.Contains(argv[0], "=") {
+		words[0] = "'" + argv[0] + "'"
 	}
 	return strings.Join(words, " ")
 }

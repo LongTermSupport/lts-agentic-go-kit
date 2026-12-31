@@ -118,11 +118,21 @@ func checkList(spec ListSpec) error {
 	case len(spec.Menus) != 0 && len(spec.Menus) != len(spec.Rows):
 		return fmt.Errorf("%w: %d menus for %d rows", ErrBadList, len(spec.Menus), len(spec.Rows))
 	}
-	if err := ui.CheckActions(spec.Actions, helpKey); err != nil {
+	reserved := []string{helpKey}
+	if spec.Filter {
+		reserved = append(reserved, findKey.Keys()...)
+	}
+	if err := ui.CheckActions(spec.Actions, reserved...); err != nil {
 		return fmt.Errorf("%w: the screen's actions: %w", ErrBadList, err)
 	}
+	// A key of the screen's is taken in every row's menu too: on a row, both would answer it.
+	for _, a := range spec.Actions {
+		if a.Key != "" {
+			reserved = append(reserved, a.Key)
+		}
+	}
 	for i, m := range spec.Menus {
-		if err := ui.CheckActions(m.Actions, helpKey); err != nil {
+		if err := ui.CheckActions(m.Actions, reserved...); err != nil {
 			return fmt.Errorf("%w: the menu of row %d: %w", ErrBadList, i+1, err)
 		}
 	}
