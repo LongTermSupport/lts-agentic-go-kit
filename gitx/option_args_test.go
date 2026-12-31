@@ -12,8 +12,12 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/gitx"
 )
 
-// The value no caller means git to read as an option.
+// The start of every value no caller means git to read as an option.
 const injected = "--injected"
+
+// Values a refusal made for another reason would hide: a plain one, and one with the shape of
+// an scp-like remote, which the transport check lets through.
+var injections = []string{injected, injected + "@example.invalid:x"}
 
 // A method that refuses one parameter never reaches git with the next, so the others are tried
 // as a directory, as a remote and as a plain name.
@@ -21,8 +25,11 @@ var fillers = []string{dir, "https://example.invalid/org/repo", "x"}
 
 // A caller's value that reaches git where git reads options is an option the caller never
 // meant to give. Every exported method is called with such a value in each of its string
-// parameters in turn, so a new method is covered without being listed here.
+// parameters in turn, so a new method's strings are tried without listing it here. A method
+// that refuses for a reason the fillers do not satisfy is judged only as far as it gets.
 func TestNoCallerValueReachesGitAsAnOption(t *testing.T) {
+	// A relative filler given as a directory must not find the checkout the test runs in.
+	t.Chdir(t.TempDir())
 	for method := range reflect.TypeFor[*gitx.Git]().Methods() {
 		for target := 1; target < method.Type.NumIn(); target++ {
 			if method.Type.In(target).Kind() != reflect.String {
@@ -30,9 +37,11 @@ func TestNoCallerValueReachesGitAsAnOption(t *testing.T) {
 			}
 			found := map[string]bool{}
 			for combo := range combos(method.Type) {
-				for _, c := range callsWith(method, target, combo) {
-					if readsAsOption(c.Args) {
-						found[strings.Join(c.Args, " ")] = true
+				for _, value := range injections {
+					for _, c := range callsWith(method, target, combo, value) {
+						if readsAsOption(c.Args) {
+							found[strings.Join(c.Args, " ")] = true
+						}
 					}
 				}
 			}
@@ -54,9 +63,9 @@ func combos(method reflect.Type) int {
 	return n
 }
 
-// callsWith calls method with injected as its target parameter and the combo'th choice of
+// callsWith calls method with value as its target parameter and the combo'th choice of
 // fillers as its other strings, and returns the git commands it ran.
-func callsWith(method reflect.Method, target, combo int) []execx.Cmd {
+func callsWith(method reflect.Method, target, combo int, value string) []execx.Cmd {
 	f := &execx.Fake{}
 	f.OnFunc([]string{"git"}, func(c execx.Cmd) (execx.Result, error) {
 		if slices.Contains(c.Args, "--list") && slices.Contains(c.Args, "--show-scope") {
@@ -69,7 +78,7 @@ func callsWith(method reflect.Method, target, combo int) []execx.Cmd {
 		in := method.Type.In(i)
 		switch {
 		case i == target:
-			args = append(args, reflect.ValueOf(injected).Convert(in))
+			args = append(args, reflect.ValueOf(value).Convert(in))
 		case in == reflect.TypeFor[context.Context]():
 			args = append(args, reflect.ValueOf(context.Background()))
 		case in.Kind() == reflect.String:

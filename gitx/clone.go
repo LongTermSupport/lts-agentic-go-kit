@@ -10,6 +10,9 @@ import (
 // Clone makes a full clone of url at dest: every branch and the whole history, never shallow.
 // It runs in no repository (nowhere), so dest must be absolute.
 func (g *Git) Clone(ctx context.Context, url, dest string) error {
+	if err := operand("remote", url); err != nil {
+		return err
+	}
 	if !filepath.IsAbs(dest) {
 		return fmt.Errorf("clone into %q: the destination must be an absolute path", dest)
 	}

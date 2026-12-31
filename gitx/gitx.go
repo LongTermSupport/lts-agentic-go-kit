@@ -186,6 +186,9 @@ func (g *Git) FileAtRef(ctx context.Context, dir, ref, path string) (string, boo
 // RemoteBranchTip is the commit refs/heads/<branch> points at on the remote at url, read from
 // `git ls-remote`. Anything but exactly one full sha is an error: nothing is guessed.
 func (g *Git) RemoteBranchTip(ctx context.Context, url, branch string) (string, error) {
+	if err := operand("remote", url); err != nil {
+		return "", err
+	}
 	ref := "refs/heads/" + branch
 	t, err := g.checkedRemote(ctx, nowhere, url)
 	if err != nil {
