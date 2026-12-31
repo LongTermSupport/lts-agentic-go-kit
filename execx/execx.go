@@ -280,8 +280,22 @@ func cancelled(ctx context.Context, name string, exit *ExitError) error {
 	if cause := context.Cause(ctx); !errors.Is(why, cause) {
 		why = fmt.Errorf("%w (%w)", why, cause)
 	}
-	return fmt.Errorf("run %s: %w: %w", name, why, exit)
+	return &cancelledExit{name: name, why: why, exit: exit}
 }
+
+// cancelledExit words itself when asked, not when made: Combined attaches the output to the
+// exit after Run has returned.
+type cancelledExit struct {
+	name string
+	why  error
+	exit *ExitError
+}
+
+func (e *cancelledExit) Error() string {
+	return fmt.Sprintf("run %s: %v: %v", e.name, e.why, e.exit)
+}
+
+func (e *cancelledExit) Unwrap() []error { return []error{e.why, e.exit} }
 
 func pick(given io.Writer, capture *bytes.Buffer) io.Writer {
 	if given != nil {
