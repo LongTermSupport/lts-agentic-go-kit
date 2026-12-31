@@ -45,9 +45,18 @@ func FuzzQuoteIsOneWordThatReadsBackAsItself(f *testing.F) {
 
 func FuzzJoinKeepsEveryWordWhole(f *testing.F) {
 	f.Add("a", "b c", "d'e")
+	f.Add("A=1", "b=2", "c")
 	f.Fuzz(func(t *testing.T, a, b, c string) {
+		// A first word holding "=" is quoted even when plain, or a shell reads an assignment.
+		first := Quote(a)
+		if strings.Contains(a, "=") && first == a {
+			first = "'" + a + "'"
+		}
+		if got, ok := unquote(first); !ok || got != a {
+			t.Fatalf("the first word %q reads back as %q (one word: %v)", first, got, ok)
+		}
 		joined := Join([]string{a, b, c})
-		want := Quote(a) + " " + Quote(b) + " " + Quote(c)
+		want := first + " " + Quote(b) + " " + Quote(c)
 		if joined != want {
 			t.Fatalf("Join = %q, want %q", joined, want)
 		}
