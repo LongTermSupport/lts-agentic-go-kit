@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -214,7 +215,7 @@ func (g *GitHub) get(ctx context.Context, rawURL string, limit int64) ([]byte, e
 	if err != nil {
 		return nil, fmt.Errorf("fetching %s: %w", rawURL, err)
 	}
-	body, readErr := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	body, readErr := io.ReadAll(io.LimitReader(resp.Body, min(limit, math.MaxInt64-1)+1))
 	if err := errors.Join(readErr, resp.Body.Close()); err != nil {
 		return nil, fmt.Errorf("reading %s: %w", rawURL, err)
 	}

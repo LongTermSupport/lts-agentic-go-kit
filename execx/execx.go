@@ -20,8 +20,9 @@ import (
 )
 
 // Cmd is one program run: argv, extra environment, stdin and working directory. Stdout and
-// Stderr nil means captured into the Result; set, they stream there (a terminal UI, a
-// play's progress) and the Result holds nothing for them.
+// Stderr nil means Run captures them into the Result; set, they stream there (a terminal UI,
+// a play's progress) and the Result holds nothing for them. For a nil stream Start gives the
+// child /dev/null and Foreground this process's own.
 //
 // Cmd is Linux-only (it carries a *syscall.Credential and a user-namespace flag). Five fields
 // serve one seam each and are set by that seam's package or a test, not by a tool: EchoHeld and
@@ -163,8 +164,11 @@ func (e *ExitError) Error() string {
 
 // ExitedNonZero reports whether err is a program that ran and ended itself with a non-zero
 // status: the answer of a probe whose failure is its answer. A program that could not start,
-// was missing or was killed by a signal is not; its error is a fault to report.
+// was missing, was killed by a signal or was cancelled is not; its error is a fault to report.
 func ExitedNonZero(err error) bool {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
 	exit, ok := errors.AsType[*ExitError](err)
 	return ok && exit.Signal == 0
 }
@@ -190,6 +194,8 @@ type OS struct {
 // or leaves a grandchild holding its output pipe, is killed and its pipes closed after Grace.
 // Grace also bounds the drain of the pipes after a normal exit, so it must exceed the time
 // the copy takes on a loaded host; a Grace of milliseconds can cut a finished command short.
+// A Cmd with NewSession is different: after a normal exit its drain waits, unbounded, until
+// the output is closed or ctx ends.
 func (o OS) Run(ctx context.Context, c Cmd) (Result, error) {
 	if err := errors.Join(c.check(), c.checkSecrets()); err != nil {
 		return Result{}, err
@@ -244,7 +250,7 @@ func (o OS) Run(ctx context.Context, c Cmd) (Result, error) {
 				return res, errors.Join(e, fmt.Errorf("run %s: cannot end its leftover child: %w", c.Name, killErr))
 			}
 		}
-		return res, e
+		return res, cancelled(ctx, c.Name, e)
 	case c.KillTree && errors.Is(err, exec.ErrWaitDelay) && ctx.Err() == nil:
 		// The command ended; a child of its group still holds the pipe. Keep what was written.
 		res.Leftover = true
@@ -261,6 +267,20 @@ func (o OS) Run(ctx context.Context, c Cmd) (Result, error) {
 	default:
 		return res, fmt.Errorf("run %s: %w", c.Name, err)
 	}
+}
+
+// cancelled is a failed child's exit as Run returns it: the exit alone, or, when the context
+// has ended, the exit with why it ended, so that it does not read as the program's own answer.
+// A child that failed by itself just before the cancel reads as cancelled too.
+func cancelled(ctx context.Context, name string, exit *ExitError) error {
+	if ctx.Err() == nil {
+		return exit
+	}
+	why := ctx.Err()
+	if cause := context.Cause(ctx); !errors.Is(why, cause) {
+		why = fmt.Errorf("%w (%w)", why, cause)
+	}
+	return fmt.Errorf("run %s: %w: %w", name, why, exit)
 }
 
 func pick(given io.Writer, capture *bytes.Buffer) io.Writer {

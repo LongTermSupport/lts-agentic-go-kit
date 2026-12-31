@@ -19,6 +19,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
@@ -71,6 +73,8 @@ func (r Result) CutShort() error {
 		return errors.New("was killed at its deadline")
 	case r.Leftover:
 		return errors.New("ended and left a process running or holding its output")
+	case r.Signal != 0:
+		return fmt.Errorf("was killed by %s", unix.SignalName(r.Signal))
 	}
 	return nil
 }

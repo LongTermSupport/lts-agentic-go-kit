@@ -168,7 +168,7 @@ func TestFileAtRef(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"git", "rev-parse", "--verify", "--quiet", "HEAD^{commit}"}, execx.Result{Stdout: []byte("abc\n")})
 	f.On([]string{"git", "ls-tree", "--name-only", "HEAD", "--", "x.txt"}, execx.Result{Stdout: []byte("x.txt\n")})
-	f.On([]string{"git", "show", "HEAD:x.txt"}, execx.Result{Stdout: []byte("body\n")})
+	f.On([]string{"git", "show", "HEAD:./x.txt"}, execx.Result{Stdout: []byte("body\n")})
 	text, found, err := gitx.New(f).FileAtRef(context.Background(), dir, "HEAD", "x.txt")
 	if err != nil || !found || text != "body\n" {
 		t.Fatalf("got %q, %v, %v", text, found, err)
