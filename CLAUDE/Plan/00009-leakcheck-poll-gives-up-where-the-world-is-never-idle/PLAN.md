@@ -1,6 +1,6 @@
 # Plan 00009: leakcheck poll gives up where the world is never idle
 
-**Status**: In Progress
+**Status**: Blocked (Task 3.2 waits on runs outside this repository)
 **Created**: 2026-12-27
 **Owner**: dev
 **Priority**: Medium
@@ -124,6 +124,10 @@ find. No hang counts as fixed because it became a named failure.
   161386914330), the longest test is 0.10s. The third has no caller of `Poll`: its hits are a
   table of import paths and the rule's tests. Not measured: each setup `Poll` by itself, a
   loaded host, any private repository
+
+  - Blocked: the two measurements need instrumented runs in a consumer's repository and a run on
+    a loaded host, and neither is made from this repository. The default stays the stated working
+    figure.
 
 ## Success Criteria
 

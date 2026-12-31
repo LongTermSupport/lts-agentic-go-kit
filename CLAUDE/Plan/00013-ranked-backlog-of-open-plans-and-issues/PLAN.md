@@ -24,14 +24,14 @@ The repository has no branch but `main`, and no open pull request.
 
 ## The list
 
-| Rank | Item                                                                                           | Mark        | What is left, or why it closes                                                                                                                                    |
-| ---- | ---------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | [Plan 00012](../00012-workflow-pins-and-the-module-tag-name-the-same-release/PLAN.md)          | IN PROGRESS | Task 2.3: go-qa-ci compares the `qa/go.mod` release with the commit the workflows name; then this repository adopts that release and proves a planted move fails. |
-| 2    | [Plan 00001](../00001-extract-kit-from-fedora-desktop/PLAN.md), Task 4.5                       | TODO        | Turn on the bash-limits gate. The task records it as blocked on `CLAUDE/Plan/mkplan.bash`; whether the current file still fails is to be tried first.             |
-| 3    | Plan 00001, Task 6.1                                                                           | TODO        | The review's fixes are `fa5cf08`, but its list of findings is not in the repository, so the acceptance line needs a fresh independent review pass.                |
-| 4    | [Plan 00009](../00009-leakcheck-poll-gives-up-where-the-world-is-never-idle/PLAN.md), Task 3.2 | TODO        | Measurements of the default poll bound in consumers' runs. Waits on runs outside this repository.                                                                 |
-| -    | [Plan 00003](../Completed/00003-publish-qa-plumbing-kit/PLAN.md)                               | CLOSE       | Closed: the packages are published, both consumers import them and neither holds a copy.                                                                          |
-| -    | [Issue 6](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/6)                      | CLOSE       | Done: the record holds only the `execx` G204 entry, with the ratchet at one (`b13e7ea`).                                                                          |
+| Rank | Item                                                                                            | Mark  | What is left, or why it closes                                                                                                                        |
+| ---- | ----------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| -    | [Plan 00012](../Completed/00012-workflow-pins-and-the-module-tag-name-the-same-release/PLAN.md) | CLOSE | Closed: a planted move of `qa/go.mod` alone failed the gate on both architectures, and its revert passed (`360c86f9`).                                |
+| 2    | [Plan 00001](../00001-extract-kit-from-fedora-desktop/PLAN.md), Task 4.5                        | TODO  | Turn on the bash-limits gate. The task records it as blocked on `CLAUDE/Plan/mkplan.bash`; whether the current file still fails is to be tried first. |
+| 3    | Plan 00001, Task 6.1                                                                            | TODO  | The review's fixes are `fa5cf08`, but its list of findings is not in the repository, so the acceptance line needs a fresh independent review pass.    |
+| 4    | [Plan 00009](../00009-leakcheck-poll-gives-up-where-the-world-is-never-idle/PLAN.md), Task 3.2  | TODO  | Measurements of the default poll bound in consumers' runs. Waits on runs outside this repository.                                                     |
+| -    | [Plan 00003](../Completed/00003-publish-qa-plumbing-kit/PLAN.md)                                | CLOSE | Closed: the packages are published, both consumers import them and neither holds a copy.                                                              |
+| -    | [Issue 6](https://github.com/LongTermSupport/lts-agentic-go-kit/issues/6)                       | CLOSE | Done: the record holds only the `execx` G204 entry, with the ratchet at one (`b13e7ea`).                                                              |
 
 Waiting on the repository owner, in Plan 00001: the release key (Task 3.1) and the mutation
 threshold (Task 4.4). Its Phase 5 is carried out in the consuming repository.
@@ -45,10 +45,9 @@ threshold (Task 4.4). Its Phase 5 is carried out in the consuming repository.
   - Acceptance: the issue is closed and the plan index shows Plan 00003 completed.
 - [ ] ⬜ **Task 1.2**: Carry ranks 1 to 4 in order, each under its own plan.
   - Acceptance: each is done, or its plan says what it waits on.
-  - Blocked: rank 1 waits on a review of the next planted fault and on a hold on runs; rank 2 on
-    a slot for a heavy local job; rank 3 on an independent review pass, which needs a helper agent while
-    helper agents are on hold; rank 4 on runs outside
-    this repository.
+  - Blocked: rank 2 waits on a slot for a heavy local job; rank 3 on an independent review pass,
+    which needs a helper agent while helper agents are on hold; rank 4 on runs outside this
+    repository.
 
 ## Success Criteria
 
