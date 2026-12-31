@@ -41,8 +41,8 @@ func TestOpenTakesARootThatIsTheTopLevel(t *testing.T) {
 	requireGit(t, run.cmds[0], []string{"git", "rev-parse", "--show-toplevel"}, "/work/repo")
 }
 
-// requireGit is that c runs argv in dir with the variables that redirect git dropped, and
-// nothing else of the environment.
+// requireGit is that c runs argv in dir with the variables that redirect git dropped, and the
+// rest of the caller's environment kept.
 func requireGit(t *testing.T, c proc.Cmd, argv []string, dir string) {
 	t.Helper()
 	if !reflect.DeepEqual(c.Argv, argv) || c.Dir != dir {

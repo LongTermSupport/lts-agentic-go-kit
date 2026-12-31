@@ -7,25 +7,31 @@ import (
 	"os"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
+	"github.com/LongTermSupport/lts-agentic-go-kit/internal/githard"
 )
 
 // A checkout a container mounts is the container's to write, .git/config, .git/info and
 // .git/hooks included, and this package runs git on the host in such checkouts. The container can change the config at any moment,
 // between any read of it and git's own, so the defence must not rest on a read made first:
 //
-//   - every git runs under hardening (command-scope configuration through GIT_CONFIG_*, and the
-//     environment variables git ranks above any config), which outranks the repository's own
+//   - every git runs under internal/githard's configuration (command scope through GIT_CONFIG_*,
+//     and the environment variables git ranks above any config), which outranks the repository's own
 //     value of every key whose name is fixed and that starts a program: no read is involved;
 //   - the credential helpers are reset to none and only the host's own (system and global
 //     scope) are named again, after the reset (trust);
 //   - the fetch verbs name upload-pack on their own command line (uploadPackArg), which
 //     outranks every remote.<name>.uploadpack whatever the remote is called.
 //
-// What no override reaches is a key whose name the repository chooses: filter.<driver>.clean,
+// GIT_ALLOW_PROTOCOL and GIT_NO_LAZY_FETCH (githard.Env) keep a checkout's remote helpers and
+// promisor remote from running; git before 2.45 does not know the second, so there a verb can
+// still fetch a missing object over https or ssh.
+//
+// What no override reaches is a key whose name the repository chooses: hook.<name>.command (git
+// 2.54 runs it for the events the config gives it; every checked verb refuses one by the read
+// described below), filter.<driver>.clean,
 // .smudge and .process (named by an attribute in .gitattributes or .git/info/attributes,
 // which rank above anything the command line can say), diff.<driver>.command and .textconv,
 // and merge.<driver>.driver. Of the verbs here only status, add, commit and merge can reach a
@@ -42,68 +48,6 @@ import (
 // plainSSH is the ssh a git runs when no config the host trusts names another.
 const plainSSH = "ssh"
 
-// refusedProgram is the value of a program key that must start nothing: /usr/bin/false.
-const refusedProgram = "false"
-
-// hardening is the command-scope configuration every git this package starts runs under:
-// every key with a fixed name that names a program git starts, or that makes a verb start one
-// (signing and verifying run gpg.program, a submodule runs its own config, gc runs hooks). The
-// credential helper reset and core.sshCommand are added per run (command), so they are not
-// here. protocol.allow never with only https and ssh allowed closes every remote helper by name
-// (ext::, remote.<name>.vcs, a url rewritten by url.<base>.insteadOf), git:// so core.gitProxy (a
-// program per host pattern) has nothing to run for, and file (a local path or file://) and plain
-// http, which the checkout's config could name to copy another of the host's repositories into
-// it (remote.go).
-var hardening = [][2]string{
-	{"core.fsmonitor", "false"},
-	{"core.hooksPath", os.DevNull},
-	{"core.pager", "cat"},
-	{"core.editor", refusedProgram},
-	{"sequence.editor", refusedProgram},
-	{"core.askPass", ""},
-	{"core.alternateRefsCommand", "true"},
-	{"gpg.program", refusedProgram},
-	{"gpg.openpgp.program", refusedProgram},
-	{"gpg.x509.program", refusedProgram},
-	{"gpg.ssh.program", refusedProgram},
-	{"gpg.ssh.defaultKeyCommand", refusedProgram},
-	{"commit.gpgSign", "false"},
-	{"tag.gpgSign", "false"},
-	{"tag.forceSignAnnotated", "false"},
-	{"push.gpgSign", "false"},
-	{"log.showSignature", "false"},
-	{"merge.verifySignatures", "false"},
-	{"protocol.allow", "never"},
-	{"protocol.file.allow", "never"},
-	{"protocol.http.allow", "never"},
-	{"protocol.https.allow", "always"},
-	{"protocol.ssh.allow", "always"},
-	{"protocol.git.allow", "never"},
-	{"protocol.ext.allow", "never"},
-	{"remote.origin.uploadpack", "git-upload-pack"},
-	{"remote.origin.receivepack", "git-receive-pack"},
-	{"submodule.recurse", "false"},
-	{"fetch.recurseSubmodules", "false"},
-	{"status.submoduleSummary", "false"},
-	{"gc.auto", "0"},
-	{"maintenance.auto", "false"},
-	// https: TLS verified, no proxy (an empty http.proxy also stops curl reading the *_proxy
-	// variables) and no address override, unless the host's own config says otherwise (hostHTTP),
-	// so a checkout cannot put a man in the middle of a request that carries the host's login.
-	{"http.sslVerify", "true"},
-	{"http.proxy", ""},
-	{"http.curloptResolve", ""},
-	// No cookie jar of the checkout's naming: a saved jar is a host file the fetch overwrites.
-	{"http.cookieFile", ""},
-	{"http.saveCookies", "false"},
-	// git ranks remote.<name>.proxy above http.proxy; origin's is pinned here (and to the host's
-	// own http.proxy by hostHTTP), any other remote's is refused by checkedRemote (mitmHTTPKey).
-	{originProxy, ""},
-}
-
-// originProxy is the proxy key of the remote every verb here names.
-const originProxy = "remote.origin.proxy"
-
 // hostHTTPKeys are the plain http keys whose host value (system or global) is named again after
 // hardening's own: the host's choice of these stands, the checkout's does not.
 var hostHTTPKeys = []string{"http.sslverify", "http.proxy", "http.curloptresolve", "http.sslcainfo", "http.sslcapath", "http.cookiefile", "http.savecookies"}
@@ -115,7 +59,7 @@ func hostHTTP(entries []configEntry) [][2]string {
 		if slices.Contains(hostScopes, e.scope) && slices.Contains(hostHTTPKeys, strings.ToLower(e.key)) {
 			out = append(out, [2]string{e.key, e.value})
 			if strings.EqualFold(e.key, "http.proxy") {
-				out = append(out, [2]string{originProxy, e.value})
+				out = append(out, [2]string{githard.OriginProxy, e.value})
 			}
 		}
 	}
@@ -145,14 +89,6 @@ func mitmHTTPKey(key string) bool {
 	return rest != name || name == "sslcainfo" || name == "sslcapath"
 }
 
-// hardeningEnv is the environment git ranks above the config for the same choice.
-var hardeningEnv = []string{"GIT_PAGER=cat", "GIT_EDITOR=" + refusedProgram, "GIT_SEQUENCE_EDITOR=" + refusedProgram}
-
-// httpEnv are the variables git ranks above the config that turn TLS verification off, replace
-// its CA, or write the https exchange (credentials included) to a file; a checkout's .envrc can
-// set them in the host's shell.
-var httpEnv = []string{"GIT_SSL_NO_VERIFY", "GIT_SSL_CAINFO", "GIT_SSL_CAPATH", "GIT_CURL_VERBOSE", "GIT_TRACE_CURL"}
-
 // configEnv is inherited command-scope configuration: git reads GIT_CONFIG_PARAMETERS after
 // GIT_CONFIG_COUNT, so its value of any key would outrank hardening's. GIT_CONFIG_GLOBAL and
 // GIT_CONFIG_SYSTEM stay: they name the host's own files, which this package trusts.
@@ -165,6 +101,9 @@ var sshEnv = []string{"GIT_SSH_COMMAND", "GIT_SSH"}
 // credentialReset is the credential.helper value that empties the helper list git has built
 // so far, a URL-scoped helper (credential.<url>.helper) of the repository's included.
 const credentialReset = ""
+
+// remoteProtocols are the transports a verb here may use.
+const remoteProtocols = "https:ssh"
 
 // uploadPackArg is the fetch verbs' own choice of upload-pack, which outranks the config of
 // whichever remote they reach (git fetch, ls-remote and clone all take it).
@@ -200,13 +139,13 @@ var repoEnv = []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_
 // core.worktree and core.bare in the command scope), so no core.worktree, core.bare, commondir or
 // .git file of the checkout's sends it to another directory (repo.go).
 func command(r repo, t trust, args ...string) execx.Cmd {
-	pairs := slices.Clone(hardening)
+	pairs := githard.Pairs()
 	if r.gitDir != "" {
 		pairs = append(pairs, [2]string{"core.worktree", r.workTree}, [2]string{"core.bare", "false"})
 	}
-	ssh := sshGate(t.ssh, t.remotes)
+	ssh, protocols := sshGate(t.ssh, t.remotes), remoteProtocols
 	if t.localRemotes {
-		ssh = t.ssh
+		ssh, protocols = t.ssh, "file:"+remoteProtocols
 	}
 	pairs = append(pairs, t.http...)
 	pairs = append(pairs, [2]string{"core.sshCommand", ssh}, [2]string{"credential.helper", credentialReset})
@@ -214,20 +153,14 @@ func command(r repo, t trust, args ...string) execx.Cmd {
 	if t.localRemotes {
 		pairs = append(pairs, [2]string{"protocol.file.allow", "always"})
 	}
-	env := []string{"GIT_CONFIG_COUNT=" + strconv.Itoa(len(pairs))}
-	for i, p := range pairs {
-		n := strconv.Itoa(i)
-		env = append(env, "GIT_CONFIG_KEY_"+n+"="+p[0], "GIT_CONFIG_VALUE_"+n+"="+p[1])
-	}
 	// GIT_SSH_VARIANT fixes the argument form the ssh gate reads (trusted.go).
-	env = append(env, hardeningEnv...)
-	env = append(env, "GIT_SSH_VARIANT=ssh")
+	env := append(githard.Env(pairs, protocols), "GIT_SSH_VARIANT=ssh")
 	c := execx.Cmd{Name: gitProgram, Args: args, Dir: r.dir, Env: env}
 	if r.gitDir == "" {
-		c.Unset = slices.Concat(repoEnv, sshEnv, httpEnv, configEnv)
+		c.Unset = slices.Concat(repoEnv, sshEnv, githard.HTTPEnv(), configEnv)
 		return c
 	}
-	c.Unset = slices.Concat(repoEnv[3:], sshEnv, httpEnv, configEnv)
+	c.Unset = slices.Concat(repoEnv[3:], sshEnv, githard.HTTPEnv(), configEnv)
 	c.Env = append(c.Env, "GIT_DIR="+r.gitDir, "GIT_COMMON_DIR="+r.commonDir, "GIT_WORK_TREE="+r.workTree)
 	return c
 }
@@ -275,6 +208,8 @@ func programKey(key string) bool {
 		return sub && (name == "command" || name == "textconv") || !sub && name == "external"
 	case "merge":
 		return sub && name == "driver"
+	case "hook":
+		return sub && name == "command"
 	case "credential":
 		return name == "helper"
 	case "remote":
