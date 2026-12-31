@@ -16,6 +16,11 @@
 // to see. A hook in a linked work tree was checked with git 2.47: git sets GIT_DIR there (to the
 // work tree's own git directory) and sets neither GIT_WORK_TREE nor GIT_COMMON_DIR, so a
 // GIT_COMMON_DIR in the environment is a caller's own choice, not something git passes on.
+//
+// A gate reads checkouts other parties can write, so every git here runs under the module's git
+// configuration (internal/githard), with no ssh and no credential helper, and with the inherited
+// command-scope configuration dropped. A filter driver is not covered: Tree.Cmd is for verbs that
+// read names and refs, not file content.
 package gittree
 
 import (
@@ -23,6 +28,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/LongTermSupport/lts-agentic-go-kit/internal/githard"
 	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/rootpath"
 )
@@ -99,10 +105,17 @@ func (t Tree) Cmd(args ...string) proc.Cmd {
 	return gitCmd(t.top, args...)
 }
 
-// gitCmd is git run with args in dir, with the variables that name another work tree dropped:
-// the one place this package builds a command.
+// gitCmd is git run with args in dir, under the module's git configuration and with the variables
+// that name another work tree or add to that configuration dropped: the one place this package
+// builds a command.
 func gitCmd(dir string, args ...string) proc.Cmd {
-	return proc.Cmd{Argv: append([]string{program}, args...), Dir: dir, Drop: redirectsGit}
+	pairs := append(githard.Pairs(), [2]string{"core.sshCommand", "false"}, [2]string{"credential.helper", ""})
+	return proc.Cmd{
+		Argv: append([]string{program}, args...),
+		Dir:  dir,
+		Env:  githard.Env(pairs),
+		Drop: func(key string) bool { return redirectsGit(key) || githard.Dropped(key) },
+	}
 }
 
 // redirectsGit is whether an environment variable names the repository or work tree git answers

@@ -42,6 +42,10 @@ Not caught: an argv built element by element, or whose program is a variable tha
 constant; git run under another name (a path to it, a shell); a Tree written by hand instead of
 returned by Open, which Tree.Cmd refuses with a panic when it is used.
 
+Inside qakit/gittree it flags a proc.Cmd that does not take its Env from githard.Env, or whose Drop
+never consults githard.Dropped: a git built without the module's git configuration obeys a
+checkout's own config, which names programs.
+
 How to fix: open the root with gittree.Open, which refuses a root that is not its work tree's top
 level, naming both, and build each command with the Tree's Cmd.`,
 	Run:        perPass(runQakitGitTree),
@@ -50,7 +54,11 @@ level, naming both, and build each command with the Tree's Cmd.`,
 
 func runQakitGitTree(pass *analysis.Pass) {
 	path := pass.Pkg.Path()
-	if !underQakit(path) || ownedBy(path, qakitGitTreePkg) {
+	if !underQakit(path) {
+		return
+	}
+	if ownedBy(path, qakitGitTreePkg) {
+		judgeGitTreeCommands(pass)
 		return
 	}
 	for _, f := range pass.Files {
@@ -67,6 +75,69 @@ func runQakitGitTree(pass *analysis.Pass) {
 			return true
 		})
 	}
+}
+
+// gitConfigPkg is the package holding the module's git configuration.
+const gitConfigPkg = "internal/githard"
+
+// judgeGitTreeCommands reports every proc.Cmd of the one git-building package that is not built
+// on the module's git configuration.
+func judgeGitTreeCommands(pass *analysis.Pass) {
+	for _, f := range pass.Files {
+		if isTestFile(pass, f) {
+			continue
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			lit, ok := n.(*ast.CompositeLit)
+			if ok && isProcCmd(pass.TypesInfo.TypeOf(lit)) && !underGitConfig(pass, lit) {
+				pass.Reportf(lit.Pos(), "git command built without the module's git configuration: a checkout's own config names programs git starts; take Env from githard.Env and drop what githard.Dropped names")
+			}
+			return true
+		})
+	}
+}
+
+// isProcCmd is whether t is the process seam's Cmd.
+func isProcCmd(t types.Type) bool {
+	named, ok := t.(*types.Named)
+	return ok && named.Obj().Name() == "Cmd" && named.Obj().Pkg() != nil && ownedBy(named.Obj().Pkg().Path(), procPkg)
+}
+
+// underGitConfig is whether the literal's Env is a call of githard.Env and its Drop consults
+// githard.Dropped.
+func underGitConfig(pass *analysis.Pass, lit *ast.CompositeLit) bool {
+	env, drop := false, false
+	for _, element := range lit.Elts {
+		kv, ok := element.(*ast.KeyValueExpr)
+		if !ok {
+			return false
+		}
+		key, ok := kv.Key.(*ast.Ident)
+		if !ok {
+			return false
+		}
+		switch key.Name {
+		case "Env":
+			call, isCall := kv.Value.(*ast.CallExpr)
+			env = isCall && usesGitConfig(pass, call.Fun, "Env")
+		case "Drop":
+			drop = usesGitConfig(pass, kv.Value, "Dropped")
+		}
+	}
+	return env && drop
+}
+
+// usesGitConfig is whether expr names the function of githard called name anywhere in it.
+func usesGitConfig(pass *analysis.Pass, expr ast.Expr, name string) bool {
+	found := false
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			fn, isFunc := pass.TypesInfo.Uses[id].(*types.Func)
+			found = found || isFunc && fn.Name() == name && fn.Pkg() != nil && ownedBy(fn.Pkg().Path(), gitConfigPkg)
+		}
+		return !found
+	})
+	return found
 }
 
 // underQakit is whether the package path has qakit as an element.
