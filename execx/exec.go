@@ -86,14 +86,8 @@ var syscallExec = syscall.Exec
 // Exec implements Execer: it looks the program up on PATH (a name with a slash is used as
 // given) and replaces this process with it, in the environment c describes.
 func (OS) Exec(c Cmd) error {
-	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+	if err := c.checkExec(); err != nil {
 		return err
-	}
-	if c.Credential != nil {
-		return fmt.Errorf("%w: %s replaces this process, which keeps its own ids", ErrBadCmd, c.Name)
-	}
-	if c.UserNamespace {
-		return fmt.Errorf("%w: %s replaces this process, which keeps its own namespaces", ErrBadCmd, c.Name)
 	}
 	path := c.Name
 	if !strings.Contains(path, "/") {
@@ -122,9 +116,26 @@ func (OS) Exec(c Cmd) error {
 	return nil
 }
 
-// Exec implements Execer for tests: it records the command and returns the error set by
-// ExecError, nil by default.
+// checkExec refuses a Cmd that cannot replace this process as written.
+func (c Cmd) checkExec() error {
+	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+		return err
+	}
+	if c.Credential != nil {
+		return fmt.Errorf("%w: %s replaces this process, which keeps its own ids", ErrBadCmd, c.Name)
+	}
+	if c.UserNamespace {
+		return fmt.Errorf("%w: %s replaces this process, which keeps its own namespaces", ErrBadCmd, c.Name)
+	}
+	return nil
+}
+
+// Exec implements Execer for tests: it refuses what OS.Exec refuses, else records the command
+// and returns the error set by ExecError, nil by default.
 func (f *Fake) Exec(c Cmd) error {
+	if err := c.checkExec(); err != nil {
+		return err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.execs = append(f.execs, c)

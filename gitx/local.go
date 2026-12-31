@@ -54,7 +54,7 @@ func (g *Git) SetLocalConfig(ctx context.Context, dir, key, value string) error 
 	if err != nil {
 		return err
 	}
-	_, err = g.runIn(ctx, r, "config", "--local", key, value)
+	_, err = g.runIn(ctx, r, "config", "--local", "--end-of-options", key, value)
 	return err
 }
 

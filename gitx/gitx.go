@@ -59,6 +59,14 @@ func refused(err error) bool {
 	return execx.ExitedNonZero(err)
 }
 
+// operand refuses a caller's value that git would read as an option where it is put.
+func operand(what, value string) error {
+	if strings.HasPrefix(value, "-") {
+		return fmt.Errorf("%s %q: git would read it as an option", what, value)
+	}
+	return nil
+}
+
 // configNotSet is git config --get's exit status for a key with no value.
 const configNotSet = 1
 
@@ -155,6 +163,9 @@ func (g *Git) TrackedUnder(ctx context.Context, dir, path string) ([]string, err
 // FileAtRef is the text of path as committed at ref, and whether ref has it at all. A ref that
 // does not resolve is an error: a typo must not read as "nothing to compare with".
 func (g *Git) FileAtRef(ctx context.Context, dir, ref, path string) (string, bool, error) {
+	if err := operand("ref", ref); err != nil {
+		return "", false, err
+	}
 	if _, err := g.run(ctx, dir, "rev-parse", "--verify", "--quiet", ref+"^{commit}"); err != nil {
 		return "", false, fmt.Errorf("ref %q does not resolve to a commit: %w", ref, err)
 	}
