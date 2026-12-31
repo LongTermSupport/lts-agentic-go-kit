@@ -161,8 +161,8 @@ func Poll(tb testing.TB, cond func() bool) {
 // that outlasts it is waiting for something no goroutine of the process will give it. A caller
 // with a longer honest wait passes its own bound to PollWithin. The bound is judged only while the
 // world is not Idle, so one that is reached is a named failure, not a hung package. The value is a
-// working figure: it is above the longest whole test of the consumers read, which bounds every
-// Poll in them, and it is not checked against a loaded host or a consumer not read.
+// working figure, above the longest whole test it was sized against; it is not checked against a
+// loaded host.
 const PollBound = 2 * time.Minute
 
 // PollWithin is Poll with the bound the caller gives.

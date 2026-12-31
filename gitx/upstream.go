@@ -95,7 +95,7 @@ func (g *Git) FetchUpstream(ctx context.Context, dir string) error {
 	return t.remotes.noted(err)
 }
 
-// Upstream is the short name of the branch the checked-out branch tracks (origin/F44). An
+// Upstream is the short name of the branch the checked-out branch tracks (origin/main). An
 // upstream that is set but not on the remote is an error carrying git's words.
 func (g *Git) Upstream(ctx context.Context, dir string) (string, error) {
 	res, err := g.run(ctx, dir, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")

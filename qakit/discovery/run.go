@@ -1,6 +1,6 @@
 // Package discovery is the one definition of which files a repository's QA gates read: the
-// repo-owned shell scripts, Python files and Python templates git would publish, and the tracked
-// ones a gate measures its own coverage against. A repository whose gates read other lists adds
+// repo-owned shell scripts, Python files and templates, YAML, JavaScript and Markdown files git
+// would publish, and the tracked ones a gate measures its own coverage against. A repository whose gates read other lists adds
 // them through Env.Extra, which judges each path through the same Finder, so every list agrees on
 // what git publishes and what a symlink is.
 package discovery
@@ -46,6 +46,9 @@ type Env struct {
 	// ExtraUsage is the usage lines that describe the Extra lists, one per list, each ended by a
 	// newline and indented as the built-in ones are.
 	ExtraUsage string
+	// MayBeEmpty names the lists, built-in or Extra, that may be empty in this repository: those of
+	// a language it has none of. A name that is no list is refused.
+	MayBeEmpty []string
 }
 
 const usageHead = `usage: qa-discovery [--root DIR] LIST
@@ -195,12 +198,23 @@ func (e Env) checkExtra() error {
 	return nil
 }
 
+// checkMayBeEmpty refuses a name in MayBeEmpty that is no list: a misspelling would leave the
+// list it means required.
+func (e Env) checkMayBeEmpty() error {
+	for _, name := range e.MayBeEmpty {
+		if _, err := e.listing(name); err != nil {
+			return fmt.Errorf("MayBeEmpty: %w", err)
+		}
+	}
+	return nil
+}
+
 // Main runs the command and returns the exit status.
 func Main(args []string, env Env) ExitCode {
 	if env.TreesFile == "" {
 		return fail(env, errors.New("discovery has no table of excluded trees to read (Env.TreesFile)"), false)
 	}
-	if err := env.checkExtra(); err != nil {
+	if err := errors.Join(env.checkExtra(), env.checkMayBeEmpty()); err != nil {
 		return fail(env, err, false)
 	}
 	opts, err := parseArgs(args)
@@ -214,6 +228,7 @@ func Main(args []string, env Env) ExitCode {
 	if err != nil {
 		return fail(env, err, true)
 	}
+	chosen.MayBeEmpty = chosen.MayBeEmpty || slices.Contains(env.MayBeEmpty, opts.list)
 	root, err := rootpath.Resolve(env.Cwd, cmp.Or(opts.root, env.Cwd))
 	if err != nil {
 		return fail(env, err, false)
@@ -258,7 +273,7 @@ func list(ctx context.Context, env Env, root string, l Listing) ([]string, error
 		return nil, err
 	}
 	if len(paths) == 0 && !l.MayBeEmpty {
-		return nil, fmt.Errorf("found 0 %s under %s: this repository always has some, so discovery is broken, and a pass here would vouch for code nothing had read", l.What, root)
+		return nil, fmt.Errorf("found 0 %s under %s: discovery is broken, and a pass here would vouch for code nothing had read (a repository that has none names the list in Env.MayBeEmpty)", l.What, root)
 	}
 	return paths, nil
 }

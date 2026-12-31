@@ -9,8 +9,7 @@ import (
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
 
-// ChooseSpec is a plain fzf screen in the legacy style of the freeze tools: no border and no
-// Exit row, just a height, a prompt and a header. Prompt carries its own trailing space.
+// ChooseSpec is a plain fzf screen: no border and no Exit row, just a height, a prompt and a header. Prompt carries its own trailing space.
 type ChooseSpec struct {
 	Prompt string
 	Header string

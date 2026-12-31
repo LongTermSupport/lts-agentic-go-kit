@@ -98,7 +98,7 @@ func (s *Systemd) UnitState(ctx context.Context, unit string) (string, error) {
 // StateWord is UnitState's answer for the word systemd gives a unit's active state (the ACTIVE
 // column of list-units, or what is-active prints): "up" for active, else the word in
 // "down (...)". A list-units pass already carries it for every unit, so a caller that has one
-// does not ask is-active once more per team.
+// does not ask is-active once more for each.
 func StateWord(active string) string {
 	switch active {
 	case ActiveStateActive:

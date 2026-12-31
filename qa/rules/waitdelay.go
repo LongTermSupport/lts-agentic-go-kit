@@ -19,7 +19,7 @@ exec.ErrWaitDelay.
 Setting WaitDelay adds a result to Cmd.Run and Cmd.Wait: when the command has exited but a
 child still holds its output pipe, they return exec.ErrWaitDelay, and the output written before
 that is complete. A runner that treats every non-exit error as a failed run drops that output
-(bug B25 of the qa-all port: a stage's whole report was thrown away). The function that sets
+(a whole report is thrown away). The function that sets
 WaitDelay is the one that must decide what ErrWaitDelay means, so it must name it: keep the
 captured output, and say that a process was left behind.
 

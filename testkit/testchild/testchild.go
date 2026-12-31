@@ -4,8 +4,8 @@
 //
 // A test binary built with -cover whose -coverpkg names no package it links has the coverage
 // hooks and no meta-data, and every process of it writes "program not built with -cover" on
-// stderr as it starts, whatever it is run as and whether or not GOCOVERDIR is set. qa-changed runs
-// go-qa in diff mode, whose -coverpkg is the changed packages only, so a test that requires such
+// stderr as it starts, whatever it is run as and whether or not GOCOVERDIR is set. A go-qa run in
+// diff mode has the changed packages only as its -coverpkg, so a test that requires such
 // a child's stderr to be empty fails there and passes in every full run. A test that compares such a stderr
 // with "" as it stands is therefore wrong; read it through this package.
 package testchild

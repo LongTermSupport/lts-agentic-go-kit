@@ -29,7 +29,8 @@ import (
 // DrainInput (the held terminal), NewSession (a command whose children must not outlive it),
 // KillTree (the QA process seam: a command whose whole tree must end with it, refused beside
 // NewSession, a credential or a user namespace) and UserNamespace (a test's unprivileged
-// mounts). The others are the stable surface.
+// mounts). The others are the stable surface. Exec, Start and Foreground each say which fields
+// they refuse (ErrBadCmd) because they cannot act on them.
 type Cmd struct {
 	Name  string
 	Args  []string
@@ -110,6 +111,22 @@ func (c Cmd) check() error {
 	}
 	if c.KillTree && (c.NewSession || c.Credential != nil || c.UserNamespace) {
 		return fmt.Errorf("%w: %s has KillTree beside NewSession, a credential or a user namespace", ErrBadCmd, c.Name)
+	}
+	return nil
+}
+
+// dropped is a field of a Cmd that a method does not act on, and whether it is set.
+type dropped struct {
+	field string
+	set   bool
+}
+
+// refuseDropped is ErrBadCmd for the first field set that method would drop without a word.
+func (c Cmd) refuseDropped(method string, fields ...dropped) error {
+	for _, f := range fields {
+		if f.set {
+			return fmt.Errorf("%w: %s has %s, which %s does not act on", ErrBadCmd, c.Name, f.field, method)
+		}
 	}
 	return nil
 }

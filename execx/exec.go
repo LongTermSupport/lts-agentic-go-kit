@@ -83,7 +83,9 @@ type Execer interface {
 // without losing the test process.
 var syscallExec = syscall.Exec
 
-// Exec implements Execer: it looks the program up on PATH (a name with a slash is used as
+// Exec implements Execer: it refuses (ErrBadCmd) a stream, ExtraFiles, Interrupt, NewSession or
+// KillTree, which a replaced process cannot be given, as well as a Credential or a
+// UserNamespace; else it looks the program up on PATH (a name with a slash is used as
 // given) and replaces this process with it, in the environment c describes.
 func (OS) Exec(c Cmd) error {
 	if err := c.checkExec(); err != nil {
@@ -119,6 +121,17 @@ func (OS) Exec(c Cmd) error {
 // checkExec refuses a Cmd that cannot replace this process as written.
 func (c Cmd) checkExec() error {
 	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+		return err
+	}
+	if err := c.refuseDropped("Exec",
+		dropped{"Stdin", c.Stdin != nil},
+		dropped{"Stdout", c.Stdout != nil},
+		dropped{"Stderr", c.Stderr != nil},
+		dropped{"ExtraFiles", len(c.ExtraFiles) > 0},
+		dropped{"Interrupt", c.Interrupt != 0},
+		dropped{"NewSession", c.NewSession},
+		dropped{"KillTree", c.KillTree},
+	); err != nil {
 		return err
 	}
 	if c.Credential != nil {

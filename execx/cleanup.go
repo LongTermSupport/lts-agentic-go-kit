@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// Cleanups is a launch's cleanup stack: what it staged (key copies, a temporary git config, an
+// Cleanups is a stack of cleanups: what a program staged (a key copy, a temporary file, an
 // agent) is pushed as it is staged and undone last first. Go has no EXIT trap, so a main runs
 // it from a defer, after SignalContext has ended the flow on TERM, HUP, INT or QUIT, and before
 // replacing the process (Exec). Each step runs once; a failed step does not stop the rest.

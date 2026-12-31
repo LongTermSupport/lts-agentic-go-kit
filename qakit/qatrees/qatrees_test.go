@@ -137,7 +137,7 @@ func TestShebangProgramIsTheWordEnvRuns(t *testing.T) {
 		"/usr/bin/env -iu HOME python3":   "HOME", // a group of short options is not followed
 		"/usr/bin/env --split-string=x y": "y",    // the program inside the one word is not read
 	} {
-		if got := shebangProgram(strings.Fields(words)); got != want {
+		if got, _ := ShebangProgram(strings.Fields(words)); got != want {
 			t.Errorf("%q: %q, want %q", words, got, want)
 		}
 	}

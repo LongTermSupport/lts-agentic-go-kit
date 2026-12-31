@@ -52,6 +52,7 @@ func (p Path) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	p.line = line
 	if path, err := line.Result(); err == nil {
+		p.line = line.Unanswered()
 		return p, p.answer(path)
 	}
 	return p, cmd

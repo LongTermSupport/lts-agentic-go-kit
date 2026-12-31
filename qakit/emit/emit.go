@@ -1,6 +1,6 @@
 // Package emit is how a QA gate writes its two streams: an Emitter remembers the first write
 // error instead of losing it, and Finish turns a stream that could not be written into the
-// gate's "cannot run" exit code. Every gate used to carry its own copy.
+// gate's "cannot run" exit code.
 package emit
 
 import (

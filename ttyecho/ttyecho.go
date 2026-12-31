@@ -144,7 +144,7 @@ func New(tty *os.File) *Hold {
 // exited (gum takes a few ms to go, and a tmux send-keys or a person's next key comes later
 // still), so a flush the moment the screen ends misses it, and the next gum, which reads its
 // input from its first moment and draws some 40 ms later, takes the key before anyone has seen
-// it. The host agent's gaps were 1 to 40 ms after the Esc; 150 ms covers them with room, and is
+// it. Gaps of 1 to 40 ms after the Esc have been seen; 150 ms covers them with room, and is
 // still shorter than anyone reacts to a screen that has not yet drawn.
 const settleTime = 150 * time.Millisecond
 

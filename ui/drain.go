@@ -13,7 +13,7 @@ import (
 //     confirm (gum gives Esc the same exit), leaving an fzf screen. A key typed just after Esc
 //     would otherwise act on a screen the person has not seen.
 //   - every screen of a destructive flow, from Destructive until the func it returns is called:
-//     a team taken down or its data deleted, a backup restored over it, a session ended.
+//     something taken down or deleted, a backup restored, a session ended.
 //
 // A Gum and a Picker of one command share one Drain, so a leave on either drains the next screen
 // of both; one with no Drain makes its own on first use.

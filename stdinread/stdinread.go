@@ -88,7 +88,9 @@ func Read(r io.Reader, o Options) ([]byte, error) {
 
 // Copy is Read for input shown as it arrives (a child's live output, such as a sign-in URL
 // before the token that follows it): the same refusal, limit, notice and bound on silence, but
-// each piece is written to dst as it comes rather than once the input has ended.
+// each piece is written to dst as it comes rather than once the input has ended. After it gives
+// up on a silent input, the goroutine reading r stays on it until it ends or the process does, and what it then reads
+// is still written to dst: a refused caller exits, or uses neither r nor dst again.
 func Copy(dst io.Writer, r io.Reader, o Options) (int64, error) {
 	o = o.withDefaults()
 	o.terminal = o.IsTerminal(r)

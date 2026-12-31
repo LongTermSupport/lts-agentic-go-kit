@@ -1,5 +1,5 @@
 // Package cmdmain is what the QA commands' main packages share: refusing to run with a closed
-// stdout, and writing the machine report where qa-all and other users can read it. A command's
+// stdout, and writing the machine report where other users can read it. A command's
 // main stays thin; this is the part every one of them needs and none should copy. It is
 // Linux-only: the closed-stdout test reads Linux's device number for /dev/null.
 package cmdmain
@@ -72,7 +72,7 @@ func WriteReportPrivate(path string, data []byte) error {
 const reportMode = 0o644
 
 // WriteReport writes the machine report where the caller said, readable by other users (a CI
-// step, qa-all); replaced whole (ReplaceFile).
+// step, say); replaced whole (ReplaceFile).
 func WriteReport(path string, data []byte) error {
 	return ReplaceFile(path, data, reportMode)
 }

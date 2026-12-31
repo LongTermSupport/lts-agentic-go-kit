@@ -138,37 +138,39 @@ func isPython(fsys fs.FS, rel string) (bool, error) {
 	if !ok {
 		return false, nil
 	}
-	program := shebangProgram(strings.Fields(rest))
+	program, _ := ShebangProgram(strings.Fields(rest))
 	return program != "" && strings.HasPrefix(path.Base(program), "python"), nil
 }
 
 // envOptionArgs are the env options that take the next word as their argument.
 var envOptionArgs = []string{"-u", "--unset", "-C", "--chdir", "-P", "-a", "--argv0"}
 
-// shebangProgram is the program a shebang's words run: the first word, or, behind env, the first
+// ShebangProgram is the program a shebang's words run, and the words after it: the first word, or, behind env, the first
 // word that is not an env option, an option's argument or a NAME=value assignment (so
 // "env -S python3 -u" and "env -u HOME python3" both run python3). "" is none. A group of short
 // options that ends in one taking an argument ("-iu HOME") is not followed, and neither is
 // "--split-string=...", whose program is inside the one word; "-Spython3" is, as the one attached
-// form whose program is the rest of the word.
-func shebangProgram(fields []string) string {
+// form: the rest of the word is read as the next word. It is the one reader of a shebang's words.
+func ShebangProgram(fields []string) (program string, args []string) {
 	if len(fields) == 0 {
-		return ""
+		return "", nil
 	}
 	if path.Base(fields[0]) != "env" {
-		return fields[0]
+		return fields[0], fields[1:]
 	}
-	for i := 1; i < len(fields); i++ {
-		word := fields[i]
+	words := slices.Clone(fields)
+	for i := 1; i < len(words); i++ {
+		word := words[i]
 		switch {
 		case slices.Contains(envOptionArgs, word):
 			i++
 		case strings.HasPrefix(word, "-S") && len(word) > len("-S"):
-			return word[len("-S"):]
+			words[i] = word[len("-S"):]
+			i--
 		case strings.HasPrefix(word, "-"), strings.Contains(word, "="):
 		default:
-			return word
+			return word, words[i+1:]
 		}
 	}
-	return ""
+	return "", nil
 }

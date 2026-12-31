@@ -19,9 +19,8 @@ type Exit struct {
 	Received []os.Signal
 }
 
-// Foregrounder runs a child in the terminal's foreground and waits for it: the container a
-// launch starts (an interactive container run, as `docker run -it`), whose exit status the
-// launcher reads.
+// Foregrounder runs a child in the terminal's foreground and waits for it: an interactive
+// program (as `docker run -it`), whose exit status the caller reads.
 type Foregrounder interface {
 	Foreground(c Cmd) (Exit, error)
 }
@@ -35,6 +34,9 @@ type Foregrounder interface {
 //   - forwards SIGTERM and SIGHUP, which are sent to this process alone (a reboot, a closed
 //     tmux pane), to the child, and waits for it.
 //
+// Interrupt, NewSession and KillTree are refused (ErrBadCmd): there is no context to end the
+// child by, and a session or group of its own would take it out of the foreground.
+//
 // The error is only a child that could not be started; a child that ran reports in Exit.
 //
 // Go hands a signal to every channel registered for it, so a SignalContext live around
@@ -43,7 +45,7 @@ type Foregrounder interface {
 // would make a Ctrl-C the child handled exit 130. With `docker run -it` a raw-mode terminal
 // turns Ctrl-C into a byte, so no SIGINT is sent at all.
 func (OS) Foreground(c Cmd) (Exit, error) {
-	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+	if err := c.checkForeground(); err != nil {
 		return Exit{}, err
 	}
 	cmd := exec.Command(c.Name, c.Args...)
@@ -80,6 +82,18 @@ func (OS) Foreground(c Cmd) (Exit, error) {
 			return exit, errors.Join(err, forwardErr)
 		}
 	}
+}
+
+// checkForeground refuses a Cmd that cannot run in the foreground as written.
+func (c Cmd) checkForeground() error {
+	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+		return err
+	}
+	return c.refuseDropped("Foreground",
+		dropped{"Interrupt", c.Interrupt != 0},
+		dropped{"NewSession", c.NewSession},
+		dropped{"KillTree", c.KillTree},
+	)
 }
 
 // inherit is the child's stdin: the one given, else this process's.
@@ -119,7 +133,7 @@ func exitOf(name string, waitErr error, received []os.Signal) (Exit, error) {
 // Foreground implements Foregrounder for tests: it records the command and answers it from
 // the same rules as Run, the rule's ExitCode being the child's.
 func (f *Fake) Foreground(c Cmd) (Exit, error) {
-	if err := errors.Join(c.check(), c.checkSecrets(), c.refuseFeed()); err != nil {
+	if err := c.checkForeground(); err != nil {
 		return Exit{}, err
 	}
 	f.mu.Lock()

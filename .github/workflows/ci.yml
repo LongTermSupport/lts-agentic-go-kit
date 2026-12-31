@@ -40,7 +40,7 @@ jobs:
       module-dir: qa
       command: go tool go-qa --root .. run
       go-version-file: go.mod
-      # The root module has no dependency yet, so no go.sum; qa/go.sum keys the cache.
+      # The dependency cache is keyed by the QA module's go.sum.
       cache-dependency-path: qa/go.sum
 
   cross-build:

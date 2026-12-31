@@ -69,7 +69,7 @@ const (
 	fzfInterrupted = 130
 )
 
-// fzfMissingError is fzf not being installed, with the bash library's sentence verbatim.
+// fzfMissingError is fzf not being installed.
 type fzfMissingError struct{}
 
 func (fzfMissingError) Error() string {
