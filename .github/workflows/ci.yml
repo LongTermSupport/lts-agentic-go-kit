@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   go-qa:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@e4ff4f4e61b83a8c671047ce4fc4286f515aa5f3
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-go-qa.yml@83da4588b0c986615b5c40366e12f16eff1e5f8a
     with:
       module-dir: qa
       command: go tool go-qa --root .. run
@@ -44,7 +44,7 @@ jobs:
       cache-dependency-path: qa/go.sum
 
   cross-build:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@e4ff4f4e61b83a8c671047ce4fc4286f515aa5f3
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-cross-build.yml@83da4588b0c986615b5c40366e12f16eff1e5f8a
     with:
       commands: ./...
       tool-dir: qa
@@ -56,7 +56,12 @@ jobs:
   # count, not a time: a run that ends on a deadline can report an execution it cut short as a
   # failure with no input.
   fuzz:
-    runs-on: ubuntu-24.04
+    name: fuzz on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
     timeout-minutes: 20
     permissions:
       contents: read
@@ -95,7 +100,7 @@ jobs:
   # change to documentation alone skips (a skipped job counts as passed for the required check).
   scope:
     name: Scope of the change
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     permissions:
       contents: read
@@ -106,7 +111,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: LongTermSupport/actions-qa-ci@1ad60094b77f0543260fc5ae1360a25b7c7b3e15 # v0.5.0
+      - uses: LongTermSupport/actions-qa-ci@dcf24bea61d3e16b716a95f6ae12a54f2b7694b5 # v0.7.7
         with:
           args: version
       - name: Decide the scope of the change
@@ -162,14 +167,14 @@ jobs:
         with:
           persist-credentials: false
       - if: ${{ needs.scope.outputs.scope != 'docs' && needs.scope.outputs.scope != 'changed' }}
-        uses: LongTermSupport/actions-qa-ci@1ad60094b77f0543260fc5ae1360a25b7c7b3e15 # v0.5.0
+        uses: LongTermSupport/actions-qa-ci@dcf24bea61d3e16b716a95f6ae12a54f2b7694b5 # v0.7.7
 
   # The one check main requires for both cells: a matrix job's own names carry a runner suffix.
   actions-qa-ci:
     name: actions-qa-ci
     needs: actions-qa-ci-matrix
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     steps:
       - env:
@@ -190,7 +195,7 @@ jobs:
     name: release
     needs: [go-qa, cross-build]
     if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     permissions:
       contents: write
