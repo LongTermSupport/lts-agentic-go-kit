@@ -4,6 +4,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/qatrees"
 )
 
 // shebang is the program a first line names as the script's interpreter, and the arguments after
@@ -13,23 +15,18 @@ type shebang struct {
 	args []string
 }
 
-// parseShebang reads a first line; `env` and its options (-S, -i, NAME=value) are looked through.
+// parseShebang reads a first line; which of its words is the program is qatrees.ShebangProgram's
+// answer, so `env` and its options are looked through.
 func parseShebang(line string) shebang {
 	rest, ok := strings.CutPrefix(line, "#!")
 	if !ok {
 		return shebang{}
 	}
-	fields := strings.Fields(rest)
-	if len(fields) > 0 && path.Base(fields[0]) == "env" {
-		fields = fields[1:]
-		for len(fields) > 0 && (strings.HasPrefix(fields[0], "-") || strings.Contains(fields[0], "=")) {
-			fields = fields[1:]
-		}
-	}
-	if len(fields) == 0 {
+	program, args := qatrees.ShebangProgram(strings.Fields(rest))
+	if program == "" {
 		return shebang{}
 	}
-	return shebang{name: path.Base(fields[0]), args: fields[1:]}
+	return shebang{name: path.Base(program), args: args}
 }
 
 // ShellShebang is a first line that runs bash or sh as a script interpreter, without -c (an
