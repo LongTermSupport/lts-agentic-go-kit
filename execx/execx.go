@@ -295,7 +295,9 @@ func (e *cancelledExit) Error() string {
 	return fmt.Sprintf("run %s: %v: %v", e.name, e.why, e.exit)
 }
 
-func (e *cancelledExit) Unwrap() []error { return []error{e.why, e.exit} }
+// The exit comes first: errors.As takes the first match, and the cause may hold another
+// command's exit.
+func (e *cancelledExit) Unwrap() []error { return []error{e.exit, e.why} }
 
 func pick(given io.Writer, capture *bytes.Buffer) io.Writer {
 	if given != nil {
