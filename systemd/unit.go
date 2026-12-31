@@ -27,10 +27,22 @@ func notActive(err error) bool {
 	return ok && exitErr.Signal == 0 && (exitErr.Code == statusNotActive || exitErr.Code == statusNoSuchUnit)
 }
 
+// operand refuses a caller's value that systemctl would read as an option: it reads options
+// wherever they stand before "--", and a unit named "-.something" reads as one too.
+func operand(what, value string) error {
+	if strings.HasPrefix(value, "-") {
+		return fmt.Errorf("systemctl: %s %q would be read as an option", what, value)
+	}
+	return nil
+}
+
 // UnitActive asks "systemctl is-active --quiet": a zero exit is active, the manual's statuses for
 // a unit that is not active (3) or not there (4) are the answer no, and any other status, a
 // systemctl that could not run, or one that a signal ended before it answered, is an error.
 func (s *Systemd) UnitActive(ctx context.Context, unit string) (bool, error) {
+	if err := operand("unit", unit); err != nil {
+		return false, err
+	}
 	_, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-active", "--quiet", unit}})
 	if err != nil && !notActive(err) {
 		return false, err
@@ -42,6 +54,9 @@ func (s *Systemd) UnitActive(ctx context.Context, unit string) (bool, error) {
 // not-found, masked...), which it prints whatever its exit; a run that prints no word, or a
 // systemctl that could not run, is an error. It asks as the caller: no root is needed.
 func (s *Systemd) UnitEnabled(ctx context.Context, unit string) (string, error) {
+	if err := operand("unit", unit); err != nil {
+		return "", err
+	}
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-enabled", unit}})
 	word := strings.TrimSpace(string(res.Stdout))
 	if exitErr, ok := errors.AsType[*execx.ExitError](err); ok && exitErr != nil && exitErr.Signal == 0 && word != "" {
@@ -69,12 +84,18 @@ func (s *Systemd) DefaultTarget(ctx context.Context) (string, error) {
 // StartAsRoot starts a system unit as root. A failure, sudo's or systemctl's, is returned
 // naming the command; the command's stderr has already gone to the terminal.
 func (s *Systemd) StartAsRoot(ctx context.Context, root *sudo.Sudo, unit string) error {
+	if err := operand("unit", unit); err != nil {
+		return err
+	}
 	return named("systemctl start "+unit, root.Run(ctx, "systemctl", "start", unit))
 }
 
 // StopAsRoot stops a system unit as root. A failure is returned naming the command, as for
 // StartAsRoot.
 func (s *Systemd) StopAsRoot(ctx context.Context, root *sudo.Sudo, unit string) error {
+	if err := operand("unit", unit); err != nil {
+		return err
+	}
 	return named("systemctl stop "+unit, root.Run(ctx, "systemctl", "stop", unit))
 }
 
@@ -87,6 +108,9 @@ func (s *Systemd) DaemonReloadAsRoot(ctx context.Context, root *sudo.Sudo) error
 // UserUnitEnvironment is the Environment= a user unit gives its process, as systemd has loaded
 // it ("NAME=value" words, space-separated); a unit that sets none, or is not there, is "".
 func (s *Systemd) UserUnitEnvironment(ctx context.Context, unit string) (string, error) {
+	if err := operand("unit", unit); err != nil {
+		return "", err
+	}
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"--user", "show", "--property=Environment", "--value", unit}})
 	if err != nil {
 		return "", named("systemctl --user show "+unit, err)
@@ -117,6 +141,9 @@ func (s *Systemd) StartUserUnit(ctx context.Context, user, unit string) error {
 // SetUserScopeMemory sets a user scope's MemoryHigh and MemoryMax, in bytes, until the user
 // manager stops ("systemctl --user set-property --runtime").
 func (s *Systemd) SetUserScopeMemory(ctx context.Context, scope string, high, maxBytes int64) error {
+	if err := operand("scope", scope); err != nil {
+		return err
+	}
 	_, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{
 		"--user", "set-property", "--runtime", scope,
 		"MemoryHigh=" + strconv.FormatInt(high, 10), "MemoryMax=" + strconv.FormatInt(maxBytes, 10),

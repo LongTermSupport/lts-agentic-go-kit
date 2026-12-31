@@ -320,10 +320,10 @@ func TestTheHeadingIsOnTopOfEveryGumQuestion(t *testing.T) {
 	if !slices.Contains(calls[0].Args, head+"Add it?") {
 		t.Errorf("confirm prompt %q", calls[0].Args)
 	}
-	if !slices.Contains(calls[1].Args, head+"Checkout path") {
+	if !slices.Contains(calls[1].Args, "--header="+head+"Checkout path") {
 		t.Errorf("input header %q", calls[1].Args)
 	}
-	if !slices.Contains(calls[2].Args, head+"Role") {
+	if !slices.Contains(calls[2].Args, "--header="+head+"Role") {
 		t.Errorf("choose header %q", calls[2].Args)
 	}
 }
