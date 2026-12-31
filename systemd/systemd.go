@@ -50,6 +50,9 @@ func (s *Systemd) Reboot(ctx context.Context, out io.Writer) error {
 
 // ListServices lists the service units whose names match pattern (a glob), loaded or not.
 func (s *Systemd) ListServices(ctx context.Context, pattern string) ([]ServiceLine, error) {
+	if err := operand("pattern", pattern); err != nil {
+		return nil, err
+	}
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{
 		"list-units", "--all", "--plain", "--no-legend", "--type=service", pattern,
 	}})
@@ -81,6 +84,9 @@ func (s *Systemd) ListServices(ctx context.Context, pattern string) ([]ServiceLi
 // other status, a systemctl that could not run, or one that a signal ended before it answered, is
 // an error.
 func (s *Systemd) UnitState(ctx context.Context, unit string) (string, error) {
+	if err := operand("unit", unit); err != nil {
+		return "", err
+	}
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-active", unit}})
 	state := strings.TrimSpace(string(res.Stdout))
 	if err != nil && !notActive(err) {

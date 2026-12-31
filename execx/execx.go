@@ -318,6 +318,10 @@ func (f *Fake) Run(_ context.Context, c Cmd) (Result, error) {
 	if err := errors.Join(c.check(), c.checkSecrets()); err != nil {
 		return Result{}, err
 	}
+	// The command is recorded and answered as given; fed only refuses what Run refuses.
+	if _, err := c.fed(); err != nil {
+		return Result{}, err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls = append(f.calls, c)

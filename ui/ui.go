@@ -71,7 +71,7 @@ func (g *Gum) Confirm(ctx context.Context, h Heading, question string, defaultYe
 	if err != nil {
 		return false, err
 	}
-	_, err = g.run(ctx, "confirm", fmt.Sprintf("--default=%t", defaultYes), h.above(question, !g.Plain, width))
+	_, err = g.run(ctx, "confirm", fmt.Sprintf("--default=%t", defaultYes), "--", h.above(question, !g.Plain, width))
 	switch code := exitCode(err); {
 	case err == nil:
 		return true, nil
@@ -96,7 +96,7 @@ func (g *Gum) Input(ctx context.Context, h Heading, header, placeholder, value s
 	if err != nil {
 		return "", err
 	}
-	res, err := g.run(ctx, "input", "--header", h.above(header, !g.Plain, width), "--placeholder", placeholder, "--value", value, "--width", "0")
+	res, err := g.run(ctx, "input", "--header="+h.above(header, !g.Plain, width), "--placeholder="+placeholder, "--value="+value, "--width", "0")
 	if err != nil {
 		return "", g.cancelOrFail("gum input", err)
 	}
@@ -112,7 +112,7 @@ func (g *Gum) Choose(ctx context.Context, h Heading, header, selected string, op
 	if err != nil {
 		return "", err
 	}
-	args := append([]string{"choose", "--header", h.above(header, !g.Plain, width), "--selected", selected}, options...)
+	args := append([]string{"choose", "--header=" + h.above(header, !g.Plain, width), "--selected=" + selected, "--"}, options...)
 	res, err := g.run(ctx, args...)
 	if err != nil {
 		return "", g.cancelOrFail("gum choose", err)
@@ -129,7 +129,7 @@ func (g *Gum) Choose(ctx context.Context, h Heading, header, selected string, op
 func (g *Gum) Style(ctx context.Context, text string, width, indent int) error {
 	_, err := g.Runner.Run(ctx, execx.Cmd{
 		Name: "gum",
-		Args: []string{"style", "--width", strconv.Itoa(width), "--padding", "0 0 0 " + strconv.Itoa(indent), text},
+		Args: []string{"style", "--width", strconv.Itoa(width), "--padding", "0 0 0 " + strconv.Itoa(indent), "--", text},
 		Env:  gumEnv, Stdout: g.Stderr, Stderr: g.Stderr, EchoHeld: true,
 	})
 	if err != nil {

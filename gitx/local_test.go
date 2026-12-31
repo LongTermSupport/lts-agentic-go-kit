@@ -69,7 +69,7 @@ func TestSetLocalConfigWritesTheRepositorysOwnConfig(t *testing.T) {
 	if err := gitx.New(f).SetLocalConfig(context.Background(), dir, "user.name", "A B"); err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"config", "--local", "user.name", "A B"}; !slices.Equal(f.Calls()[0].Args, want) {
+	if want := []string{"config", "--local", "--end-of-options", "user.name", "A B"}; !slices.Equal(f.Calls()[0].Args, want) {
 		t.Fatalf("got %v", f.Calls()[0].Args)
 	}
 }

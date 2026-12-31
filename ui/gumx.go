@@ -26,7 +26,7 @@ func (g *Gum) Box(ctx context.Context, bold bool, lines ...string) error {
 	if bold {
 		args = append(args, "--bold")
 	}
-	args = append(args, "--border", "rounded", "--padding", "0 1")
+	args = append(args, "--border", "rounded", "--padding", "0 1", "--")
 	args = append(args, lines...)
 	_, err := g.Runner.Run(ctx, execx.Cmd{
 		Name: gumBin, Args: args, Env: gumEnv, Stdout: g.Stderr, Stderr: g.Stderr, EchoHeld: true,

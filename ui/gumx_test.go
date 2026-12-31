@@ -21,10 +21,10 @@ func TestBoxIsABorderedStyleWithOptionalBold(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := f.Calls()
-	if got, want := calls[0].Line(), "gum style --bold --border rounded --padding 0 1 New agent team"; got != want {
+	if got, want := calls[0].Line(), "gum style --bold --border rounded --padding 0 1 -- New agent team"; got != want {
 		t.Fatalf("got %q", got)
 	}
-	if got, want := calls[1].Line(), "gum style --border rounded --padding 0 1 Team proj  body"; got != want {
+	if got, want := calls[1].Line(), "gum style --border rounded --padding 0 1 -- Team proj  body"; got != want {
 		t.Fatalf("got %q", got)
 	}
 	if calls[0].Stdout == nil {
@@ -38,12 +38,12 @@ func TestExplainWrapsToTheTerminalWidthLessFour(t *testing.T) {
 		indent int
 		want   string
 	}{
-		{execx.Result{Stdout: []byte("100\n")}, 5, "gum style --width 96 --padding 0 0 0 5 hint"},
+		{execx.Result{Stdout: []byte("100\n")}, 5, "gum style --width 96 --padding 0 0 0 5 -- hint"},
 		// A narrow terminal is believed: an explanation wider than it would be cut.
-		{execx.Result{Stdout: []byte("43\n")}, 0, "gum style --width 39 --padding 0 0 0 0 hint"},
-		{execx.Result{Stdout: []byte("0\n")}, 0, "gum style --width 76 --padding 0 0 0 0 hint"},
-		{execx.Result{Stdout: []byte("wide\n")}, 0, "gum style --width 76 --padding 0 0 0 0 hint"},
-		{execx.Result{ExitCode: 1}, 0, "gum style --width 76 --padding 0 0 0 0 hint"},
+		{execx.Result{Stdout: []byte("43\n")}, 0, "gum style --width 39 --padding 0 0 0 0 -- hint"},
+		{execx.Result{Stdout: []byte("0\n")}, 0, "gum style --width 76 --padding 0 0 0 0 -- hint"},
+		{execx.Result{Stdout: []byte("wide\n")}, 0, "gum style --width 76 --padding 0 0 0 0 -- hint"},
+		{execx.Result{ExitCode: 1}, 0, "gum style --width 76 --padding 0 0 0 0 -- hint"},
 	}
 	for _, c := range cases {
 		f := &execx.Fake{}

@@ -2,6 +2,7 @@ package gitx
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -17,6 +18,9 @@ const unitSeparator = "\x1f"
 
 // Tags is the tags git lists for the glob pattern.
 func (g *Git) Tags(ctx context.Context, dir, pattern string) ([]string, error) {
+	if err := operand("tag pattern", pattern); err != nil {
+		return nil, err
+	}
 	res, err := g.run(ctx, dir, "tag", "--list", pattern)
 	if err != nil {
 		return nil, err
@@ -34,6 +38,9 @@ type LogEntry struct {
 // FirstParentLog is the commits in rev (a revision or a range) along the first parent only,
 // newest first: a merged branch is the one merge commit, not its own commits.
 func (g *Git) FirstParentLog(ctx context.Context, dir, rev string) ([]LogEntry, error) {
+	if err := operand("revision", rev); err != nil {
+		return nil, err
+	}
 	res, err := g.run(ctx, dir, "log", "--first-parent", "-z", "--format=%H%x1f%P%x1f%B", rev)
 	if err != nil {
 		return nil, err
@@ -66,6 +73,9 @@ type Subject struct {
 // expression, matched against the whole message) selects, with their subjects. It is a
 // pre-filter that keeps git from listing a long history; the caller judges each subject.
 func (g *Git) SubjectsMatching(ctx context.Context, dir, rev, pattern string) ([]Subject, error) {
+	if err := operand("revision", rev); err != nil {
+		return nil, err
+	}
 	res, err := g.run(ctx, dir, "log", "--extended-regexp", "--grep="+pattern, "-z", "--format=%H%x1f%s", rev)
 	if err != nil {
 		return nil, err
@@ -87,6 +97,9 @@ func (g *Git) SubjectsMatching(ctx context.Context, dir, rev, pattern string) ([
 // RemoteBranchExists is whether the remote (a name or a URL) has a branch called branch. A remote
 // that cannot be reached is an error: it must not read as "no such branch".
 func (g *Git) RemoteBranchExists(ctx context.Context, dir, remote, branch string) (bool, error) {
+	if err := errors.Join(operand("remote", remote), operand("branch", branch)); err != nil {
+		return false, err
+	}
 	r, err := within(dir)
 	if err != nil {
 		return false, err
