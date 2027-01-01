@@ -41,24 +41,24 @@ Inside internal/gitx it also flags a verb that must run behind the config check 
 those that can reach a filter of the checkout's naming, which no override reaches, and those
 that reach a remote) given to g.run, or given to command by a function that never calls
 g.checked; and git arguments it cannot read (a spread slice, a variable before the verb),
-which could hide such a verb. The defect was review 2's S3: CommitAll's commit, which can run
+which could hide such a verb. The defect: CommitAll's commit, which can run
 a clean filter when it refreshes the index, ran through g.run past the check.
 
 Inside internal/gitx it also requires the seam to set GIT_DIR, GIT_COMMON_DIR and
 GIT_WORK_TREE, and a repo with a git directory to be made only by pinned, which must call
 linkFreeGitDir (the bounded walk that refuses links, a commondir and alternates in the git
-directory). The defect was review 4's B1': a .git directory with a commondir file, or with refs
+directory). The defect: a .git directory with a commondir file, or with refs
 and objects linked into another repository, took the host's add and commit there.
 
 Inside internal/gitx it also flags, for every git built or run there (command, run, runIn,
 checkedRun, checkedRunIn): a status or diff with no constant --ignore-submodules,
 --ignore-submodules=all or =dirty (submoduleVerbs: such a verb starts a child git in each
 populated submodule, which reads the submodule's own config, unchecked and unpinned, so its
-filter ran on the host: review 5's B1, the shell prompt's status, and its sweep found CommitAll's
+filter ran on the host: the shell prompt's status, and its sweep found CommitAll's
 add); an add in a function that never calls noGitlinks (add takes no such flag); a verb that reaches a remote
 (remoteVerbs) other than through command in a function that calls g.checkedRemote, the check
 that refuses a remote URL that is a local path, file://, a remote helper or any transport but
-https and ssh (review 5's B2: the prompt's fetch copied a host repository the checkout named by
+https and ssh (the prompt's fetch copied a host repository the checkout named by
 path into the checkout); checkedRemote itself when it never calls checked; and arguments it
 cannot read given to checkedRun or checkedRunIn.
 
@@ -120,7 +120,7 @@ var gitPins = []string{"GIT_DIR=", "GIT_COMMON_DIR=", "GIT_WORK_TREE="}
 
 // repoMaker is the one gitxPkg function that makes a repo with a git directory, and gitDirWalk
 // the walk it must call first: a git directory whose refs or objects are links, or that holds a
-// commondir or alternates, sends git to another repository past every pin (review 4, B1').
+// commondir or alternates, sends git to another repository past every pin.
 const (
 	repoMaker  = "pinned"
 	gitDirWalk = "linkFreeGitDir"
@@ -432,7 +432,7 @@ var (
 const gitlinkCheck = "noGitlinks"
 
 // remoteVerbs reach a remote whose URL the checkout's config names, and remoteCheck is the gitx
-// function that refuses one the host must not fetch from (review 5, B2).
+// function that refuses one the host must not fetch from.
 var remoteVerbs = []string{"clone", "fetch", "ls-remote", "pull", "push"}
 
 const remoteCheck = "checkedRemote"

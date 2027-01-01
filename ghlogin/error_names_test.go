@@ -3,6 +3,7 @@ package ghlogin_test
 import (
 	"context"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
@@ -19,10 +20,18 @@ func TestTokenTellsARefusalFromAGhThatDidNotRun(t *testing.T) {
 	}{
 		"refused": {refused, "gh holds no token for someone"},
 		"not run": {&execx.Fake{}, "could not run gh for the token of someone"},
+		"killed":  {killed{}, "could not run gh for the token of someone"},
 	} {
 		_, err := ghlogin.Token(context.Background(), c.r, "someone")
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: got %v, want %q", name, err, c.want)
 		}
 	}
+}
+
+// killed is a runner whose program a signal ended.
+type killed struct{}
+
+func (killed) Run(context.Context, execx.Cmd) (execx.Result, error) {
+	return execx.Result{}, &execx.ExitError{Signal: syscall.SIGKILL}
 }

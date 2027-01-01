@@ -103,7 +103,7 @@ func TestTheFirstScreenTurnsOnlyTheEchoOffAndTheRunsEndPutsBackTheModeItFound(t 
 	}
 }
 
-// The review of round 1: a listing piped to a pager, or a job in the background, shows no
+// A listing piped to a pager, or a job in the background, shows no
 // screen, so the terminal is never touched (a pager would otherwise be put back in cooked mode
 // under it, and a background job stopped by SIGTTOU).
 func TestARunThatShowsNoScreenNeverTouchesTheTerminal(t *testing.T) {

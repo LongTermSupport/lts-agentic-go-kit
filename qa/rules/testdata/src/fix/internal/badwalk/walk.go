@@ -504,7 +504,7 @@ func walkedRegularByCase(root string) error {
 }
 
 // A clause of a tagless switch that leaves on a failed check (joined by || with others) guards
-// what follows the switch, as if !check { return } does (R62).
+// what follows the switch, as if !check { return } does.
 func walkedSkippedByCase(root string) error {
 	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

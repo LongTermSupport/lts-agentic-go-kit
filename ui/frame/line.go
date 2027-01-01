@@ -63,7 +63,7 @@ func NewLine(spec LineSpec, answer func(string) tea.Cmd) (Line, error) {
 	return Line{spec: spec, text: ui.Clusters(spec.Value), answer: answer, width: defaultWidth}, nil
 }
 
-// Typing is true: the line takes every key as text.
+// Typing is true: the line takes every key as text, Ctrl+C apart, which ends the program.
 func (l Line) Typing() bool { return true }
 
 // Init starts nothing.

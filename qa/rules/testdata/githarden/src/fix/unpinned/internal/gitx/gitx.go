@@ -1,4 +1,4 @@
-// Package gitx is the review 3 B1 defect: a seam that hardens git but never pins its repository,
+// Package gitx is the unpinned defect: a seam that hardens git but never pins its repository,
 // so the checkout's core.worktree or .git file chooses where status, add and commit work.
 package gitx
 

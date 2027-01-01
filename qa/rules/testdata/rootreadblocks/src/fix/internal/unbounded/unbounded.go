@@ -12,7 +12,7 @@ import (
 	"fix/internal/fsx"
 )
 
-// ReadAll is review 3's defect: readUpTo's io.ReadAll of the file opened, with no limit.
+// ReadAll is the defect: readUpTo's io.ReadAll of the file opened, with no limit.
 func ReadAll(root *os.Root, name string) ([]byte, error) {
 	f, err := fsx.OpenRegularIn(root, name)
 	if err != nil {

@@ -73,8 +73,9 @@ type Options struct {
 	terminal bool
 }
 
-// Read is stdin's input, at most o.Limit bytes, read by the rules in the package doc. After a
-// refusal the goroutine reading r stays on it, as for Copy: a refused caller does not use r again.
+// Read is stdin's input, at most o.Limit bytes, read by the rules in the package doc. After it
+// gives up on a silent input the goroutine reading r stays on it, as for Copy: a refused caller
+// does not use r again.
 func Read(r io.Reader, o Options) ([]byte, error) {
 	o = o.withDefaults()
 	o.terminal = o.IsTerminal(r)
@@ -117,7 +118,7 @@ func Copy(dst io.Writer, r io.Reader, o Options) (int64, error) {
 // ReadLine is Read of the input's first line, for a request a stream follows: at most o.Limit
 // bytes of it (0: no limit), its line end dropped, by the same refusal, notice and bound. rest is
 // the input after the line end, unread; input that ends without one is all line, with an empty
-// rest. After a refusal the goroutine reading r stays on it, as for Copy.
+// rest. After it gives up on a silent input the goroutine reading r stays on it, as for Copy.
 func ReadLine(r io.Reader, o Options) ([]byte, io.Reader, error) {
 	o = o.withDefaults()
 	o.terminal = o.IsTerminal(r)

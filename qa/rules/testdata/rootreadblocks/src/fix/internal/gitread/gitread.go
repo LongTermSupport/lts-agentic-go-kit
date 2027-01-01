@@ -1,4 +1,4 @@
-// Package gitread is review 4's item 3: the prompt's git-fetch-age read a checkout's git
+// Package gitread is the defect where the prompt's git-fetch-age read a checkout's git
 // directory by name, so a FIFO there hung the prompt and a sparse file was read whole.
 package gitread
 

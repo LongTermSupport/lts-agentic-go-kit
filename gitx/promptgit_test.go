@@ -132,7 +132,7 @@ func TestPromptGitRefusesOtherVerbs(t *testing.T) {
 	}
 }
 
-// Review 5, S1: a prompt draw walks the git directory once (PromptWalked) and the draw's other
+// A prompt draw walks the git directory once (PromptWalked) and the draw's other
 // gits skip the walk while the identity names the same directory. A link planted after the walk
 // is the residual the walk already had; a .git put in place of the walked one is walked again.
 func TestPromptGitWalksOncePerDraw(t *testing.T) {

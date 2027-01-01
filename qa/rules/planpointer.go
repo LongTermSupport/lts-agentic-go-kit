@@ -9,16 +9,17 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// planNumber is a planning record named by its number, as a comment writes it, over a line
-// break too.
-var planNumber = regexp.MustCompile(`(?i)\bplan\s+\d{4,5}\b`)
+// planNumber is a record this module does not hold, named by its number as a comment writes it,
+// over a line break too: a plan, a numbered review, or a finding id in brackets.
+var planNumber = regexp.MustCompile(`(?i:\bplans?[\s#/-]+\d{4,5}\b|\breview(?:\s+of\s+round)?[\s-]+\d+\b)|\(R\d{2,}\)`)
 
-// PlanPointer forbids a comment, or a Doc text, that sends its reader to a numbered plan.
+// PlanPointer forbids a comment, or a Doc text, that sends its reader to a numbered record.
 var PlanPointer = &analysis.Analyzer{
 	Name: "project_planpointer",
-	Doc: `project_planpointer flags a comment, or a string keyed Doc, that names a numbered plan.
+	Doc: `project_planpointer flags a comment, or a string literal keyed Doc, that names a numbered plan or
+review, or a finding id. A Doc built from parts, and a diagnostic's words, are not read.
 
-A library is read by people who have only its source: a comment that gives its reason as a plan
+A library is read by people who have only its source: a comment that gives its reason as such a
 number gives them no reason, and the number may belong to a record this repository never held.
 
 How to fix: say the reason in the comment, and drop the number.`,
@@ -29,7 +30,7 @@ How to fix: say the reason in the comment, and drop the number.`,
 func runPlanPointer(pass *analysis.Pass) {
 	for _, f := range pass.Files {
 		for _, pos := range planPointers(f) {
-			pass.Reportf(pos, "a comment or Doc names a numbered plan (project_planpointer): say the reason itself")
+			pass.Reportf(pos, "a comment or Doc names a numbered record (project_planpointer): say the reason itself")
 		}
 	}
 }
