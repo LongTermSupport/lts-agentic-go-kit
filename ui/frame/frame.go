@@ -34,6 +34,8 @@ var (
 	openHelp = key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help"))
 	shutHelp = key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "less help"))
 	quit     = key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit"))
+	// interrupt ends the program from any body: the terminal is raw, so no signal comes of it.
+	interrupt = key.NewBinding(key.WithKeys("ctrl+c"))
 )
 
 // Screen is a screen of the frame: a heading, a body that is a Bubble Tea model of its own, and
@@ -88,7 +90,7 @@ func (s Screen) WithBack(back bool) Screen {
 // Init starts what the body starts.
 func (s Screen) Init() tea.Cmd { return s.body.Init() }
 
-// Update takes the window's size, and the keys of help and quit; the body gets every other
+// Update takes the window's size, Ctrl+C, and the keys of help and quit; the body gets every other
 // message, and the window size as well.
 func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -98,6 +100,8 @@ func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.KeyPressMsg:
 		switch {
+		case key.Matches(msg, interrupt):
+			return s, tea.Quit
 		case s.typing():
 			// every key is the body's text
 		case key.Matches(msg, quit):
@@ -113,7 +117,7 @@ func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // typing is whether the body is taking text: a body with a Typing method that says so gets every
-// key, the frame's own q and ? and a Stack's Esc included, until it says it is done.
+// key but Ctrl+C, the frame's own q and ? and a Stack's Esc included, until it says it is done.
 func (s Screen) typing() bool {
 	typer, isTyper := s.body.(interface{ Typing() bool })
 	return isTyper && typer.Typing()
