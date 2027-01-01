@@ -63,10 +63,9 @@ func TestTheCheckoutsConfigStartsNoProgram(t *testing.T) {
 	askBoth(t, dir, marker)
 }
 
-// A hook the config names runs when git writes an index or a ref. git 2.54 has nothing that
-// switches it off, and there what keeps it from running is that a gate's verbs write neither:
-// status included, which would write the index for the stale file here but for its optional lock.
-func TestAConfigHookDoesNotRunForAReadVerb(t *testing.T) {
+// A hook the config names runs when git writes an index or a ref: the stale file here would
+// have status write one. git 2.54 has nothing that switches it off, so there no Tree is given.
+func TestAConfigHookDoesNotRunForAGate(t *testing.T) {
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	dir := t.TempDir()
@@ -90,6 +89,16 @@ func TestAConfigHookDoesNotRunForAReadVerb(t *testing.T) {
 	// git add above may have run the hook: only what the gate asks counts.
 	if err := errors.Join(removeIfThere(marker), os.Chtimes(file, time.Unix(1, 0), time.Unix(1, 0))); err != nil {
 		t.Fatal(err)
+	}
+	res, err := proc.OS{}.Run(t.Context(), proc.Cmd{Argv: []string{"git", "version"}, Dir: dir})
+	if err != nil || res.Code != 0 {
+		t.Fatalf("git version: %+v %v", res, err)
+	}
+	if strings.HasPrefix(res.Stdout, "git version 2.54.") {
+		if _, err := Open(t.Context(), proc.OS{}, filepath.EvalSymlinks, dir); !errors.Is(err, ErrUnpinnableHooks) {
+			t.Fatalf("Open under %s: %v", res.Stdout, err)
+		}
+		return
 	}
 	askBoth(t, dir, marker)
 }

@@ -41,6 +41,9 @@ func newWorld(t *testing.T) *world {
 
 // Run implements proc.Runner as git ls-files over the world's lists.
 func (w *world) Run(_ context.Context, c proc.Cmd) (proc.Result, error) {
+	if strings.Join(c.Argv, " ") == "git version" {
+		return proc.Result{Stdout: "git version 2.55.0\n"}, nil
+	}
 	if strings.Join(c.Argv, " ") == "git rev-parse --show-toplevel" {
 		return proc.Result{Stdout: c.Dir + "\n"}, nil
 	}
