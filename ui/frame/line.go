@@ -45,8 +45,8 @@ type LineSpec struct {
 }
 
 // Line is a body that asks for one line of text, typed and pasted at the end of the line (no
-// cursor moves inside it). Every key but Ctrl+C is text for it, so the frame's q and ? are typed; Esc, or an
-// Esc joined to the next key, goes back.
+// cursor moves inside it). The frame's q and ? are typed into it; Esc, or an Esc joined to the next
+// key, goes back.
 type Line struct {
 	spec      LineSpec
 	text      []ui.Cluster

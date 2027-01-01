@@ -54,8 +54,8 @@ Inside internal/gitx it also flags, for every git built or run there (command, r
 checkedRun, checkedRunIn): a status or diff with no constant --ignore-submodules,
 --ignore-submodules=all or =dirty (submoduleVerbs: such a verb starts a child git in each
 populated submodule, which reads the submodule's own config, unchecked and unpinned, so its
-filter ran on the host, as the shell prompt's status did, and CommitAll's
-add); an add in a function that never calls noGitlinks (add takes no such flag); a verb that reaches a remote
+filter ran on the host, as it did under the shell prompt's status and
+CommitAll's add); an add in a function that never calls noGitlinks (add takes no such flag); a verb that reaches a remote
 (remoteVerbs) other than through command in a function that calls g.checkedRemote, the check
 that refuses a remote URL that is a local path, file://, a remote helper or any transport but
 https and ssh (the prompt's fetch copied a host repository the checkout named by
