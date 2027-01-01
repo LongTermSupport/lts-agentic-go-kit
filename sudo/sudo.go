@@ -206,7 +206,7 @@ func (s *Sudo) AsRoot(ctx context.Context, argv ...string) (string, error) {
 		return "", err
 	}
 	if exitErr.Code == 1 && asksForPassword(string(res.Stderr)) {
-		return "", ErrNeedsPassword
+		return "", fmt.Errorf("sudo %s: %w: %w", argv[0], ErrNeedsPassword, err)
 	}
 	if _, werr := s.Term.Err.Write(res.Stderr); werr != nil {
 		return "", errors.Join(err, werr)

@@ -26,8 +26,12 @@ func (g *Git) SSHCommand(ctx context.Context, dir string) (string, bool, error) 
 // FetchUnattended fetches the remotes of the checkout at dir with nobody to answer: ssh runs
 // as sshCommand (the caller puts it in BatchMode) behind the gate for the host's trusted
 // remotes, an https remote gets none of the host's logins (httpsSkipped), git asks on no terminal and through no askpass program, and stdin is /dev/null. A checkout whose own config names a program, or a
-// remote that is not https or ssh (checkedRemote), is refused first.
+// remote that is not https or ssh (checkedRemote), is refused first, as is a blank sshCommand: a
+// caller for whom SSHCommand reports none set passes "ssh" with its BatchMode option.
 func (g *Git) FetchUnattended(ctx context.Context, dir, sshCommand string) error {
+	if strings.TrimSpace(sshCommand) == "" {
+		return fmt.Errorf("gitx: no ssh command given for the unattended fetch of %s", dir)
+	}
 	r, err := within(dir)
 	if err != nil {
 		return err

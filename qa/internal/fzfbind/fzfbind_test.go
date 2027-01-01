@@ -75,7 +75,7 @@ func TestHiddenAction(t *testing.T) {
 		{Binding{Trigger: "alt-t", Actions: []string{"track", "untrack", "toggle-search"}}, ""},
 		{Binding{Trigger: "ctrl-o", Actions: []string{"accept", "become"}}, "become"},
 		// A query edit or a select-all before accepting is read back by the caller
-		// (--print-query, --multi): the key carries an action out (Fable's re-check, F1).
+		// (--print-query, --multi): the key carries an action out.
 		{Binding{Trigger: "ctrl-s", Actions: []string{"put", "accept"}}, "put+accept"},
 		{Binding{Trigger: "enter", Actions: []string{"clear-query", "accept"}}, "clear-query+accept"},
 		{Binding{Trigger: "ctrl-a", Actions: []string{"select-all", "accept"}}, "select-all+accept"},

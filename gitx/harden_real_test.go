@@ -256,7 +256,7 @@ func committedNames(t *testing.T, g *Git, checkout string) string {
 	return strings.TrimSpace(string(res.Stdout))
 }
 
-// Review 3 B1, red before the pins: a checkout's core.worktree (absolute, or relative to .git)
+// Red without the pins: a checkout's core.worktree (absolute, or relative to .git)
 // sent status, add and commit to another directory, whose file landed in the checkout's objects.
 // Pinned, git sees and commits the checkout alone, and core.bare cannot turn the tree off.
 func TestRealGitIgnoresTheCheckoutsWorkTreeChoice(t *testing.T) {
@@ -352,7 +352,7 @@ func refusesRedirect(t *testing.T, plant func(t *testing.T, dotGit, other string
 	}
 }
 
-// Review 4 B1′, red before the walk: a .git directory whose commondir (absolute or relative)
+// Red without the walk: a .git directory whose commondir (absolute or relative)
 // names another repository, or whose refs or objects are links into one, sent add and commit to
 // that repository's branch past GIT_DIR and GIT_WORK_TREE; alternates let the checkout's HEAD
 // name another repository's commit and git read its objects. Each is refused before git runs,

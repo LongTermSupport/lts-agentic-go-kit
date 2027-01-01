@@ -61,7 +61,7 @@ func Under(eval Eval, root, p string) (string, error) {
 			return "", fmt.Errorf("cannot resolve path %s: %w", p, err)
 		}
 		if rel, err = filepath.Rel(root, resolved); err != nil {
-			return "", fmt.Errorf("path %s is outside the repository root", p)
+			return "", fmt.Errorf("path %s is outside the repository root: %w", p, err)
 		}
 	}
 	rel = path.Clean(filepath.ToSlash(rel))

@@ -52,3 +52,15 @@ func TestFetchUnattendedHasNoWayToAsk(t *testing.T) {
 		t.Fatal("a failed fetch was not an error")
 	}
 }
+
+// An empty command leaves the gate ending in a bare exec, which would run git's own arguments.
+func TestFetchUnattendedRefusesAnEmptySSHCommand(t *testing.T) {
+	f := probed()
+	err := gitx.New(f).FetchUnattended(context.Background(), dir, "")
+	if err == nil || !strings.Contains(err.Error(), "no ssh command") {
+		t.Fatalf("got %v, want a refusal of the empty ssh command", err)
+	}
+	if calls := f.Calls(); len(calls) != 0 {
+		t.Fatalf("commands ran before the refusal: %v", calls)
+	}
+}

@@ -45,7 +45,7 @@ func (s *Systemd) UnitActive(ctx context.Context, unit string) (bool, error) {
 	}
 	_, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-active", "--quiet", unit}})
 	if err != nil && !notActive(err) {
-		return false, err
+		return false, named("systemctl is-active "+unit, err)
 	}
 	return err == nil, nil
 }

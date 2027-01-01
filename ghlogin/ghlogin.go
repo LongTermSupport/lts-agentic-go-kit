@@ -82,7 +82,10 @@ func Read(ctx context.Context, r execx.Runner) (Status, error) {
 func Token(ctx context.Context, r execx.Runner, login string) (execx.Secret, error) {
 	res, err := r.Run(ctx, execx.Cmd{Name: "gh", Args: []string{"auth", "token", "--hostname", Host, "--user", login}})
 	if err != nil {
-		return execx.Secret{}, fmt.Errorf("gh holds no token for %s: %w", login, err)
+		if execx.ExitedNonZero(err) {
+			return execx.Secret{}, fmt.Errorf("gh holds no token for %s: %w", login, err)
+		}
+		return execx.Secret{}, fmt.Errorf("could not run gh for the token of %s: %w", login, err)
 	}
 	s, err := execx.NewSecret("GH_TOKEN", strings.TrimSpace(string(res.Stdout)))
 	if err != nil {

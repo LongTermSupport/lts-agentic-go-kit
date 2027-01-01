@@ -129,13 +129,13 @@ func TestPickSurfacesAFzfThatFailedAndOneThatIsMissing(t *testing.T) {
 	if _, err := (&Picker{Runner: f}).Pick(context.Background(), testHead, spec); !errors.Is(err, ErrLeave) {
 		t.Fatalf("fzf exit 1 (no match) leaves, got %v", err)
 	}
-	// Spec bug 9.2: an fzf that crashed or was given a bad option is not the person pressing Esc.
+	// An fzf that crashed or was given a bad option is not the person pressing Esc.
 	f.On([]string{"fzf"}, execx.Result{ExitCode: 2, Stderr: []byte("unknown option")})
 	_, err := (&Picker{Runner: f}).Pick(context.Background(), testHead, spec)
 	if err == nil || errors.Is(err, ErrLeave) {
 		t.Fatalf("fzf exit 2 is a failure, not a leave: %v", err)
 	}
-	// Spec bug 9.1: a missing fzf is a failure with the install hint, not a leave.
+	// A missing fzf is a failure with the install hint, not a leave.
 	f.OnError([]string{"fzf"}, &execx.NotInstalledError{Name: "fzf"})
 	_, err = (&Picker{Runner: f}).Pick(context.Background(), testHead, spec)
 	if !errors.Is(err, ErrFzfMissing) || errors.Is(err, ErrLeave) {

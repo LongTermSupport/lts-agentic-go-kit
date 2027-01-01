@@ -1,4 +1,4 @@
-// Package gitx is review 5's B2 rule's own defect: a transport check that never reads the config.
+// Package gitx is the remote rule's own defect: a transport check that never reads the config.
 package gitx
 
 // Git runs git.

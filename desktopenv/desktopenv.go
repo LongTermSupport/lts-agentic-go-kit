@@ -45,10 +45,19 @@ var unitOwn = []string{"INVOCATION_ID", "SYSTEMD_EXEC_PID", "MANAGERPID", "JOURN
 // variables, and exported shell functions (BASH_FUNC_), a hazard in any manager environment.
 var agentPrefixes = []string{"CLAUDE_CODE_", "BASH_FUNC_"}
 
+// cameFrom is what a refused name of prefix p is, as the refusal says it: only the agent's
+// session variables tell who set them.
+func cameFrom(p string) string {
+	if p == "BASH_FUNC_" {
+		return "an exported shell function, imported into it from a shell"
+	}
+	return "imported into it from an agent's shell"
+}
+
 // ErrRefused is an environment Read will not hand an application.
 var ErrRefused = errors.New("the user manager's environment cannot start a desktop application")
 
-// Read is the user manager's environment (D1-D3).
+// Read is the user manager's environment.
 func Read(ctx context.Context, r execx.Runner) ([]string, error) {
 	res, err := r.Run(ctx, execx.Cmd{Name: "systemd-run", Args: []string{
 		"--user", "--pipe", "--wait", "--quiet", "--collect", "--", "printenv", "-0",
@@ -68,8 +77,8 @@ func Read(ctx context.Context, r execx.Runner) ([]string, error) {
 		}
 		for _, p := range agentPrefixes {
 			if strings.HasPrefix(name, p) {
-				return nil, fmt.Errorf("%w: it holds %s, imported into it from an agent's shell; "+
-					"remove it with: systemctl --user unset-environment %s", ErrRefused, name, shellword.Quote(name))
+				return nil, fmt.Errorf("%w: it holds %s, %s; remove it with: systemctl --user unset-environment %s",
+					ErrRefused, name, cameFrom(p), shellword.Quote(name))
 			}
 		}
 		if slices.Contains(unitOwn, name) {

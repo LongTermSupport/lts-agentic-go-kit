@@ -45,8 +45,8 @@ type LineSpec struct {
 }
 
 // Line is a body that asks for one line of text, typed and pasted at the end of the line (no
-// cursor moves inside it). Every key is text for it, so the frame's q and ? are typed; Esc, or an
-// Esc joined to the next key, goes back.
+// cursor moves inside it). The frame's q and ? are typed into it; Esc, or an Esc joined to the next
+// key, goes back.
 type Line struct {
 	spec      LineSpec
 	text      []ui.Cluster
@@ -63,7 +63,7 @@ func NewLine(spec LineSpec, answer func(string) tea.Cmd) (Line, error) {
 	return Line{spec: spec, text: ui.Clusters(spec.Value), answer: answer, width: defaultWidth}, nil
 }
 
-// Typing is true: the line takes every key as text.
+// Typing is true: the line takes every key as text, Ctrl+C apart, which ends the program.
 func (l Line) Typing() bool { return true }
 
 // Init starts nothing.
@@ -151,7 +151,7 @@ func (l Line) View() tea.View {
 	return tea.NewView(strings.Join(lines, "\n"))
 }
 
-// typingBody is a body that takes every key as text, whatever it is.
+// typingBody is a body that takes every key as text (Ctrl+C apart), whatever it is.
 type typingBody struct{ tea.Model }
 
 // Typing marks body as taking text, so the frame's q and ? and a Stack's Esc reach it: for a body

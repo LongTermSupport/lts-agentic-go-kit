@@ -11,7 +11,7 @@ import (
 )
 
 // gitxPkg owns every git src-go starts (commandOwners), and its command function is the one
-// builder of a git command (Plan 00266 Phase A, "Git in a mounted checkout").
+// builder of a git command.
 const gitxPkg = "gitx"
 
 // gitSeam is the function of gitxPkg that builds a git command under the hardening.
@@ -30,7 +30,7 @@ A checkout a container mounts is the container's to write, .git/config and .git/
 included, and gitx runs git on the host in such checkouts: launchers, the shell prompt's fetch
 and checkout gates. Git reads the
 repository's own config, so a planted core.fsmonitor, core.hooksPath or core.sshCommand was a
-program the host ran (Plan 00266 Phase A, class "host git runs a mounted checkout's own config").
+program the host ran.
 gitx's command gives every git command-scope configuration (GIT_CONFIG_*) that outranks the
 repository's value of each such key; its checkedRun first refuses a repository whose own config
 names a filter, a diff or merge driver, a credential helper or another remote's upload-pack,
@@ -41,24 +41,24 @@ Inside internal/gitx it also flags a verb that must run behind the config check 
 those that can reach a filter of the checkout's naming, which no override reaches, and those
 that reach a remote) given to g.run, or given to command by a function that never calls
 g.checked; and git arguments it cannot read (a spread slice, a variable before the verb),
-which could hide such a verb. The defect was review 2's S3: CommitAll's commit, which can run
+which could hide such a verb. The defect: CommitAll's commit, which can run
 a clean filter when it refreshes the index, ran through g.run past the check.
 
 Inside internal/gitx it also requires the seam to set GIT_DIR, GIT_COMMON_DIR and
 GIT_WORK_TREE, and a repo with a git directory to be made only by pinned, which must call
 linkFreeGitDir (the bounded walk that refuses links, a commondir and alternates in the git
-directory). The defect was review 4's B1': a .git directory with a commondir file, or with refs
+directory). The defect: a .git directory with a commondir file, or with refs
 and objects linked into another repository, took the host's add and commit there.
 
 Inside internal/gitx it also flags, for every git built or run there (command, run, runIn,
 checkedRun, checkedRunIn): a status or diff with no constant --ignore-submodules,
 --ignore-submodules=all or =dirty (submoduleVerbs: such a verb starts a child git in each
 populated submodule, which reads the submodule's own config, unchecked and unpinned, so its
-filter ran on the host: review 5's B1, the shell prompt's status, and its sweep found CommitAll's
-add); an add in a function that never calls noGitlinks (add takes no such flag); a verb that reaches a remote
+filter ran on the host, as it did under the shell prompt's status and
+CommitAll's add); an add in a function that never calls noGitlinks (add takes no such flag); a verb that reaches a remote
 (remoteVerbs) other than through command in a function that calls g.checkedRemote, the check
 that refuses a remote URL that is a local path, file://, a remote helper or any transport but
-https and ssh (review 5's B2: the prompt's fetch copied a host repository the checkout named by
+https and ssh (the prompt's fetch copied a host repository the checkout named by
 path into the checkout); checkedRemote itself when it never calls checked; and arguments it
 cannot read given to checkedRun or checkedRunIn.
 
@@ -115,12 +115,12 @@ func runGitHarden(pass *analysis.Pass) {
 
 // gitPins are the variables the seam sets for every git it builds in a repository: git ranks
 // them above core.worktree, core.bare, a .git file and a commondir file, which the checkout
-// writes (Plan 00266 review 3, B1, and review 4, B1').
+// writes.
 var gitPins = []string{"GIT_DIR=", "GIT_COMMON_DIR=", "GIT_WORK_TREE="}
 
 // repoMaker is the one gitxPkg function that makes a repo with a git directory, and gitDirWalk
 // the walk it must call first: a git directory whose refs or objects are links, or that holds a
-// commondir or alternates, sends git to another repository past every pin (review 4, B1').
+// commondir or alternates, sends git to another repository past every pin.
 const (
 	repoMaker  = "pinned"
 	gitDirWalk = "linkFreeGitDir"
@@ -280,8 +280,8 @@ func isRevParseOperandOut(pass *analysis.Pass, call *ast.CallExpr) bool {
 
 // loginEnv and loginConfig are the environment assignments and the -c pairs that choose the ssh
 // command or the credential helpers a git uses; each would outrank gitx's gate for the host's
-// trusted remotes (trusted.go), so only the seam may say them (Plan 00266 review 5, owner
-// question 3: the prompt fetch's GIT_SSH_COMMAND outranked core.sshCommand).
+// trusted remotes (trusted.go), so only the seam may say them: a caller's GIT_SSH_COMMAND
+// outranks core.sshCommand.
 var (
 	loginEnv    = []string{"GIT_SSH_COMMAND=", "GIT_SSH=", "GIT_SSH_VARIANT="}
 	loginConfig = []string{"core.sshcommand=", "credential."}
@@ -369,7 +369,7 @@ func derefType(t types.Type) types.Type {
 // checked before command): those that can reach a program whose name the checkout chooses (a
 // filter, through the index or a checkout of files), which no override reaches, and those
 // that reach a remote, whose ssh command and credential helpers are the host's only once
-// checked has read which they are (Plan 00266 review 2, S3).
+// checked has read which they are.
 var checkedVerbs = []string{
 	"add", "am", "apply", "checkout", "cherry-pick", "clone", "commit", "diff", "fetch",
 	"ls-remote", "merge", "mv", "pull", "push", "rebase", "reset", "restore", "revert", "rm",
@@ -418,8 +418,8 @@ func judgeGitVerbs(pass *analysis.Pass, decl ast.Decl) {
 const gitVerbFix = " (project_git_unhardened): a verb that can start a filter of the checkout's naming, or that reaches a remote, runs through g.checkedRun (or g.checked, then command), so the checkout's own config is refused first and only the host's credential helpers and ssh command are used; give the verb as a constant, never through a slice or variable"
 
 // submoduleVerbs start a child git in each populated submodule unless told to ignore its work
-// tree; the child reads the submodule's own config, which no check saw and no pin reaches (Plan
-// 00266 review 5, B1). ignoreSubmoduleFlags are the words that stop it (git's bare
+// tree; the child reads the submodule's own config, which no check saw and no pin reaches.
+// ignoreSubmoduleFlags are the words that stop it (git's bare
 // --ignore-submodules is all).
 // gitlinkVerbs take no such flag (add refreshes every gitlink of the index by a child status), so
 // a function running one must first call gitlinkCheck, which refuses an index holding a gitlink.
@@ -432,7 +432,7 @@ var (
 const gitlinkCheck = "noGitlinks"
 
 // remoteVerbs reach a remote whose URL the checkout's config names, and remoteCheck is the gitx
-// function that refuses one the host must not fetch from (review 5, B2).
+// function that refuses one the host must not fetch from.
 var remoteVerbs = []string{"clone", "fetch", "ls-remote", "pull", "push"}
 
 const remoteCheck = "checkedRemote"

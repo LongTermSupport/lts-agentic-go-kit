@@ -29,10 +29,7 @@ The Matrix client-server API says a read has no more events only when the page c
 token; a page with no events and an end token is a page whose events the server dropped (a type
 filter applied after the page was taken, events the caller may not see) with more beyond it. A
 reader that stops on the empty page reads a room's history short and says nothing: a receipt,
-an anchor or a notice older than the empty page is never seen (Plan 00265 R81 review, the
-history window's read; then the reports room's receipts, the sync gap's fill, the questions
-room's backward build, the engine's recovery read, the lifecycle notice scan, the traffic probe,
-the restore's room read and the v1 migration's history).
+an anchor or a notice older than the empty page is never seen.
 
 Not flagged: a test that the chunk holds events (it keeps or uses the page); an if whose body
 does not end in a break or a return; a forward read's empty page, its head (the function names

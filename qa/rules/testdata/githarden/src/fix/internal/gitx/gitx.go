@@ -53,7 +53,7 @@ func (g *Git) Log(dir string) execx.Cmd {
 	return g.run(nil, dir, "log", "--format=%H")
 }
 
-// Add is the review-2 defect: add can run a clean filter, and runs past the check.
+// Add is the defect: add can run a clean filter, and runs past the check.
 func (g *Git) Add(dir string) execx.Cmd {
 	return g.run(nil, dir, "add", "--all") // want `git add run past the config check` `git add recurses into submodules`
 }
@@ -83,7 +83,7 @@ func List(dir string) execx.Cmd {
 	return execx.Cmd{Name: "ls", Dir: dir}
 }
 
-// Elsewhere is review 3's B1 class: a repository named past the seam's pins.
+// Elsewhere is the class of a repository named past the seam's pins.
 func (g *Git) Elsewhere(dir string) execx.Cmd {
 	c := g.run(nil, dir, "log")
 	c.Env = append(c.Env, "GIT_DIR=/other/.git") // want `git repository named outside gitx.command`
@@ -136,7 +136,7 @@ func pinned(dir string) (repo, error) {
 	return repo{dir: dir, gitDir: dir + "/.git"}, nil
 }
 
-// Unwalked is review 4's B1': a repo with a git directory nobody walked.
+// Unwalked is a repo with a git directory nobody walked.
 func Unwalked(dir string) repo {
 	return repo{dir: dir, gitDir: dir + "/.git"} // want `repo with a git directory made outside gitx.pinned`
 }
@@ -154,7 +154,7 @@ func (g *Git) checkedRemote(ctx any, dir string) string {
 	return g.checked(ctx, dir)
 }
 
-// SubmoduleStatus is review 5's B1: a status that starts a child git in each submodule.
+// SubmoduleStatus is a status that starts a child git in each submodule.
 func (g *Git) SubmoduleStatus(dir string) execx.Cmd {
 	return g.checkedRun(nil, dir, "--no-optional-locks", "status", "--porcelain") // want `git status recurses into submodules`
 }
@@ -174,7 +174,7 @@ func (g *Git) PromptAny(dir string, args []string) execx.Cmd {
 	return g.checkedRun(nil, dir, args...) // want `git arguments this rule cannot read`
 }
 
-// FetchChecked is review 5's B2: the config check, but no transport check.
+// FetchChecked has the config check, but no transport check.
 func (g *Git) FetchChecked(dir string) execx.Cmd {
 	return command(dir, g.checked(nil, dir), "fetch", "--quiet") // want `git fetch reaches a remote with no transport check`
 }

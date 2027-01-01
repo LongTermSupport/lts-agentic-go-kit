@@ -190,7 +190,7 @@ func All(layout Layout) []*analysis.Analyzer {
 		ZombieExit, ChildExit, SharedDue, SemgrepTestRunner, SelfChildStderr, UnitNoInstall, SecretScrollback,
 		StdinSeam, DeferAssignLost, WalkEntryType, WriterSeamInPlace, TempNotExclusive, RootCreateFollowsLink,
 		GitHarden, RootReadBlocks, EmptyPageEnd, StatErrorDropped, QakitGitTree, ExitAnswer, ExitFoldedToAbsence,
-		DescriptorSwap,
+		DescriptorSwap, PlanPointer,
 	}
 }
 

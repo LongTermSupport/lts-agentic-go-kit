@@ -57,7 +57,7 @@ func (s *Systemd) ListServices(ctx context.Context, pattern string) ([]ServiceLi
 		"list-units", "--all", "--plain", "--no-legend", "--type=service", pattern,
 	}})
 	if err != nil {
-		return nil, err
+		return nil, named("systemctl list-units "+pattern, err)
 	}
 	var lines []ServiceLine
 	for line := range strings.SplitSeq(string(res.Stdout), "\n") {
@@ -90,7 +90,7 @@ func (s *Systemd) UnitState(ctx context.Context, unit string) (string, error) {
 	res, err := s.Runner.Run(ctx, execx.Cmd{Name: systemctlBin, Args: []string{"is-active", unit}})
 	state := strings.TrimSpace(string(res.Stdout))
 	if err != nil && !notActive(err) {
-		return "", err
+		return "", named("systemctl is-active "+unit, err)
 	}
 	return StateWord(state), nil
 }

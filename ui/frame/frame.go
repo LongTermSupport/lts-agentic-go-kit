@@ -28,12 +28,17 @@ const helpKey = "?"
 // footerSeparator sits between the entries of the footer.
 const footerSeparator = " • "
 
-// The frame's own keys, each drawn in the footer, so none is the only control surface. The help key and the key of quit are the same wherever they are
+// The frame's own keys. Help and quit are drawn in the footer, so neither is the only control
+// surface; Ctrl+C is the terminal's convention and is not listed. The help key and the key of quit are the same wherever they are
 // drawn.
 var (
 	openHelp = key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help"))
 	shutHelp = key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "less help"))
 	quit     = key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit"))
+	// interrupt ends the program from any body: the terminal is raw, so no signal comes of it.
+	// The body is given the key first, to record that it was cancelled, and the run then ends
+	// in tea.ErrInterrupted.
+	interrupt = key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("Ctrl+C", "interrupts"))
 )
 
 // Screen is a screen of the frame: a heading, a body that is a Bubble Tea model of its own, and
@@ -88,7 +93,7 @@ func (s Screen) WithBack(back bool) Screen {
 // Init starts what the body starts.
 func (s Screen) Init() tea.Cmd { return s.body.Init() }
 
-// Update takes the window's size, and the keys of help and quit; the body gets every other
+// Update takes the window's size, Ctrl+C, and the keys of help and quit; the body gets every other
 // message, and the window size as well.
 func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -98,6 +103,10 @@ func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.KeyPressMsg:
 		switch {
+		case key.Matches(msg, interrupt):
+			// The body's own command is dropped: the program is ending.
+			s.body, _ = s.body.Update(msg)
+			return s, tea.Interrupt
 		case s.typing():
 			// every key is the body's text
 		case key.Matches(msg, quit):
@@ -113,7 +122,8 @@ func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // typing is whether the body is taking text: a body with a Typing method that says so gets every
-// key, the frame's own q and ? and a Stack's Esc included, until it says it is done.
+// key, the frame's own q and ? and a Stack's Esc included, until it says it is done; Ctrl+C
+// reaches it too, and then ends the program.
 func (s Screen) typing() bool {
 	typer, isTyper := s.body.(interface{ Typing() bool })
 	return isTyper && typer.Typing()

@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// dropsTheOutput is bug B25: any error but an exit status is a failed run, so the output a
+// dropsTheOutput is the defect: any error but an exit status is a failed run, so the output a
 // finished command wrote is thrown away when a child holds its pipe.
 func dropsTheOutput() ([]byte, error) {
 	cmd := exec.Command("ls")

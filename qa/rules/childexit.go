@@ -16,9 +16,8 @@ const termPkg = "term"
 const codeField = "Code"
 
 // passThroughFn is term's named pass-through of a child's own code, and passThroughPkgs the
-// commands whose spec makes the child's code their own, so may call it:
-// git-prompt-git is git to the shell prompt, and vmtest's member-ssh and verify exit with the
-// remote command's and the verifier's status.
+// commands whose spec makes the child's code their own (a stand-in for another program, a runner
+// of a remote command), so may call it.
 const passThroughFn = "PassThrough"
 
 var passThroughPkgs = []string{"internal/promptgit", "internal/vmtest"}

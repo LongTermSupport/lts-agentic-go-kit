@@ -18,9 +18,9 @@ never carried.
 
 The error of a run is the cause of its failure: an exit code and stderr (execx.ExitError), a
 start or stdin-feed failure, a refusal. Code that only asks err == nil, err != nil or
-errors.Is(err, sentinel) and then reports a fixed guess has thrown the cause away: Plan 00191's
---token-usage turned every curl failure into status 000, printed "could not reach the API" for
-a failure that may have been anything, and cached it for 15 minutes (2026-10-29).
+errors.Is(err, sentinel) and then reports a fixed guess has thrown the cause away: a guess such as
+"could not reach the API" is printed, and may be cached, for a failure that may have been
+anything.
 
 Carrying is any other use of the error before the variable is next assigned: returning it,
 passing it to a call (fmt.Errorf, errors.Join, errors.As, a logger, append), calling a method
