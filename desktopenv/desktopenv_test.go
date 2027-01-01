@@ -89,7 +89,7 @@ func TestD3ARefusedEnvironmentNamesWhy(t *testing.T) {
 			return strings.HasPrefix(kv, "DISPLAY=")
 		})), "WAYLAND_DISPLAY or DISPLAY"},
 		"agent token":    {answer(append(slices.Clone(sessionEnv), "CLAUDE_CODE_SESSION_ID=x")), "CLAUDE_CODE_SESSION_ID"},
-		"bash function":  {answer(append(slices.Clone(sessionEnv), "BASH_FUNC_tok%%=() { :; }")), "BASH_FUNC_tok%%"},
+		"bash function":  {answer(append(slices.Clone(sessionEnv), "BASH_FUNC_tok%%=() { :; }")), "BASH_FUNC_tok%%, an exported shell function"},
 		"not a variable": {answer(append(slices.Clone(sessionEnv), "garbage")), "not NAME=value"},
 		"probe failed":   {execx.Result{ExitCode: 1, Stderr: []byte("Failed to connect to bus")}, "Failed to connect to bus"},
 	} {
