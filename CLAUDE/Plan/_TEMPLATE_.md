@@ -2,7 +2,7 @@
 
 **Status**: Not Started
 **Created**: {{CREATED_DATE}}
-**Owner**: {{OWNER}}
+**Owner**: repository-owner
 **Priority**: Medium
 
 ## Overview

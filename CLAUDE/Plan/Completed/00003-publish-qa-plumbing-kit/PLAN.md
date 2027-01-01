@@ -2,7 +2,7 @@
 
 **Status**: Complete (`v0.8.0`, `v0.9.0`)
 **Created**: 2026-12-16
-**Owner**: dev
+**Owner**: repository-owner
 **Priority**: Medium
 
 ## Overview

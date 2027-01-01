@@ -2,7 +2,7 @@
 
 **Status**: Complete (`09441c76`, `v0.22.0`)
 **Created**: 2026-12-28
-**Owner**: dev
+**Owner**: repository-owner
 **Priority**: Medium
 
 ## Overview

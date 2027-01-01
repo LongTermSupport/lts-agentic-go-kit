@@ -2,7 +2,7 @@
 
 **Status**: Complete (`360c86f9`, go-qa-ci `v0.23.0`)
 **Created**: 2026-12-29
-**Owner**: dev
+**Owner**: repository-owner
 **Priority**: Medium
 
 ## Overview

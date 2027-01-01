@@ -1,8 +1,8 @@
 # Plan 00001: extract kit from fedora-desktop
 
-**Status**: In Progress (Phases 0 to 3, 4.1 to 4.3 done; `v0.22.0` is the newest tag. Open: 6.1's sign-off, 3.1's release signature (needs the owner's release key), 4.4 (the owner's mutants threshold), 4.5 (blocked on go-qa-ci issue 63), Phase 5 in fedora-desktop)
+**Status**: In Progress (Phases 0 to 3, 4.1 to 4.3 done; `v0.25.1` is the newest tag. Open: 3.1's release signature (needs the owner's release key), 4.4 (the owner's mutants threshold), 4.5 (blocked on go-qa-ci issue 63), Phase 5 in fedora-desktop)
 **Created**: 2026-12-04
-**Owner**: dev
+**Owner**: repository-owner
 **Priority**: High
 
 ## Overview
@@ -244,12 +244,27 @@ The steps, the pin, the order of the cuts and the gates are in
 
 ### Phase 6: close
 
-- [ ] ⬜ **Task 6.1**: An independent review over this repository's first release: the public
+- [x] ✅ **Task 6.1**: An independent review over this repository's first release: the public
   API, the docs, and a public-safety pass by eye beside the scans.
   - Acceptance: every finding is fixed or recorded as an owner decision.
-  - State: the review was run and its fixes are `fa5cf08`. Its list of findings is not in the
-    repository, and the two fix reports under `subagent-reports/` each name text left as it was,
-    so the acceptance line cannot be checked from the record. A fresh review pass closes it.
+  - Done: the findings are in
+    [261231-review-6-1-sonnet.md](subagent-reports/261231-review-6-1-sonnet.md), numbered 1 to 34,
+    read from the code and not reproduced. Tasks 6.2 to 6.5 carried them.
+- [x] ✅ **Task 6.2**: Behaviour findings 2 to 16.
+  - Acceptance: each finding is fixed with its class held by the gate, or is shown wrong by a test.
+- [x] ✅ **Task 6.3**: Comment and naming findings in Go files: 17 to 19, 22, 24 to 34.
+  - Acceptance: each comment says what the code does; a rename, which breaks the API, is a
+    decision recorded here.
+  - Done: finding 31's names are kept, since a rename would break the exported API.
+    `project_planpointer` refuses a comment or `Doc` that points at a numbered plan or review.
+- [x] ✅ **Task 6.4**: Findings outside Go: 20 (the README package list) and 23 (a stale comment in
+  `.github/workflows/ci.yml`).
+  - Acceptance: both are fixed.
+- [x] ✅ **Task 6.5**: Findings 1 (the plans' `Owner` field) and 21 (the README names the origin
+  repository and the consumers).
+  - Acceptance: the decision on each is recorded here.
+  - Done: 1, the `Owner` field names a role, and the plan template says so. 21, the README stays:
+    a public README may name public repositories, and every one it names is public.
 
 ## Dependencies
 

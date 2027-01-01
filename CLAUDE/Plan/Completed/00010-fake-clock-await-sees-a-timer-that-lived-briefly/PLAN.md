@@ -2,7 +2,7 @@
 
 **Status**: Complete (`c59132e`)
 **Created**: 2026-12-27
-**Owner**: dev
+**Owner**: repository-owner
 **Priority**: Medium
 
 ## Overview
