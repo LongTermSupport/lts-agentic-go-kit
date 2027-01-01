@@ -30,8 +30,8 @@ concurrency:
 
 jobs:
   public-safety:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@83da4588b0c986615b5c40366e12f16eff1e5f8a
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@35a220a82abdad5b0f8992b685099f704d78bd31
     with:
-      go-qa-ci-ref: 83da4588b0c986615b5c40366e12f16eff1e5f8a
+      go-qa-ci-ref: 35a220a82abdad5b0f8992b685099f704d78bd31
     secrets:
       PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
