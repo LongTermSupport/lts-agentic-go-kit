@@ -7,7 +7,7 @@ import (
 	"os"
 )
 
-// ask is the originating instance (Plan 00191, 2026-10-29): any failure of curl became the
+// ask is the shape: any failure of curl became the
 // status 000, printed as "could not reach the API" and cached, the exit code and stderr lost.
 // The refusal it returns is carried for that one sentinel only, and the later err is another
 // assignment, so neither carries the run's other failures.

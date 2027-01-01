@@ -66,7 +66,7 @@ is the poll's gap and is not judged. And any time.AfterFunc, called or taken as 
 
 A bound on real time that a test can shorten makes the test shorten it, and the short bound then
 races the step the test asserts: an L3 probe's 20 ms bound fired before the probe reached a fake
-root's hang under load ("1 of 4 probes hung at once", Plan 00209 N3). A select that passes when a
+root's hang under load. A select that passes when a
 real timer fires asserts that nothing happened in that time, which under load is a test of
 nothing. A bound whose length is a constant cannot be shortened, so it is not judged.
 

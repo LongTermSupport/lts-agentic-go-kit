@@ -28,7 +28,7 @@ module's fsx.OpenRegularIn and fsx.OpenDirIn, assigned to a local): the file han
 but io.LimitReader, io.ReadFull, io.ReadAtLeast, io.CopyN and fsx.ReadUpTo (io.ReadAll, io.Copy,
 a bufio reader, a helper of the package), or copied out by its WriteTo. A container plants a
 sparse file of any size at no cost, and a whole read of it pushes the host into an out-of-memory
-kill (Plan 00266 security review 3: readUpTo's io.ReadAll of every compose file).
+kill.
 
 A call that acts by name (project_checkout_path_seam's list: os.ReadFile, os.Open and the rest)
 on a path built on a directory the same function opened an os.Root on (the directory itself, a
@@ -40,7 +40,7 @@ whose pieces hold a ".git" piece, followed as project_checkout_path_seam follows
 joins, concatenation, locals, a package function's result, and here also one result of a package
 function returning several). The prompt's git-fetch-age read the config, the .git file and the
 commondir so, in whatever checkout the shell is in, which a container writes: a FIFO there hung
-the prompt and a sparse file pushed it towards an out-of-memory kill (Plan 00266 review 4, item 3).
+the prompt and a sparse file pushed it towards an out-of-memory kill.
 
 Not caught, for the last three: a file or directory held in a field or returned to a caller, a
 directory listing (ReadDir) of any length, a by-name read of a checkout path that holds no
@@ -51,7 +51,7 @@ Why the first: an os.Root is chosen because its directory is not trusted: a chec
 own. A check of the name's type (Lstat) and the open are two steps, so a container can put a
 FIFO at the name in between; a read-only or write-only open of a FIFO waits until something
 opens its other end, which nothing does, and an unattended restore hangs for ever with no
-timeout (Plan 00266 security review 2, N1: readPinned's Lstat then ReadFile).
+timeout.
 
 Not caught: flags the function does not spell (a parameter, a field); an open through a wrapper
 of os.Root.

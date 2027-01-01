@@ -18,7 +18,7 @@ stays inside, O_NOFOLLOW or not. A create there that is not exclusive opens the 
 and when the link dangles it makes that target: a file the caller never named. An os.Root is
 chosen because its directory is not trusted (a checkout a container writes as its own), so a
 link there is the case it is for. The seat-record lock was opened O_RDWR|O_CREATE through the
-checkout's os.Root (the batch 22b review, Plan 00265 R36).
+checkout's os.Root.
 
 Not caught: flags the function does not spell (a parameter, a field); a create through a
 wrapper of os.Root.
