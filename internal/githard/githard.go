@@ -2,8 +2,8 @@
 // checkout's own config, which whoever can write the checkout writes and which names programs git
 // starts. Command-scope pairs answer the keys whose names are fixed. Which transports may run and
 // whether a missing object is fetched are set in the environment, which git ranks above any key.
-// A key whose name the repository chooses (a filter, diff or merge driver, a hook command) is
-// reached by neither.
+// A key whose name the repository chooses (a filter, diff or merge driver) is reached by neither.
+// A config hook has such a name too, and is switched off by its event instead (hookEvents).
 package githard
 
 import (
@@ -70,8 +70,22 @@ var pairs = [][2]string{
 	{OriginProxy, ""},
 }
 
+// hookEvents are the hooks githooks(5) names. A config hook (hook.<name>.command) has a name the
+// repository chooses, but git 2.55 has a switch per event, whose name is fixed.
+var hookEvents = strings.Fields(`applypatch-msg pre-applypatch post-applypatch pre-commit
+	pre-merge-commit prepare-commit-msg commit-msg post-commit pre-rebase post-checkout post-merge
+	pre-push pre-receive update proc-receive post-receive post-update reference-transaction
+	receive-report push-to-checkout pre-auto-gc post-rewrite sendemail-validate fsmonitor-watchman
+	p4-changelist p4-prepare-changelist p4-post-changelist p4-pre-submit post-index-change`)
+
 // Pairs is the configuration as key and value, in a list the caller may add to.
-func Pairs() [][2]string { return slices.Clone(pairs) }
+func Pairs() [][2]string {
+	all := slices.Clone(pairs)
+	for _, event := range hookEvents {
+		all = append(all, [2]string{"hook." + event + ".enabled", "false"})
+	}
+	return all
+}
 
 // Env is pairs as git's command scope (GIT_CONFIG_COUNT and its keys and values), followed by the
 // variables git ranks above any config: the pager and the editors; protocols, the colon-separated

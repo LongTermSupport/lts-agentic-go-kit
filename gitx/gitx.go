@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/execx"
 )
@@ -26,6 +27,8 @@ type Git struct {
 	trustedFile string
 	// own is the repositories (org/name) the host's logins reach over ssh with no list.
 	own []string
+	// pinnable is set once git's version has been found to allow the hook pins.
+	pinnable atomic.Bool
 }
 
 // Option configures a Git made by New.
@@ -48,6 +51,7 @@ func TrustedRemotes(path string) Option {
 // host's logins reach only the OwnRepositories.
 func New(r execx.Runner, opts ...Option) *Git {
 	g := &Git{runner: r}
+	g.pinnable.Store(presumePinnable)
 	for _, opt := range opts {
 		opt(g)
 	}

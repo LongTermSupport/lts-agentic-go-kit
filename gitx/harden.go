@@ -29,9 +29,12 @@ import (
 // promisor remote from running; git before 2.45 does not know the second, so there a verb can
 // still fetch a missing object over https or ssh.
 //
-// What no override reaches is a key whose name the repository chooses: hook.<name>.command (git
-// 2.54 runs it for the events the config gives it; every checked verb refuses one by the read
-// described below), filter.<driver>.clean,
+// A config hook (hook.<name>.command) has a name the repository chooses, so githard switches every
+// event off instead (hook.<event>.enabled, from git 2.55). git 2.54 runs config hooks and has no
+// such switch, so there every checked verb is refused (ErrUnpinnableHooks). The read described
+// below refuses a repository's hook command as well.
+//
+// What no override reaches is a key whose name the repository chooses: filter.<driver>.clean,
 // .smudge and .process (named by an attribute in .gitattributes or .git/info/attributes,
 // which rank above anything the command line can say), diff.<driver>.command and .textconv,
 // and merge.<driver>.driver. Of the verbs here only status, add, commit and merge can reach a
@@ -331,6 +334,9 @@ func sshOptionAllowed(flag, value string) bool {
 // It names no credential helper and trusts no remote: the verbs that reach one take those from
 // checkedRemote, so a verb that reaches none (the prompt's status) never reads the host's list.
 func (g *Git) checked(ctx context.Context, r repo) (trust, error) {
+	if err := g.hooksPinnable(ctx); err != nil {
+		return trust{}, err
+	}
 	entries, err := g.repositoryConfig(ctx, r)
 	if err != nil {
 		return trust{}, fmt.Errorf("could not read the git config of %s, so git will not run there: %w", r.dir, err)
