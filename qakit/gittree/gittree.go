@@ -21,7 +21,9 @@
 // says: the module's git configuration, no ssh, no credential helper, no transport, no lazy fetch
 // and no optional lock, with what githard.Dropped names removed from the environment. A filter
 // driver is not covered: Tree.Cmd is for verbs that read names and refs, while status, diff and
-// add read file content and can run a filter the repository names.
+// add read file content and can run a filter the repository names. A hook the config names is
+// switched off by git 2.55 and later; git 2.54 has no switch for it, and there it stays unrun only
+// while a verb writes no index and no ref, so ask Tree.Cmd for reading verbs only.
 package gittree
 
 import (

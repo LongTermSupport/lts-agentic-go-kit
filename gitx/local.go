@@ -19,6 +19,10 @@ func (g *Git) InitRepo(ctx context.Context, dir, branch string) error {
 	if err != nil {
 		return err
 	}
+	// A .git that is already there may name a hook, which init's write of HEAD would run.
+	if err := g.hooksPinnable(ctx); err != nil {
+		return err
+	}
 	if err := makeGitDir(filepath.Join(r.dir, gitEntry)); err != nil {
 		return err
 	}

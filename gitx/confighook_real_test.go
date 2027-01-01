@@ -43,6 +43,31 @@ func plainGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
+// A .git holding a config and no HEAD: init writes HEAD, and a hook of that config is there
+// before git starts, with no read to race.
+func TestAHalfMadeRepositorysHookDoesNotRunAtInit(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	gitx.ProbeVersion(t)
+	dir, marker := t.TempDir(), filepath.Join(t.TempDir(), "ran")
+	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"config", "--file", ".git/config", "hook.x.command", ": >" + shellword.Quote(marker)},
+		{"config", "--file", ".git/config", "--add", "hook.x.event", "reference-transaction"},
+	} {
+		plainGit(t, dir, args...)
+	}
+	err := gitx.New(execx.OS{}).InitRepo(context.Background(), dir, "main")
+	if err != nil && !errors.Is(err, gitx.ErrUnpinnableHooks) {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(marker); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the hook ran (stat: %v)", err)
+	}
+}
+
 func TestAHookNamedAfterTheReadDoesNotRun(t *testing.T) {
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")

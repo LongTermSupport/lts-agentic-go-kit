@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -15,8 +16,8 @@ var ErrUnpinnableHooks = errors.New("this git cannot be kept from running a chec
 // hook.<event>.enabled: 2.54.
 const unpinnableHooks = "2.54."
 
-// versionPrefix starts the line git version prints.
-const versionPrefix = "git version "
+// versionLine is the start of what git version prints; its group is the version's release line.
+var versionLine = regexp.MustCompile(`^git version ([0-9]+\.[0-9]+\.)`)
 
 // presumePinnable spares this package's tests with a scripted runner the version probe; only
 // its tests set it.
@@ -33,13 +34,13 @@ func (g *Git) hooksPinnable(ctx context.Context) error {
 		return err
 	}
 	line := strings.TrimSpace(string(res.Stdout))
-	version, ok := strings.CutPrefix(line, versionPrefix)
-	if !ok {
+	version := versionLine.FindStringSubmatch(line)
+	if version == nil {
 		return fmt.Errorf("%w: git version printed %q, which names no version", ErrUnpinnableHooks, line)
 	}
-	if strings.HasPrefix(version, unpinnableHooks) {
-		return fmt.Errorf("%w: git %s runs them and hook.<event>.enabled, which stops them, is from git 2.55; upgrade git to 2.55 or later",
-			ErrUnpinnableHooks, version)
+	if version[1] == unpinnableHooks {
+		return fmt.Errorf("%w: %q runs them and hook.<event>.enabled, which stops them, is from git 2.55; upgrade git to 2.55 or later",
+			ErrUnpinnableHooks, line)
 	}
 	g.pinnable.Store(true)
 	return nil
