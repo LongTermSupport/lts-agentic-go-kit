@@ -45,7 +45,7 @@ func helperPairs(t *testing.T, c execx.Cmd) [][2]string {
 	return out
 }
 
-// the host's credential helpers are named only for the https remotes the host's trusted list
+// The host's credential helpers are named only for the https remotes the host's trusted list
 // names, so git asks them only when the URL it really reaches (after every rewrite the checkout
 // configures) is one of those; a host helper scoped to a URL is kept only where the two meet.
 func TestHostHelpersAreScopedToTrustedRemotes(t *testing.T) {
@@ -75,7 +75,7 @@ func TestHostHelpersAreScopedToTrustedRemotes(t *testing.T) {
 	}
 }
 
-// with no trusted https remote, no host helper is named at all: only the reset.
+// With no trusted https remote, no host helper is named at all: only the reset.
 func TestNoTrustedRemoteNamesNoHelper(t *testing.T) {
 	f := &execx.Fake{}
 	f.On([]string{"git"}, execx.Result{})
@@ -93,7 +93,7 @@ func TestNoTrustedRemoteNamesNoHelper(t *testing.T) {
 	}
 }
 
-// the ssh git runs is the gate, ending in the real ssh command; GIT_SSH_COMMAND and GIT_SSH
+// The ssh git runs is the gate, ending in the real ssh command; GIT_SSH_COMMAND and GIT_SSH
 // are removed from git's environment (each outranks or replaces the gate) and the variant is
 // fixed to OpenSSH's argument form, which the gate reads.
 func TestSSHRunsThroughTheGate(t *testing.T) {
@@ -117,7 +117,7 @@ func TestSSHRunsThroughTheGate(t *testing.T) {
 	}
 }
 
-// a trusted list that names anything but an https or ssh remote is not used, and is said to
+// A trusted list that names anything but an https or ssh remote is not used, and is said to
 // be: the host's logins reach only this repository's own remote (no list entry, no helper), the
 // gate's refusal names the bad line, and a failed fetch says the list is why. A verb that reaches
 // no remote (the prompt's status) does not read the list at all, so a bad list locks nothing
@@ -154,7 +154,7 @@ func TestBadTrustedListTrustsOnlyTheBuiltin(t *testing.T) {
 	}
 }
 
-// with no list on the host, a failed fetch says so and names the list path read, so a
+// With no list on the host, a failed fetch says so and names the list path read, so a
 // private remote that lost its login is not a silent failure; a fetch that works says nothing.
 func TestMissingTrustedListIsNamedOnFailure(t *testing.T) {
 	list := filepath.Join(t.TempDir(), "absent")
@@ -172,7 +172,7 @@ func TestMissingTrustedListIsNamedOnFailure(t *testing.T) {
 	}
 }
 
-// the prompt's background fetch hands no checkout the host's https logins (a container can
+// The prompt's background fetch hands no checkout the host's https logins (a container can
 // rewrite a checkout's https settings between the check and git reading them), only the reset; ssh still runs through the gate with the host's keys. A
 // failed fetch of a checkout with an https remote says the login was skipped, why, and that an
 // ssh remote works. The other fetches still name the helpers for a trusted https remote.

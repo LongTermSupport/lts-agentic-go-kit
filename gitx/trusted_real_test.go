@@ -50,7 +50,7 @@ func mustTrust(t *testing.T, lines ...string) trustedRemotes {
 	return set
 }
 
-// G1-G4, on real git: the ssh gate judges the host, port and path git really asks ssh for, after
+// On real git: the ssh gate judges the host, port and path git really asks ssh for, after
 // every rewrite the checkout's own config makes, so a URL the checkout swaps in (or rewrites to)
 // never reaches the host's ssh keys; a trusted one, or one under a trusted prefix, does.
 func TestRealGitSSHGate(t *testing.T) {
@@ -88,7 +88,7 @@ func TestRealGitSSHGate(t *testing.T) {
 	}
 }
 
-// G5, on real git: the host's helpers answer only for a trusted https URL; the checkout's own
+// On real git: the host's helpers answer only for a trusted https URL; the checkout's own
 // helper is never asked, for any URL.
 func TestRealGitCredentialScope(t *testing.T) {
 	host := `!f() { echo username=host; echo password=host; }; f`
@@ -156,7 +156,7 @@ var patternCases = []struct {
 	{"alpha/../beta/other.git", false},
 }
 
-// G8, on real git: the ssh gate trusts org/*, org/name* and org/name as listed, and
+// On real git: the ssh gate trusts org/*, org/name* and org/name as listed, and
 // none of the near misses.
 func TestRealGitSSHGatePatterns(t *testing.T) {
 	set := mustTrust(t, patternList...)
@@ -177,7 +177,7 @@ func TestRealGitSSHGatePatterns(t *testing.T) {
 	}
 }
 
-// G9, on real git: the host's helpers answer for an https URL under org/* or org/name (with or
+// On real git: the host's helpers answer for an https URL under org/* or org/name (with or
 // without .git) and for none of the near misses, and are never handed the path, so a helper that
 // stores logins by host still finds them. beta/ has no https entry, so nothing there is trusted.
 func TestRealGitCredentialPatterns(t *testing.T) {
@@ -204,7 +204,7 @@ func TestRealGitCredentialPatterns(t *testing.T) {
 	}
 }
 
-// G10, on real git: the host's own reset (an empty credential helper, which gh auth setup-git
+// On real git: the host's own reset (an empty credential helper, which gh auth setup-git
 // writes before its helper) is applied where the host wrote it and never named again, so one
 // entry's scope cannot empty another's helpers: an org/* entry and an org/name entry of the same
 // organisation, in either order, both keep their logins.
@@ -235,7 +235,7 @@ func TestRealGitHostResetDoesNotEmptyAnotherEntry(t *testing.T) {
 	}
 }
 
-// G6, on real git: with no list on the host, this repository's own remote over ssh is trusted
+// On real git: with no list on the host, this repository's own remote over ssh is trusted
 // on github.com and on a per-account alias, and nothing else is.
 func TestRealGitBuiltinTrust(t *testing.T) {
 	set := loadTrusted(filepath.Join(t.TempDir(), "absent"), []string{"example-org/example-repo"})
@@ -260,7 +260,7 @@ func TestRealGitBuiltinTrust(t *testing.T) {
 	}
 }
 
-// G7, on real git: the gate judges where ssh really connects. An ssh command whose own options
+// On real git: the gate judges where ssh really connects. An ssh command whose own options
 // name the host, port or user (a checkout's per-account core.sshCommand) outranks what git
 // passes, so the gate judges those; ssh.github.com on 443 is GitHub's own ssh service.
 func TestRealGitSSHGateJudgesWhereSSHConnects(t *testing.T) {

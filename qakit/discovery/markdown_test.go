@@ -2,7 +2,7 @@ package discovery
 
 import "testing"
 
-// the markdown list is the *.md files git would publish outside the shell trees; absolute.
+// The markdown list is the *.md files git would publish outside the shell trees; absolute.
 func TestMarkdownListIsPublishedMarkdownOutsideTheExcludedTrees(t *testing.T) {
 	w := newWorld(t)
 	w.track("README.md", "")
@@ -15,7 +15,7 @@ func TestMarkdownListIsPublishedMarkdownOutsideTheExcludedTrees(t *testing.T) {
 	wantPaths(t, w.main("markdown"), w.root+"/README.md", w.root+"/docs/a.md", w.root+"/docs/new.md")
 }
 
-// whether a caller's documents are among them is the caller's judgement.
+// Whether a caller's documents are among them is the caller's judgement.
 func TestAnEmptyMarkdownListIsAListNotAnError(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.bash", "")
@@ -26,7 +26,7 @@ func TestAnEmptyMarkdownListIsAListNotAnError(t *testing.T) {
 	}
 }
 
-// every tracked path, repository relative, nothing excluded, the deleted dropped.
+// Every tracked path, repository relative, nothing excluded, the deleted dropped.
 func TestTrackedFilesListsEveryTrackedPathLessTheDeleted(t *testing.T) {
 	w := newWorld(t)
 	w.track("b.txt", "")
@@ -37,7 +37,7 @@ func TestTrackedFilesListsEveryTrackedPathLessTheDeleted(t *testing.T) {
 	wantPaths(t, w.main("tracked-files"), "b.txt", "untracked/x")
 }
 
-// a repository that tracks nothing is a broken discovery.
+// A repository that tracks nothing is a broken discovery.
 func TestAnEmptyTrackedFilesListIsABrokenDiscovery(t *testing.T) {
 	w := newWorld(t)
 	w.fresh("new.md", "")

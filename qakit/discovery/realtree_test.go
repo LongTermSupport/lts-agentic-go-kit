@@ -119,7 +119,7 @@ func TestTheCommandCannotRunWhenTheListCannotBeMade(t *testing.T) {
 	}
 }
 
-// over a real work tree, each tracked list is among the published ones.
+// Over a real work tree, each tracked list is among the published ones.
 func TestTheRealTreeListsAgreeWithGit(t *testing.T) {
 	root := gitTree(t)
 	run := func(list string) []string {
@@ -143,7 +143,7 @@ func TestTheRealTreeListsAgreeWithGit(t *testing.T) {
 	}
 }
 
-// git prints an untracked nested repository as one entry, "nested/", and lists none of its
+// Git prints an untracked nested repository as one entry, "nested/", and lists none of its
 // files; the run stops naming it rather than dropping the files from every gate.
 func TestAnUntrackedNestedRepositoryStopsTheRunNamingIt(t *testing.T) {
 	root := gitTree(t)

@@ -189,7 +189,7 @@ func TestEachListUsesItsOwnTrees(t *testing.T) {
 	wantPaths(t, w.main("tracked-python"), "keep.py")
 }
 
-// the yaml list is the YAML files git would publish outside the shell trees; absolute.
+// The yaml list is the YAML files git would publish outside the shell trees; absolute.
 func TestYamlListIsPublishedYamlOutsideTheExcludedTrees(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.yml", "")
@@ -279,7 +279,7 @@ func TestPythonTemplatesArePublishedJ2FilesWithAPythonShebang(t *testing.T) {
 	wantPaths(t, w.main("python-templates"), w.root+"/files/helper.j2", w.root+"/files/new.j2")
 }
 
-// the js list is the published .js and .mjs files outside the shell trees, by name only.
+// The js list is the published .js and .mjs files outside the shell trees, by name only.
 func TestJSFilesArePublishedJSAndMJSFilesOutsideTheShellTrees(t *testing.T) {
 	w := newWorld(t)
 	w.track("extensions/a/extension.js", "")
@@ -294,7 +294,7 @@ func TestJSFilesArePublishedJSAndMJSFilesOutsideTheShellTrees(t *testing.T) {
 	wantPaths(t, w.main("js"), w.root+"/extensions/a/extension.js", w.root+"/fresh.js", w.root+"/tests/extensions/t.mjs")
 }
 
-// a js list with nothing in it is a broken discovery, like every list but the templates.
+// A js list with nothing in it is a broken discovery, like every list but the templates.
 func TestAnEmptyJSListIsABrokenDiscovery(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.bash", "")
@@ -303,7 +303,7 @@ func TestAnEmptyJSListIsABrokenDiscovery(t *testing.T) {
 	wantStderr(t, got, "ERROR: found 0 JavaScript files under "+w.root)
 }
 
-// a yaml list with nothing in it is a broken discovery.
+// A yaml list with nothing in it is a broken discovery.
 func TestAnEmptyYamlListIsABrokenDiscovery(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.bash", "")
