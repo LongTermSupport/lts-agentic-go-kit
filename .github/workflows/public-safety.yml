@@ -9,8 +9,8 @@ name: Public safety
 #     per line, over the tree and the commits a push or pull request ADDS, and a pull request's title
 #     and body, so an old leak in another ref never blocks unrelated work. A weekly run audits every
 #     ref and commit; red there is the report and no change waits on it. The terms are never printed.
-#     With no secret (a fork's pull request gets none) the job fails: an unchecked change never
-#     passes.
+#     With no secret the job fails (require-private-terms). A fork's pull request gets no secrets:
+#     it warns and passes, its private names unchecked until a push that has the list scans them.
 on:
   push:
     branches: ["**"]
@@ -30,8 +30,9 @@ concurrency:
 
 jobs:
   public-safety:
-    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@35a220a82abdad5b0f8992b685099f704d78bd31
+    uses: LongTermSupport/go-qa-ci/.github/workflows/reusable-public-safety.yml@da15b3d9d2d6589db340d40482b0dfe1840bd72a
     with:
-      go-qa-ci-ref: 35a220a82abdad5b0f8992b685099f704d78bd31
+      go-qa-ci-ref: da15b3d9d2d6589db340d40482b0dfe1840bd72a
+      require-private-terms: true
     secrets:
       PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
