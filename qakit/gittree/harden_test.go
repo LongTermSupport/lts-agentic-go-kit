@@ -63,6 +63,54 @@ func TestTheCheckoutsConfigStartsNoProgram(t *testing.T) {
 	askBoth(t, dir, marker)
 }
 
+// A hook the config names runs when git writes an index or a ref: the stale file here would
+// have status write one. git 2.54 has nothing that switches it off, so there no Tree is given.
+func TestAConfigHookDoesNotRunForAGate(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	dir := t.TempDir()
+	initRepo(t, dir)
+	program, marker := marking(t)
+	file := filepath.Join(dir, "f")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"add", "f"},
+		{"config", "hook.x.command", program},
+		{"config", "--add", "hook.x.event", "post-index-change"},
+		{"config", "--add", "hook.x.event", "reference-transaction"},
+	} {
+		res, err := proc.OS{}.Run(t.Context(), proc.Cmd{Argv: append([]string{"git"}, args...), Dir: dir})
+		if err != nil || res.Code != 0 {
+			t.Fatalf("git %v: %+v %v", args, res, err)
+		}
+	}
+	// git add above may have run the hook: only what the gate asks counts.
+	if err := errors.Join(removeIfThere(marker), os.Chtimes(file, time.Unix(1, 0), time.Unix(1, 0))); err != nil {
+		t.Fatal(err)
+	}
+	res, err := proc.OS{}.Run(t.Context(), proc.Cmd{Argv: []string{"git", "version"}, Dir: dir})
+	if err != nil || res.Code != 0 {
+		t.Fatalf("git version: %+v %v", res, err)
+	}
+	if strings.HasPrefix(res.Stdout, "git version 2.54.") {
+		if _, err := Open(t.Context(), proc.OS{}, filepath.EvalSymlinks, dir); !errors.Is(err, ErrUnpinnableHooks) {
+			t.Fatalf("Open under %s: %v", res.Stdout, err)
+		}
+		return
+	}
+	askBoth(t, dir, marker)
+}
+
+// removeIfThere removes path, which need not exist.
+func removeIfThere(path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // promisor is a checkout whose config and index make git fetch a missing object through a remote
 // helper that is an alias of the checkout's own.
 func promisor(t *testing.T) (dir, marker string) {

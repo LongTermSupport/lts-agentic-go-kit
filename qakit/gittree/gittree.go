@@ -21,7 +21,8 @@
 // says: the module's git configuration, no ssh, no credential helper, no transport, no lazy fetch
 // and no optional lock, with what githard.Dropped names removed from the environment. A filter
 // driver is not covered: Tree.Cmd is for verbs that read names and refs, while status, diff and
-// add read file content and can run a filter the repository names.
+// add read file content and can run a filter the repository names. A hook the config names is
+// switched off; Open refuses git 2.54, which runs one and has no switch (ErrUnpinnableHooks).
 package gittree
 
 import (
@@ -42,6 +43,10 @@ type Tree struct {
 	top string
 }
 
+// ErrUnpinnableHooks is a git that runs hooks a checkout's config names and has no setting that
+// stops them; errors.Is matches Open's refusal of one.
+var ErrUnpinnableHooks = githard.ErrUnpinnableHooks
+
 // NotTopLevelError is a root that is not the top level of the work tree git finds there.
 type NotTopLevelError struct {
 	Root, TopLevel string
@@ -54,6 +59,14 @@ func (e *NotTopLevelError) Error() string {
 // Open asks git, in root, for the top level of its work tree and returns the Tree when that is
 // root, both resolved free of symlinks by eval.
 func Open(ctx context.Context, run proc.Runner, eval rootpath.Eval, root string) (Tree, error) {
+	// Tree.Cmd takes any verb, so a git that cannot be kept from running config hooks gets no Tree.
+	printed, err := ask(ctx, run, root, "version")
+	if err != nil {
+		return Tree{}, err
+	}
+	if err := githard.CheckVersion(printed); err != nil {
+		return Tree{}, err
+	}
 	top, err := topLevel(ctx, run, root)
 	if err != nil {
 		return Tree{}, err
@@ -74,23 +87,33 @@ func Open(ctx context.Context, run proc.Runner, eval rootpath.Eval, root string)
 
 // topLevel asks git, in dir, for the top level of its work tree.
 func topLevel(ctx context.Context, run proc.Runner, dir string) (string, error) {
-	res, err := run.Run(ctx, gitCmd(dir, "rev-parse", "--show-toplevel"))
+	out, err := ask(ctx, run, dir, "rev-parse", "--show-toplevel")
 	if err != nil {
-		return "", fmt.Errorf("git rev-parse --show-toplevel in %s: %w", dir, err)
+		return "", err
 	}
-	switch {
-	case res.TimedOut:
-		return "", fmt.Errorf("git rev-parse --show-toplevel in %s timed out", dir)
-	case res.Leftover:
-		return "", fmt.Errorf("git rev-parse --show-toplevel in %s left a process holding its output", dir)
-	case res.Code != 0:
-		return "", fmt.Errorf("git rev-parse --show-toplevel in %s exited %d: %s", dir, res.Code, strings.TrimSpace(res.Stderr))
-	}
-	top := strings.TrimSpace(res.Stdout)
+	top := strings.TrimSpace(out)
 	if top == "" {
 		return "", fmt.Errorf("git rev-parse --show-toplevel in %s printed no top level", dir)
 	}
 	return top, nil
+}
+
+// ask is what git printed for args in dir; anything but a clean success is an error.
+func ask(ctx context.Context, run proc.Runner, dir string, args ...string) (string, error) {
+	verb := "git " + strings.Join(args, " ")
+	res, err := run.Run(ctx, gitCmd(dir, args...))
+	if err != nil {
+		return "", fmt.Errorf("%s in %s: %w", verb, dir, err)
+	}
+	switch {
+	case res.TimedOut:
+		return "", fmt.Errorf("%s in %s timed out", verb, dir)
+	case res.Leftover:
+		return "", fmt.Errorf("%s in %s left a process holding its output", verb, dir)
+	case res.Code != 0:
+		return "", fmt.Errorf("%s in %s exited %d: %s", verb, dir, res.Code, strings.TrimSpace(res.Stderr))
+	}
+	return res.Stdout, nil
 }
 
 // Top is the root as the gate gave it.

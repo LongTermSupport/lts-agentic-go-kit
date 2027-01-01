@@ -6,22 +6,43 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/LongTermSupport/lts-agentic-go-kit/qakit/proc"
 )
 
-// fake answers every command with one result and remembers the commands it was given.
+// fake answers every command with one result, git version excepted while res is a success, and
+// remembers the commands it was given.
 type fake struct {
-	res  proc.Result
-	err  error
-	cmds []proc.Cmd
+	res     proc.Result
+	err     error
+	version string
+	cmds    []proc.Cmd
 }
 
 func (f *fake) Run(_ context.Context, c proc.Cmd) (proc.Result, error) {
 	f.cmds = append(f.cmds, c)
+	if slices.Equal(c.Argv, []string{"git", "version"}) {
+		version := f.version
+		if version == "" {
+			version = "git version 2.55.0\n"
+		}
+		return proc.Result{Stdout: version}, nil
+	}
 	return f.res, f.err
+}
+
+// git 2.54 runs a config hook and nothing switches it off, and Tree.Cmd takes any verb.
+func TestOpenRefusesAGitThatCannotSwitchHooksOff(t *testing.T) {
+	for _, printed := range []string{"git version 2.54.0\n", "git version junk\n"} {
+		run := &fake{res: proc.Result{Stdout: "/work/repo\n"}, version: printed}
+		_, err := Open(context.Background(), run, identity, "/work/repo")
+		if !errors.Is(err, ErrUnpinnableHooks) || len(run.cmds) != 1 {
+			t.Errorf("%q: err %v after %d runs", printed, err, len(run.cmds))
+		}
+	}
 }
 
 func identity(p string) (string, error) { return p, nil }
@@ -35,10 +56,11 @@ func TestOpenTakesARootThatIsTheTopLevel(t *testing.T) {
 	if tree.Top() != "/work/repo" {
 		t.Fatalf("Top = %q", tree.Top())
 	}
-	if len(run.cmds) != 1 {
+	if len(run.cmds) != 2 {
 		t.Fatalf("asked %+v", run.cmds)
 	}
-	requireGit(t, run.cmds[0], []string{"git", "rev-parse", "--show-toplevel"}, "/work/repo")
+	requireGit(t, run.cmds[0], []string{"git", "version"}, "/work/repo")
+	requireGit(t, run.cmds[1], []string{"git", "rev-parse", "--show-toplevel"}, "/work/repo")
 }
 
 // requireGit is that c runs argv in dir with the variables that redirect git dropped, and the
