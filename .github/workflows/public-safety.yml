@@ -10,7 +10,8 @@ name: Public safety
 #     and body, so an old leak in another ref never blocks unrelated work. A weekly run audits every
 #     ref and commit; red there is the report and no change waits on it. The terms are never printed.
 #     With no secret the job fails (require-private-terms). A fork's pull request gets no secrets:
-#     it warns and passes, its private names unchecked until a push that has the list scans them.
+#     it warns and passes. A later push that has the list scans its commits and tree; its title and
+#     body are never scanned.
 on:
   push:
     branches: ["**"]
