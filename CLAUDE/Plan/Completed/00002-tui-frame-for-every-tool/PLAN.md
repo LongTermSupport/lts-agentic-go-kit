@@ -2,7 +2,7 @@
 
 **Status**: Complete (delivered in `70de472`, released as `v0.4.0`)
 **Created**: 2026-12-08
-**Owner**: dev
+**Owner**: repository-owner
 **Priority**: Medium
 
 ## Overview

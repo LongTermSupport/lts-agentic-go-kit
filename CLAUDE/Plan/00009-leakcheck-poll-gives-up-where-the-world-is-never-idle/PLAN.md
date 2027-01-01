@@ -2,7 +2,7 @@
 
 **Status**: Blocked (Task 3.2 waits on runs outside this repository)
 **Created**: 2026-12-27
-**Owner**: dev
+**Owner**: repository-owner
 **Priority**: Medium
 
 ## Overview
