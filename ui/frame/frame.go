@@ -38,7 +38,7 @@ var (
 	// interrupt ends the program from any body: the terminal is raw, so no signal comes of it.
 	// The body is given the key first, to record that it was cancelled, and the run then ends
 	// in tea.ErrInterrupted.
-	interrupt = key.NewBinding(key.WithKeys("ctrl+c"))
+	interrupt = key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("Ctrl+C", "interrupts"))
 )
 
 // Screen is a screen of the frame: a heading, a body that is a Bubble Tea model of its own, and
@@ -122,7 +122,8 @@ func (s Screen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // typing is whether the body is taking text: a body with a Typing method that says so gets every
-// key, Ctrl+C before it ends the program, the frame's own q and ? and a Stack's Esc included, until it says it is done.
+// key, the frame's own q and ? and a Stack's Esc included, until it says it is done; Ctrl+C
+// reaches it too, and then ends the program.
 func (s Screen) typing() bool {
 	typer, isTyper := s.body.(interface{ Typing() bool })
 	return isTyper && typer.Typing()

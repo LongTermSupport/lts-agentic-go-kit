@@ -61,7 +61,7 @@ type ListSpec struct {
 	// Actions are the screen's own choices; a key of one pressed in the list chooses it.
 	Actions []ui.Action
 	// Filter lets / start typing a filter: only the rows that hold every word typed are shown, in
-	// their order, whatever their case. While typing, every key is text, so the frame's own q and
+	// their order, whatever their case. While typing, every key but Ctrl+C is text, so the frame's own q and
 	// ? and the Stack's Esc go to the list.
 	Filter bool
 	// Start is the row the cursor starts on, counted from 0.
@@ -190,7 +190,7 @@ func (l List) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return l, nil
 }
 
-// Typing is whether the filter is being typed: every key is then text for the list, and the frame
+// Typing is whether the filter is being typed: every key but Ctrl+C is then text for the list, and the frame
 // leaves q, ? and Esc to it.
 func (l List) Typing() bool { return l.typing }
 

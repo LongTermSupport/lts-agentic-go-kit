@@ -33,3 +33,18 @@ func Reviewed() {}
 
 // Numbered is a finding by its id (R62). // want "project_planpointer"
 func Numbered() {}
+
+// Bugged is bug B25. // want "project_planpointer"
+func Bugged() {}
+
+// Bracketed answers a test's label (T4). // want "project_planpointer"
+func Bracketed() {}
+
+// Ranged is (D1-D3). // want "project_planpointer"
+func Ranged() {}
+
+// Rechecked was found on a re-check, F1). // want "project_planpointer"
+func Rechecked() {}
+
+// Hashmarked came of review #4. // want "project_planpointer"
+func Hashmarked() {}

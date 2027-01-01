@@ -69,7 +69,6 @@ func listOver(t *testing.T, root, list string) (ExitCode, []string, string) {
 	return code, paths, errOut.String()
 }
 
-// D14
 func TestTheCommandListsARealTree(t *testing.T) {
 	root := gitTree(t)
 	for list, want := range map[string]string{
@@ -120,7 +119,7 @@ func TestTheCommandCannotRunWhenTheListCannotBeMade(t *testing.T) {
 	}
 }
 
-// D4, D9: over a real work tree, each tracked list is among the published ones.
+// over a real work tree, each tracked list is among the published ones.
 func TestTheRealTreeListsAgreeWithGit(t *testing.T) {
 	root := gitTree(t)
 	run := func(list string) []string {
@@ -144,7 +143,7 @@ func TestTheRealTreeListsAgreeWithGit(t *testing.T) {
 	}
 }
 
-// D15: git prints an untracked nested repository as one entry, "nested/", and lists none of its
+// git prints an untracked nested repository as one entry, "nested/", and lists none of its
 // files; the run stops naming it rather than dropping the files from every gate.
 func TestAnUntrackedNestedRepositoryStopsTheRunNamingIt(t *testing.T) {
 	root := gitTree(t)

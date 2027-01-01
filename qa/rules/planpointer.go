@@ -9,15 +9,16 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// planNumber is a record this module does not hold, named by its number as a comment writes it,
-// over a line break too: a plan, a numbered review, or a finding id in brackets.
-var planNumber = regexp.MustCompile(`(?i:\bplans?[\s#/-]+\d{4,5}\b|\breview(?:\s+of\s+round)?[\s-]+\d+\b)|\(R\d{2,}\)`)
+// planNumber is a record this module does not hold, named by its number or label as a comment
+// writes it, over a line break too: a plan, a numbered review or bug, or a finding or
+// requirement label (a B, D, F, R, S or T and digits) closing a bracket.
+var planNumber = regexp.MustCompile(`(?i:\bplans?[\s#/-]+\d{4,5}\b|\breview(?:\s+of\s+round)?[\s#-]+\d+\b|\bbug\s+[a-z]?\d+)|[(,]\s*[BDFRST]\d{1,2}(?:-[BDFRST]?\d+)?\)`)
 
 // PlanPointer forbids a comment, or a Doc text, that sends its reader to a numbered record.
 var PlanPointer = &analysis.Analyzer{
 	Name: "project_planpointer",
 	Doc: `project_planpointer flags a comment, or a string literal keyed Doc, that names a numbered plan or
-review, or a finding id. A Doc built from parts, and a diagnostic's words, are not read.
+review or bug, or a bracketed finding label. A Doc built from parts, and a diagnostic's words, are not read.
 
 A library is read by people who have only its source: a comment that gives its reason as such a
 number gives them no reason, and the number may belong to a record this repository never held.

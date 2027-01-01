@@ -56,8 +56,8 @@ func TestChooseEmptyOutputIsNoSelection(t *testing.T) {
 	}
 }
 
-// The legacy shell treated every non-zero fzf status as a leave; only 1 (no match) and 130
-// (Esc, Ctrl-C) are one (spec bug 2).
+// Only fzf's statuses 1 (no match) and 130 (Esc, Ctrl-C) are a leave; any other non-zero
+// status is a failure.
 func TestChooseLeavesOnlyOnNoMatchOrInterrupt(t *testing.T) {
 	for _, code := range []int{1, 130} {
 		f := noTerminal()

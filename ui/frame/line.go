@@ -151,7 +151,7 @@ func (l Line) View() tea.View {
 	return tea.NewView(strings.Join(lines, "\n"))
 }
 
-// typingBody is a body that takes every key as text, whatever it is.
+// typingBody is a body that takes every key as text (Ctrl+C apart), whatever it is.
 type typingBody struct{ tea.Model }
 
 // Typing marks body as taking text, so the frame's q and ? and a Stack's Esc reach it: for a body

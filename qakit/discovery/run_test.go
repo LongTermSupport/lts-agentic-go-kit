@@ -14,7 +14,6 @@ const (
 	pyShebang   = "#!/usr/bin/env python3\n"
 )
 
-// D1
 func TestNoListIsUsageError(t *testing.T) {
 	got := newWorld(t).main()
 	wantExit(t, got, ExitCannotRun)
@@ -61,7 +60,6 @@ func TestTheScriptsFlagIsGone(t *testing.T) {
 	wantStderr(t, got, "ERROR: unknown argument '--scripts'")
 }
 
-// D2
 func TestPathsAreAbsoluteSortedNulTerminatedAndNothingElseIsPrinted(t *testing.T) {
 	w := newWorld(t)
 	w.track("b.sh", "")
@@ -81,7 +79,6 @@ func TestTrackedListsArePrintedRepositoryRelative(t *testing.T) {
 	wantPaths(t, w.main("tracked-shell"), "a/a.bash", "a/z.bash")
 }
 
-// D3
 func TestAnEmptyTemplateListIsNothingAndSuccess(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.bash", "")
@@ -102,7 +99,6 @@ func TestAFailedRunPrintsNothingToStdout(t *testing.T) {
 	}
 }
 
-// D4
 func TestPublishedMeansTrackedOrFreshButNeverIgnoredNorDeleted(t *testing.T) {
 	w := newWorld(t)
 	w.track("tracked.bash", "")
@@ -156,7 +152,6 @@ func TestAGitListingCutShortIsNamedAndExitTwo(t *testing.T) {
 	}
 }
 
-// D5
 func TestExcludedTreesApplyAsWholeSegmentsAnywhereOnTheRelativePath(t *testing.T) {
 	w := newWorld(t)
 	w.track("ok.bash", "")
@@ -194,7 +189,7 @@ func TestEachListUsesItsOwnTrees(t *testing.T) {
 	wantPaths(t, w.main("tracked-python"), "keep.py")
 }
 
-// D17: the yaml list is the YAML files git would publish outside the shell trees; absolute.
+// the yaml list is the YAML files git would publish outside the shell trees; absolute.
 func TestYamlListIsPublishedYamlOutsideTheExcludedTrees(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.yml", "")
@@ -225,7 +220,6 @@ func TestABrokenTreesTableIsExitTwo(t *testing.T) {
 	}
 }
 
-// D6
 func TestShellScriptIsByNameOrShebangNeverByMode(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.sh", "")
@@ -255,7 +249,6 @@ func TestShellScriptIsByNameOrShebangNeverByMode(t *testing.T) {
 	wantPaths(t, got, want...)
 }
 
-// D7
 func TestPythonFileIsByNameOrInterpreter(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.py", "")
@@ -275,7 +268,6 @@ func TestPythonFileIsByNameOrInterpreter(t *testing.T) {
 	wantPaths(t, w.main("python"), want...)
 }
 
-// D8
 func TestPythonTemplatesArePublishedJ2FilesWithAPythonShebang(t *testing.T) {
 	w := newWorld(t)
 	w.track("files/helper.j2", pyShebang)
@@ -287,7 +279,7 @@ func TestPythonTemplatesArePublishedJ2FilesWithAPythonShebang(t *testing.T) {
 	wantPaths(t, w.main("python-templates"), w.root+"/files/helper.j2", w.root+"/files/new.j2")
 }
 
-// D16: the js list is the published .js and .mjs files outside the shell trees, by name only.
+// the js list is the published .js and .mjs files outside the shell trees, by name only.
 func TestJSFilesArePublishedJSAndMJSFilesOutsideTheShellTrees(t *testing.T) {
 	w := newWorld(t)
 	w.track("extensions/a/extension.js", "")
@@ -302,7 +294,7 @@ func TestJSFilesArePublishedJSAndMJSFilesOutsideTheShellTrees(t *testing.T) {
 	wantPaths(t, w.main("js"), w.root+"/extensions/a/extension.js", w.root+"/fresh.js", w.root+"/tests/extensions/t.mjs")
 }
 
-// D16: a js list with nothing in it is a broken discovery, like every list but the templates.
+// a js list with nothing in it is a broken discovery, like every list but the templates.
 func TestAnEmptyJSListIsABrokenDiscovery(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.bash", "")
@@ -311,7 +303,7 @@ func TestAnEmptyJSListIsABrokenDiscovery(t *testing.T) {
 	wantStderr(t, got, "ERROR: found 0 JavaScript files under "+w.root)
 }
 
-// D17, D13: a yaml list with nothing in it is a broken discovery.
+// a yaml list with nothing in it is a broken discovery.
 func TestAnEmptyYamlListIsABrokenDiscovery(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.bash", "")
@@ -321,7 +313,6 @@ func TestAnEmptyYamlListIsABrokenDiscovery(t *testing.T) {
 	wantStderr(t, got, "ERROR: found 0 YAML files under "+w.root)
 }
 
-// D9
 func TestEveryTrackedFileDiscoveredIsAlsoInTheYardstickSource(t *testing.T) {
 	w := newWorld(t)
 	w.track("a.bash", "")
@@ -344,7 +335,6 @@ func TestEveryTrackedFileDiscoveredIsAlsoInTheYardstickSource(t *testing.T) {
 	}
 }
 
-// D10
 func TestAnUnreadableFileIsNamedNotQuietlyClassified(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root reads everything")
@@ -369,7 +359,6 @@ func TestAListedFileThatIsMissingAndNotDeletedIsNamed(t *testing.T) {
 	wantStderr(t, got, "ERROR: cannot inspect vanished")
 }
 
-// D11
 func TestSymlinksAreJudgedByTargetAndListedByOwnPath(t *testing.T) {
 	w := newWorld(t)
 	w.track("real.bash", "")
@@ -399,7 +388,6 @@ func TestADanglingLinkNamedAsAScriptIsExitTwo(t *testing.T) {
 	wantExit(t, w.main("python"), ExitCannotRun)
 }
 
-// D13
 func TestAnEmptyListIsABrokenDiscovery(t *testing.T) {
 	for _, list := range []string{"shell", "python", "tracked-shell", "tracked-python"} {
 		t.Run(list, func(t *testing.T) {

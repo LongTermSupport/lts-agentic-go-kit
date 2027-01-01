@@ -27,7 +27,7 @@ func answer(env []string) execx.Result {
 	return execx.Result{Stdout: []byte(strings.Join(env, "\x00") + "\x00")}
 }
 
-// D1 Read is the environment the user manager starts a unit with: the desktop session's input
+// Read is the environment the user manager starts a unit with: the desktop session's input
 // method and session variables in, the one unit's own variables out, values kept byte for byte.
 func TestD1ReadIsTheUserManagersEnvironment(t *testing.T) {
 	f := &execx.Fake{}
@@ -57,7 +57,7 @@ func TestD1ReadIsTheUserManagersEnvironment(t *testing.T) {
 	}
 }
 
-// D2 Read never answers with this process's environment: what it returns is only the probe's.
+// Read never answers with this process's environment: what it returns is only the probe's.
 func TestD2ReadHoldsNothingOfTheCaller(t *testing.T) {
 	t.Setenv("CLAUDE_CODE_MESSAGING_TOKEN", "secret-of-the-caller")
 	f := &execx.Fake{}
@@ -73,7 +73,7 @@ func TestD2ReadHoldsNothingOfTheCaller(t *testing.T) {
 	}
 }
 
-// D3 A user manager with no graphical session, or one an agent's variables were imported into,
+// A user manager with no graphical session, or one an agent's variables were imported into,
 // is refused by name; so is an answer that is not an environment, and a probe that failed.
 func TestD3ARefusedEnvironmentNamesWhy(t *testing.T) {
 	without := func(name string) []string {

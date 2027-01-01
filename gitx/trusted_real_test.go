@@ -124,7 +124,7 @@ func TestRealGitCredentialScope(t *testing.T) {
 // patternList is a list with each of the three forms (org/*, org/name* and org/name), each on
 // its own organisation, over scp-like ssh and ssh://; over https only org/* and
 // org/name, since git's credential match cannot say a name prefix (an https org/name* is
-// refused, T4).
+// refused).
 var patternList = []string{
 	"git@example.com:alpha/*", "git@example.com:beta/tool*", "git@example.com:gamma/app",
 	"ssh://git@example.com/delta/svc*",

@@ -57,7 +57,7 @@ func cameFrom(p string) string {
 // ErrRefused is an environment Read will not hand an application.
 var ErrRefused = errors.New("the user manager's environment cannot start a desktop application")
 
-// Read is the user manager's environment (D1-D3).
+// Read is the user manager's environment.
 func Read(ctx context.Context, r execx.Runner) ([]string, error) {
 	res, err := r.Run(ctx, execx.Cmd{Name: "systemd-run", Args: []string{
 		"--user", "--pipe", "--wait", "--quiet", "--collect", "--", "printenv", "-0",

@@ -36,7 +36,7 @@ func TestPlanPointerOverThisModule(t *testing.T) {
 			return err
 		case d.IsDir() && d.Name() == "testdata":
 			return fs.SkipDir
-		case d.IsDir() || !strings.HasSuffix(path, ".go"):
+		case !d.Type().IsRegular() || !strings.HasSuffix(path, ".go"):
 			return nil
 		}
 		source, err := fs.ReadFile(module, path)

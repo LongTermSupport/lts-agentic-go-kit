@@ -33,7 +33,7 @@ func NewPath(ctx context.Context, spec pathinput.Spec, answer func(string) tea.C
 	return Path{line: pathinput.New(ctx, spec), answer: answer}, nil
 }
 
-// Typing is true: the line takes every key as text.
+// Typing is true: the line takes every key as text, Ctrl+C apart, which ends the program.
 func (p Path) Typing() bool { return true }
 
 // Init starts what the line starts.
