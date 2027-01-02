@@ -111,7 +111,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: LongTermSupport/actions-qa-ci@2b390f9e62437172468ac5103bc28b5668b2b31a # v0.8.0
+      - uses: LongTermSupport/actions-qa-ci@d192890f87850a3fcb19d284c8be57c6036ec449 # v0.8.3
         with:
           args: version
       - name: Decide the scope of the change
@@ -167,7 +167,7 @@ jobs:
         with:
           persist-credentials: false
       - if: ${{ needs.scope.outputs.scope != 'docs' && needs.scope.outputs.scope != 'changed' }}
-        uses: LongTermSupport/actions-qa-ci@2b390f9e62437172468ac5103bc28b5668b2b31a # v0.8.0
+        uses: LongTermSupport/actions-qa-ci@d192890f87850a3fcb19d284c8be57c6036ec449 # v0.8.3
 
   # The one check main requires for both cells: a matrix job's own names carry a runner suffix.
   actions-qa-ci:
