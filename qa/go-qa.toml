@@ -61,3 +61,9 @@ per_package = true
 [[test.reads]]
 files = ["scripts/check-release-assets.bash"]
 packages = ["release"]
+
+# The rules' own text check reads every Go file of the qa module, through a root opened above
+# its package, which gqaci.testreads.undeclared does not see.
+[[test.reads]]
+files = ["qa/**/*.go"]
+packages = ["qa/rules"]
