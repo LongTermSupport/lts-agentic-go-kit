@@ -55,3 +55,9 @@ max_count = 1
 [coverage]
 fail_under_statements = 90
 per_package = true
+
+# Files a package's tests read outside its directory: a change to one runs that package in
+# run --changed.
+[[test.reads]]
+files = ["scripts/check-release-assets.bash"]
+packages = ["release"]

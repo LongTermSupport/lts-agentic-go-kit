@@ -7,7 +7,7 @@ toolchain go1.26.11
 tool github.com/LongTermSupport/go-qa-ci/cmd/go-qa
 
 require (
-	github.com/LongTermSupport/go-qa-ci v0.27.0
+	github.com/LongTermSupport/go-qa-ci v0.29.1
 	golang.org/x/tools v0.52.0
 )
 
