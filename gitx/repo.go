@@ -133,8 +133,10 @@ func linkFreeGitDir(dir string) error { return linkFreeGitDirUpTo(dir, gitDirMax
 // linkFreeGitDirUpTo is linkFreeGitDir with the most entries it walks given, so a test can hold the
 // bound without writing half a million files.
 func linkFreeGitDirUpTo(dir string, maxEntries int) error {
+	// The names under dir are a container's to write, so every one is quoted: a newline or an
+	// escape in one must not forge a line of the message.
 	refuse := func(why string, args ...any) error {
-		return fmt.Errorf("%w: the git directory %s %s; the host's git will not run there (a container that mounts the checkout can write it)",
+		return fmt.Errorf("%w: the git directory %q %s; the host's git will not run there (a container that mounts the checkout can write it)",
 			ErrRepositoryRedirect, dir, fmt.Sprintf(why, args...))
 	}
 	if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
@@ -154,14 +156,39 @@ func linkFreeGitDirUpTo(dir string, maxEntries int) error {
 		case entries > maxEntries:
 			return refuse("holds over %d entries (run git gc there)", maxEntries)
 		case rel != "." && strings.Count(rel, string(filepath.Separator)) >= gitDirMaxDepth:
-			return refuse("is deeper than %d levels at %s", gitDirMaxDepth, rel)
+			return refuse("is deeper than %d levels at %q", gitDirMaxDepth, rel)
 		case !d.IsDir() && !d.Type().IsRegular():
-			return refuse("holds %s, a %s, which git would follow or wait on", rel, d.Type())
+			return refuse("holds %q, %s, which git would follow or wait on: %s", path, entryKind(d.Type()), entryFix(d.Type()))
 		case slices.Contains(redirectFiles, filepath.ToSlash(rel)):
 			return refuse("holds %s, which sends git to another repository", rel)
 		}
 		return nil
 	})
+}
+
+// entryKind names, for a person, what an entry that is neither a directory nor a regular file is.
+func entryKind(m fs.FileMode) string {
+	switch {
+	case m&fs.ModeSymlink != 0:
+		return "a symbolic link"
+	case m&fs.ModeNamedPipe != 0:
+		return "a named pipe"
+	case m&fs.ModeSocket != 0:
+		return "a socket"
+	case m&fs.ModeDevice != 0:
+		return "a device"
+	default:
+		return "a special file"
+	}
+}
+
+// entryFix is what to do about such an entry. A link may stand for a directory git needs (objects,
+// refs, hooks), so it is not simply replaced with a file or removed.
+func entryFix(m fs.FileMode) string {
+	if m&fs.ModeSymlink != 0 {
+		return "replace it with a real file or directory, or remove it if the repository does not need it"
+	}
+	return "replace it with a regular file or remove it"
 }
 
 // walkError is the walk's answer to an entry it could not read. A git running beside it removes
