@@ -156,12 +156,28 @@ func linkFreeGitDirUpTo(dir string, maxEntries int) error {
 		case rel != "." && strings.Count(rel, string(filepath.Separator)) >= gitDirMaxDepth:
 			return refuse("is deeper than %d levels at %s", gitDirMaxDepth, rel)
 		case !d.IsDir() && !d.Type().IsRegular():
-			return refuse("holds %s, a %s, which git would follow or wait on", rel, d.Type())
+			return refuse("holds %s, %s, which git would follow or wait on: replace it with a regular file or remove it", path, entryKind(d.Type()))
 		case slices.Contains(redirectFiles, filepath.ToSlash(rel)):
 			return refuse("holds %s, which sends git to another repository", rel)
 		}
 		return nil
 	})
+}
+
+// entryKind names, for a person, what an entry that is neither a directory nor a regular file is.
+func entryKind(m fs.FileMode) string {
+	switch {
+	case m&fs.ModeSymlink != 0:
+		return "a symbolic link"
+	case m&fs.ModeNamedPipe != 0:
+		return "a named pipe"
+	case m&fs.ModeSocket != 0:
+		return "a socket"
+	case m&fs.ModeDevice != 0:
+		return "a device"
+	default:
+		return "a special file"
+	}
 }
 
 // walkError is the walk's answer to an entry it could not read. A git running beside it removes
