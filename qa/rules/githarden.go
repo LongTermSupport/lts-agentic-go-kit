@@ -37,20 +37,20 @@ names a filter, a diff or merge driver, a credential helper or another remote's 
 which no override can reach. The defect the rule exists for was gitx's own two builders (run and
 ProjectHere); the sweep found the prompt fetch and the checkout gate's fetch.
 
-Inside gitxit also flags a verb that must run behind the config check (checkedVerbs:
+Inside gitx it also flags a verb that must run behind the config check (checkedVerbs:
 those that can reach a filter of the checkout's naming, which no override reaches, and those
 that reach a remote) given to g.run, or given to command by a function that never calls
 g.checked; and git arguments it cannot read (a spread slice, a variable before the verb),
 which could hide such a verb. The defect: CommitAll's commit, which can run
 a clean filter when it refreshes the index, ran through g.run past the check.
 
-Inside gitxit also requires the seam to set GIT_DIR, GIT_COMMON_DIR and
+Inside gitx it also requires the seam to set GIT_DIR, GIT_COMMON_DIR and
 GIT_WORK_TREE, and a repo with a git directory to be made only by pinned, which must call
 linkFreeGitDir (the bounded walk that refuses links, a commondir and alternates in the git
 directory). The defect: a .git directory with a commondir file, or with refs
 and objects linked into another repository, took the host's add and commit there.
 
-Inside gitxit also flags, for every git built or run there (command, run, runIn,
+Inside gitx it also flags, for every git built or run there (command, run, runIn,
 checkedRun, checkedRunIn): a status or diff with no constant --ignore-submodules,
 --ignore-submodules=all or =dirty (submoduleVerbs: such a verb starts a child git in each
 populated submodule, which reads the submodule's own config, unchecked and unpinned, so its
@@ -62,13 +62,13 @@ https and ssh (the prompt's fetch copied a host repository the checkout named by
 path into the checkout); checkedRemote itself when it never calls checked; and arguments it
 cannot read given to checkedRun or checkedRunIn.
 
-Inside gitxa login is flagged wherever it is spelled outside command: an assignment of
+Inside gitx a login is flagged wherever it is spelled outside command: an assignment of
 GIT_SSH_COMMAND, GIT_SSH or GIT_SSH_VARIANT, or a -c pair of core.sshCommand or a credential.*
 key. command runs ssh only through the gate for the host's trusted remotes and names the host's
 credential helpers only for those remotes; any of these would outrank the gate (a prompt fetch that set GIT_SSH_COMMAND after command
 sent its ssh keys to any remote the checkout named).
 
-Inside gitxa repository option (-C, --git-dir, --work-tree, ...) or variable (GIT_DIR=,
+Inside gitx a repository option (-C, --git-dir, --work-tree, ...) or variable (GIT_DIR=,
 ...) is flagged wherever it is spelled, except as a rev-parse query: an argument after a constant
 rev-parse in a git call, or the exact option word as a constant of gitx's type revParseOperand,
 whose values may be made a string only as such an argument (in rev-parse
